@@ -28,10 +28,10 @@ ACTIONS['start-booking'] = function () {
     </div>
 
     <div class="card pad flat" style="margin-top:10px">
-      <div class="kv"><span>${q.nights} ليلة × ${money(p.nightly)}</span><b>${money(q.rent)}</b></div>
+      <div class="kv"><span>${q.nights} ليلة × ${money(q.nightly)}</span><b>${money(q.rent)}</b></div>
       <div class="kv"><span>جدية حجز الليلة الأولى — تُحتجز</span><b style="color:#a8722a">${money(q.deposit)}</b></div>
       <div class="kv"><span>مصاريف إدارية ١٠٪ — لا تُسترد</span><b style="color:#b3261e">−${money(q.fee)}</b></div>
-      <div class="kv"><span>الباقي يُدفع للمالك عند التسليم</span><b>${money(q.rent - p.nightly)}</b></div>
+      <div class="kv"><span>الباقي يُدفع للمالك عند التسليم</span><b>${money(q.rent - q.nightly)}</b></div>
       <div class="kv total"><span>المطلوب الآن</span><b style="color:#a8722a">−${money(q.total)}</b></div>
     </div>
 
@@ -139,7 +139,7 @@ function createBooking(p, from, to, q, sig, it) {
   const code = 'BK-' + (1044 + DB.bookings.length);
   const b = {
     id: uid('b'), code, propertyId: p.id, tenantId: u.id, ownerId: p.ownerId,
-    checkIn: from, checkOut: to, nights: q.nights, nightly: p.nightly, rent: q.rent,
+    checkIn: from, checkOut: to, nights: q.nights, nightly: q.nightly, rent: q.rent,
     deposit: q.deposit, guarantee: q.guarantee, state: 'awaiting_owner',
     createdAt: new Date().toISOString(), sig,
     fee: q.fee, total: q.total,
