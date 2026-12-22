@@ -18,7 +18,7 @@ ACTIONS['start-booking'] = function () {
     ${sheetHead('مراجعة الحجز', 'راجع التفاصيل قبل الدفع')}
     <div class="card pad flat">
       <div class="row" style="gap:10px">
-        <div style="width:64px;height:50px;border-radius:10px;overflow:hidden;flex:0 0 auto">${sceneSVG(p.scenes[0])}</div>
+        <div style="width:64px;height:50px;border-radius:10px;overflow:hidden;flex:0 0 auto">${propPhoto(p)}</div>
         <div><div style="font-weight:800">${esc(p.title)}</div><div class="small muted">${esc(locName(p.location))}</div></div>
       </div>
       <div class="hr"></div>
