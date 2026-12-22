@@ -50,11 +50,16 @@ function tEnDeep(str) {
   return out;
 }
 
+const normAr = (v) => String(v).replace(/[0-9]/g, (d) => '٠١٢٣٤٥٦٧٨٩'[+d]);
+const EN_INDEX = {};
+Object.keys(EN_DICT).forEach((k) => { EN_INDEX[normAr(k)] = EN_DICT[k]; });
+
 function tEn(str) {
   const s = String(str);
   const key = s.trim();
   if (!key) return str;
-  if (EN_DICT[key] != null) return s.replace(key, EN_DICT[key]);
+  const hit = EN_DICT[key] != null ? EN_DICT[key] : EN_INDEX[normAr(key)];
+  if (hit != null) return hit;
   for (let i = 0; i < EN_RULES.length; i++) {
     const m = key.match(EN_RULES[i][0]);
     if (m) return s.replace(key, tEnDeep(EN_RULES[i][1].apply(null, m)));
@@ -92,7 +97,7 @@ function translateDOM(root) {
     const nv = tEn(v);
     if (nv !== v) n.nodeValue = nv;
   });
-  Array.prototype.forEach.call(el.querySelectorAll('[placeholder],[aria-label],[title],[alt]'), (e) => {
+  try { Array.prototype.forEach.call(el.querySelectorAll('[placeholder],[aria-label],[title],[alt]'), (e) => {
     ATTRS.forEach((a) => {
       const v = e.getAttribute(a);
       if (v && /[\u0600-\u06FF]/.test(v)) {
@@ -100,7 +105,7 @@ function translateDOM(root) {
         if (nv !== v) e.setAttribute(a, nv);
       }
     });
-  });
+  }); } catch (e) {}
 }
 
 /* تحويل أي رقم عربي لاتيني في النصوص الإنجليزية (بعد الترجمة) */
