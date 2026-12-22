@@ -10,7 +10,9 @@ const DAY = 86400000;
 const $ = (s, r) => (r || document).querySelector(s);
 const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const fmt = (n) => Number(n || 0).toLocaleString('en-US');
+const AR_NUMS = '٠١٢٣٤٥٦٧٨٩';
+const toAr = (v) => String(v == null ? '' : v).replace(/[0-9]/g, (d) => AR_NUMS[+d]);
+const fmt = (n) => toAr(Number(n || 0).toLocaleString('en-US'));
 const money = (n) => fmt(Math.round(n)) + ' ج.م';
 const uid = (p) => (p || 'id') + '-' + Math.random().toString(36).slice(2, 8);
 const isoDate = (d) => new Date(d).toISOString().slice(0, 10);
@@ -18,14 +20,14 @@ const today = () => isoDate(Date.now());
 const addDays = (iso, n) => isoDate(new Date(iso + 'T12:00:00').getTime() + n * DAY);
 const nightsBetween = (a, b) => Math.round((new Date(b + 'T12:00:00') - new Date(a + 'T12:00:00')) / DAY);
 const weekdayOf = (iso) => new Date(iso + 'T12:00:00').getDay();
-const DF = new Intl.DateTimeFormat('ar-EG-u-nu-latn', { weekday: 'long', day: 'numeric', month: 'long' });
-const DFshort = new Intl.DateTimeFormat('ar-EG-u-nu-latn', { day: 'numeric', month: 'short' });
+const DF = new Intl.DateTimeFormat('ar-EG', { weekday: 'long', day: 'numeric', month: 'long' });
+const DFshort = new Intl.DateTimeFormat('ar-EG', { day: 'numeric', month: 'short' });
 const fmtDate = (iso) => (iso ? DF.format(new Date(iso + 'T12:00:00')) : '—');
 const fmtDateShort = (iso) => (iso ? DFshort.format(new Date(iso + 'T12:00:00')) : '—');
 const fmtTime = (iso) => {
   if (!iso) return '';
   const d = new Date(iso);
-  return new Intl.DateTimeFormat('ar-EG-u-nu-latn', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(d);
+  return new Intl.DateTimeFormat('ar-EG', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(d);
 };
 
 /* ---------- التخزين ---------- */
@@ -85,9 +87,50 @@ const STATES = {
   completed: { label: 'مكتمل', tone: 'ok' },
   cancelled_tenant: { label: 'ملغي بواسطة المستأجر', tone: 'muted' },
   cancelled_owner: { label: 'ملغي بواسطة المالك', tone: 'danger' },
-  declined: { label: 'مرفوض من المالك', tone: 'danger' }
+  declined: { label: 'مرفوض من المالك', tone: 'danger' },
+  cancelled_timeout: { label: 'ملغي — المالك ما أكدش خلال ٢٤ ساعة', tone: 'danger' }
 };
 const stateOf = (b) => STATES[b.state] || { label: b.state, tone: 'muted' };
+
+/* ---------- مهلة تأكيد المالك: ٢٤ ساعة (قرار صاحب المشروع) ----------
+   لو المالك ما دفعش ضمان الوحدة خلال ٢٤ ساعة من طلب الحجز:
+   الحجز يتلغي تلقائيًا، يرجع للمستأجر المبلغ كامل (الجدية + الـ١٠٪)،
+   الوحدة تتقفل من العرض لحد ما المالك يرفع ضمانها، والمستأجر يتبلغ. */
+const OWNER_CONFIRM_MS = 24 * 60 * 60 * 1000;
+const ownerDeadline = (b) => new Date(b.confirmDeadline || (new Date(b.createdAt).getTime() + OWNER_CONFIRM_MS));
+
+function sweepOwnerTimeouts() {
+  const now = Date.now();
+  let changed = 0;
+  (DB.bookings || []).forEach((b) => {
+    if (b.state !== 'awaiting_owner') return;
+    if (ownerDeadline(b).getTime() > now) return;
+    const p = prop(b.propertyId);
+    b.state = 'cancelled_timeout';
+    b.cancelledAt = new Date(now).toISOString();
+    (b.pays || []).forEach((x) => { if (x.kind === 'deposit' || x.kind === 'fee') x.status = 'refunded'; });
+    if (p) p.lockReason = 'owner_guarantee_unpaid';
+    const full = (b.deposit || 0) + (b.fee || 0);
+    pushNotif(b.tenantId, 'انتهت مهلة تأكيد المالك لحجزك ' + b.code + ' على «' + (p ? p.title : '') + '». الحجز اتلغى ورجع لك المبلغ كامل ' + money(full) + ' (الجدية + المصاريف الإدارية).');
+    pushNotif(b.ownerId, 'حجز ' + b.code + ' اتلغى تلقائيًا لأن ضمان الوحدة ما اتدفعش خلال ٢٤ ساعة. الوحدة «' + (p ? p.title : '') + '» اتقفلت من العرض لحد ما ترفع ضمانها.');
+    b.log = b.log || [];
+    b.log.push({ at: new Date(now).toISOString(), text: 'انتهت مهلة الـ٢٤ ساعة بدون تأكيد المالك: إلغاء تلقائي، واسترداد كامل (الجدية + المصاريف الإدارية)، وقفل الوحدة من العرض.' });
+    changed++;
+  });
+  if (changed) saveDB();
+  return changed;
+}
+function deadlineText(b) {
+  const ms = ownerDeadline(b).getTime() - Date.now();
+  if (ms <= 0) return 'انتهت المهلة';
+  const h = Math.floor(ms / 3600000), m = Math.round((ms % 3600000) / 60000);
+  if (h >= 1) return 'فاضل ' + toAr(h) + ' ساعة و' + toAr(m) + ' دقيقة';
+  return 'فاضل ' + toAr(m) + ' دقيقة';
+}
+function unlockUnit(propertyId) {
+  const p = prop(propertyId);
+  if (p && p.lockReason === 'owner_guarantee_unpaid') { delete p.lockReason; saveDB(); }
+}
 
 /* ---------- التنبيه ---------- */
 let toastTimer;
@@ -238,6 +281,7 @@ window.addEventListener('beforeinstallprompt', (e) => {
 
 function boot() {
   DB = loadDB();
+  sweepOwnerTimeouts();
   if (!DB.session && !localStorage.getItem('sahely_seen')) {
     localStorage.setItem('sahely_seen', '1');
   }
