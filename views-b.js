@@ -23,8 +23,22 @@ function bookingCard(b, asOwner) {
     <div class="hr"></div>
     <div class="row between small">
       <span class="muted">${asOwner ? 'المستأجر' : 'المالك'}: <b style="color:var(--ink)">${esc(other.name)}</b></span>
-      <span class="muted">الجدية: <b style="color:var(--sea-800)">${money(b.deposit)}</b></span>
+      <span class="muted">المدفوع: <b style="color:var(--sea-800)">${money(paidAmount(b))}</b> من ${money(b.total)}</span>
     </div>
+    ${(b.schedule && b.schedule.length) ? `
+    <div class="sched">
+      <div class="sched-h">جدول السداد · ${esc(CONFIG.POLICY.TZ_LABEL)}</div>
+      ${b.schedule.map((st) => {
+        const s2 = stepStatus(b, st);
+        const tone = s2 === 'paid' ? 'ok' : s2 === 'late' ? 'danger' : s2 === 'due' ? 'warn' : 'muted';
+        const lab = s2 === 'paid' ? 'مدفوع' : s2 === 'late' ? 'متأخر' : s2 === 'due' ? 'مستحق' : 'لسه';
+        return `<div class="sched-row">
+          <div class="sched-l"><b>${esc(st.label)}</b><div class="tiny muted">${fmtDate(st.due)}</div></div>
+          <div class="sched-r"><b>${money(st.amount)}</b><span class="badge ${tone}" style="font-size:10px;padding:2px 6px">${lab}</span></div>
+        </div>`;
+      }).join('')}
+    </div>
+    ${!fullyPaid(b) && b.state === 'confirmed' ? `<button class="btn sand sm" style="margin-top:8px" data-act="pay-step" data-id="${b.id}">سدّد المرحلة المستحقة</button>` : ''}` : ''}
     ${b.state === 'awaiting_owner' ? `<div class="tiny" style="margin-top:8px;color:#a8722a"><b>مهلة التأكيد ٢٤ ساعة:</b> ${deadlineText(b)} — لو ما اتدفعش ضمان الوحدة قبلها الحجز يتلغي ويرجع للمستأجر المبلغ كامل.</div>` : ''}
     ${b.cancelRequest ? `<div class="tiny" style="margin-top:8px;color:#a8722a"><b>طلب إلغاء بظروف قاهرة — ${esc(CONFIG.POLICY.FORCE_MAJEURE_STATUS)}</b><div class="muted">اتبعت ${cairoStamp(b.cancelRequest.at)} · رجوع كامل ١٠٠٪ لو اتوافق عليه</div></div>` : ''}
     <div class="row" style="gap:8px;margin-top:11px">
@@ -354,6 +368,7 @@ VIEWS.about = function () {
 /* ---------- سياسة الحجز والإلغاء ---------- */
 VIEWS.policy = function () {
   const c = CONFIG.POLICY;
+  const pay = CONFIG.PAYMENT || {};
   const fullDate = (iso) => new Intl.DateTimeFormat('ar-EG', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(iso + 'T12:00:00'));
   const seasons = (c.HIGH_SEASON || []).map((s) => s.label).filter((v, i, a) => a.indexOf(v) === i).join(' · ');
   const item = (n, title, body, extra) => `
@@ -371,7 +386,7 @@ VIEWS.policy = function () {
 
     <div class="card pad" style="margin-bottom:12px">
       <div class="kv" style="padding-top:0"><span>المواعيد كلها بتوقيت</span><b>مصر (${esc(c.TZ)})</b></div>
-      <div class="kv"><span>الموسم العالي</span><b>${esc(seasons)}</b></div>
+      <div class="kv"><span>الموسم العالي</span><b>مايو – سبتمبر + الأعياد الرسمية</b></div>
       <div class="kv"><span>إلغاء مجاني — الموسم العادي</span><b>لحد ${toAr(c.FREE_CANCEL_DAYS_NORMAL)} أيام قبل الدخول</b></div>
       <div class="kv"><span>إلغاء مجاني — الموسم العالي</span><b>لحد ${toAr(c.FREE_CANCEL_DAYS_HIGH)} يوم قبل الدخول</b></div>
       <div class="kv"><span>المصاريف الإدارية</span><b>${toAr(c.ADMIN_FEE_PERCENT)}٪ — لا تُرد</b></div>
@@ -394,6 +409,38 @@ VIEWS.policy = function () {
       `<span class="badge warn" style="font-size:10.5px;padding:3px 8px">${esc(c.FORCE_MAJEURE_STATUS)}</span>`)}
     ${item(6, 'إلغاء المالك',
       `<p>لو المالك لغى الحجز بعد التأكيد: <b>الجدية كاملة ترجع لك</b>، ويتعوّض لك ليلة من ضمان المالك، والوحدة تتقفل من العرض لحد ما يغطي النقص في ضمانها.</p>`)}
+
+    <div class="section-title"><h2>جدول السداد</h2></div>
+    <div class="card pad">
+      <p class="small" style="line-height:1.9;margin:0">
+        إجمالي الحجز = عدد الليالي × (سعر ليلة المالك + ${toAr(c.ADMIN_FEE_PERCENT)}٪ مصاريف إدارية).
+        في <b>الصيف (مايو – سبتمبر)</b>:
+      </p>
+      <div class="kv"><span>عند الحجز</span><b>جدية = سعر ليلة واحدة شامل الـ${toAr(c.ADMIN_FEE_PERCENT)}٪</b></div>
+      <div class="kv"><span>قبل ${toAr(pay.MILESTONE_1_DAYS_BEFORE)} يوم من الدخول</span><b>يوصل المدفوع ${toAr(pay.MILESTONE_1_PCT)}٪ من الإجمالي</b></div>
+      <div class="kv"><span>قبل ${toAr(pay.MILESTONE_2_DAYS_BEFORE)} أيام من الدخول</span><b>يوصل المدفوع ${toAr(pay.MILESTONE_2_PCT)}٪ (سداد كامل)</b></div>
+      <div class="kv"><span>باقي السنة</span><b>${toAr(100)}٪ من الإجمالي عند الحجز</b></div>
+      <div class="kv"><span>أي ليلة في إجازة رسمية</span><b>${toAr(100)}٪ عند الحجز — العيد يغلب الصيف</b></div>
+      <p class="small" style="line-height:1.9;margin-top:8px">
+        أي ميعاد فات وقت الحجز يبقى مستحق فورًا مع الحجز، ولو الجدية لوحدها غطّت ${toAr(pay.MILESTONE_1_PCT)}٪ بتتخطى المرحلة الأولى.
+        الحجز يبقى <b>مؤكد نهائي</b> عند ${toAr(100)}٪ بس، وقبل كده «بانتظار السداد».
+        رقم المالك وعنوان الوحدة وتفاصيل الدخول بتتفتح عند ${toAr(100)}٪.
+      </p>
+      <div class="note danger small" style="margin-top:8px">أي مرحلة تعدّي ميعادها من غير سداد: الحجز يتلغي تلقائيًا بحكم الإلغاء المتأخر — الليلة الأولى تتحول للمالك، والباقي المدفوع يرجع للمستأجر، والمصاريف الإدارية لا ترجع، والوحدة ترجع للعرض.</div>
+      <div class="hr"></div>
+      <div class="tiny" style="font-weight:800;margin-bottom:6px">مثال: ٣ ليالي × ${money(1000)} ليلة (الصيف)</div>
+      <div class="kv" style="padding:5px 0"><span>الإجمالي (٣ × ${money(1100)})</span><b>${money(3300)}</b></div>
+      <div class="kv" style="padding:5px 0"><span>عند الحجز</span><b>${money(1100)}</b></div>
+      <div class="kv" style="padding:5px 0"><span>قبل ٣٠ يوم</span><b>${money(550)} <span class="muted tiny">(المدفوع ${money(1650)} = ٥٠٪)</span></b></div>
+      <div class="kv" style="padding:5px 0"><span>قبل ٧ أيام</span><b>${money(1650)} <span class="muted tiny">(المدفوع ${money(3300)} = ١٠٠٪)</span></b></div>
+      <div class="kv" style="padding:5px 0"><span>نفس الحجز في باقي السنة</span><b>${money(3300)} عند الحجز</b></div>
+    </div>
+
+    <div class="section-title"><h2>الإجازات الرسمية ٢٠٢٧</h2></div>
+    <div class="card pad">
+      <p class="small muted" style="margin-bottom:6px">أي حجز فيه ليلة واقعة في إجازة = ١٠٠٪ من الإجمالي عند الحجز، حتى لو الحجز في الصيف.</p>
+      ${(CONFIG.PAYMENT.HOLIDAY_DATES || []).map((h) => `<div class="kv" style="padding:6px 0"><span>${esc(h.name || 'إجازة رسمية')}${h.tentative ? ' <span class="badge warn" style="font-size:10px;padding:2px 6px">مبدئي — حسب رؤية الهلال</span>' : ''}</span><b style="font-weight:700">${fmtDate(h.date || h)}</b></div>`).join('')}
+    </div>
 
     <div class="section-title"><h2>قواعد عامة</h2></div>
     <div class="card pad">
