@@ -267,3 +267,24 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;heigh
 .city-card .cc-body{display:block;padding:9px 11px 11px}
 .city-card b{display:block;font-size:13px;color:var(--sea-900);margin-bottom:2px}
 .city-card .cc-body span{display:block;font-size:10.5px;color:#6b7679;line-height:1.5}
+
+/* ---------- سياسة الحجز والإلغاء ---------- */
+.pol-item{display:flex;gap:10px;padding:12px;border-radius:14px;background:#fff;box-shadow:var(--shadow-sm)}
+.pol-item+.pol-item{margin-top:10px}
+.pol-num{flex:0 0 auto;width:28px;height:28px;border-radius:9px;background:var(--sea-800);color:#fff;display:grid;place-items:center;font-weight:800;font-size:13px}
+.pol-body{flex:1;min-width:0}
+.pol-body h3{font-size:14.5px;margin-bottom:4px;display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.pol-body p{font-size:13px;line-height:1.85;color:#33484d}
+.pol-body b{color:var(--ink)}
+
+/* ---------- طباعة صفحة السياسة ---------- */
+@media print{
+  .topbar,.nav,.no-print{display:none!important}
+  body{background:#fff;font-size:12pt}
+  .page{max-width:none;padding:0}
+  .card,.pol-item{box-shadow:none;border:1px solid #ccc}
+  .demo-strip{position:static;border:1px solid #eddcbc;background:#fbf0dc!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  a{color:inherit;text-decoration:none}
+  .pol-item{break-inside:avoid;page-break-inside:avoid}
+  .card{break-inside:avoid;page-break-inside:avoid}
+}
