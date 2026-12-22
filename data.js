@@ -366,5 +366,12 @@ function seedData() {
       status: 'forfeited', provider: 'sandbox', createdAt: iso(now - 14 * day), events: [{ at: iso(now - 12 * day), type: 'payment.forfeited', payload: {} }] }
   ];
 
-  return { version: 3, users, properties, bookings, notifs, inspections, payments, session: null, favorites: [] };
+  const messages = [
+    { id: 'msg-1', bookingId: 'b2', from: 'u-tenant2', to: 'u-owner1',
+      text: 'مساء الخير، هل الفيلا فيها مسبح خاص؟', at: iso(now - 5 * day) },
+    { id: 'msg-2', bookingId: 'b2', from: 'u-owner1', to: 'u-tenant2',
+      text: 'أهلًا، أيوه مسبح خاص وحديقة، والمفتاح هيتسلم من الأمن.', at: iso(now - 5 * day + 900000) }
+  ];
+
+  return { version: 4, users, properties, bookings, notifs, inspections, payments, messages, session: null, favorites: [] };
 }
