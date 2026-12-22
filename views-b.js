@@ -547,7 +547,7 @@ ACTIONS['switch-demo'] = function (t, d) {
   saveDB();
   closeSheet();
   go(role === 'owner' ? '#/owner' : role === 'admin' ? '#/admin' : '#/home');
-  toast('دخلت بحساب ' + u.name);
+  toast('تجربة: دخلت بحساب ' + (role === 'owner' ? 'مالك' : 'مستأجر') + ' — ' + u.name);
   render();
 };
 ACTIONS.logout = function () {
