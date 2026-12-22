@@ -80,11 +80,14 @@ function dateField(id, iso, extraAttr) {
   const years = [nowY, nowY + 1, nowY + 2];
   const opt = (val, sel, label) => '<option value="' + val + '"' + (String(val) === String(sel) ? ' selected' : '') + '>' + label + '</option>';
   const days = Array.from({ length: 31 }, (_, i) => i + 1);
-  const selStyle = 'flex:1;min-width:0;padding:9px 6px;border:1px solid var(--line);border-radius:10px;background:#fff;font:inherit;font-size:13px;text-align:center';
+  const selBase = 'min-width:0;padding:9px 2px;border:1px solid var(--line);border-radius:10px;background:#fff;font:inherit;font-size:13px;text-align:center;text-align-last:center';
+  const selD = selBase + ';flex:0 0 62px';
+  const selM = selBase + ';flex:1 1 auto;min-width:104px';
+  const selY = selBase + ';flex:0 0 92px';
   return '<div class="dfield" data-dfield="' + id + '" style="display:flex;gap:5px;direction:rtl">'
-    + '<select data-part="d" aria-label="يوم" style="' + selStyle + '">' + opt('', d, 'يوم') + days.map((x) => opt(x, d, toAr(x))).join('') + '</select>'
-    + '<select data-part="m" aria-label="شهر" style="' + selStyle + '">' + opt('', m, 'شهر') + AR_MONTHS.map((n, i) => opt(i + 1, m, n)).join('') + '</select>'
-    + '<select data-part="y" aria-label="سنة" style="' + selStyle + '">' + opt('', y, 'سنة') + years.map((x) => opt(x, y, toAr(x))).join('') + '</select>'
+    + '<select data-part="d" aria-label="يوم" style="' + selD + '">' + opt('', d, 'يوم') + days.map((x) => opt(x, d, toAr(x))).join('') + '</select>'
+    + '<select data-part="m" aria-label="شهر" style="' + selM + '">' + opt('', m, 'شهر') + AR_MONTHS.map((n, i) => opt(i + 1, m, n)).join('') + '</select>'
+    + '<select data-part="y" aria-label="سنة" style="' + selY + '">' + opt('', y, 'سنة') + years.map((x) => opt(x, y, toAr(x))).join('') + '</select>'
     + '<input type="hidden" id="' + id + '" value="' + v + '"' + (extraAttr ? ' ' + extraAttr : '') + '>'
     + '</div>';
 }
