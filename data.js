@@ -203,7 +203,7 @@ function seedData() {
 
   const properties = [
     {
-      id: 'p1', ownerId: 'u-owner1', title: 'شاليه بانوراما البحر', location: 'marassi',
+      id: 'p1', ownerId: 'u-owner1', title: 'شاليه بانوراما البحر', location: 'marassi', type: 'chalet', region: 'north-coast',
       area: 120, distance: 180, nightly: 3200, bedrooms: 2, bathrooms: 2, guests: 5,
       scenes: ['beach', 'pool', 'sunset'], amenities: ['مسبح', 'شاطئ خاص', 'تكييف', 'واي فاي', 'مطبخ مجهز', 'شرفة بحرية'],
       mode: 'days', minNights: 1, maxNights: 30, weekStart: 5, maxWeeks: 0,
@@ -212,7 +212,7 @@ function seedData() {
       verification: 'inspected', inspectedAt: '2026-11-02T09:00:00.000Z'
     },
     {
-      id: 'p2', ownerId: 'u-owner1', title: 'فيلا لؤلؤة الجونة', location: 'hacienda-bay',
+      id: 'p2', ownerId: 'u-owner1', title: 'فيلا لؤلؤة الجونة', location: 'hacienda-bay', type: 'villa', region: 'north-coast',
       area: 220, distance: 300, nightly: 6500, bedrooms: 3, bathrooms: 3, guests: 7,
       scenes: ['pool', 'villa', 'sunset'], amenities: ['مسبح خاص', 'تكييف', 'واي فاي', 'مطبخ مجهز', 'موقف سيارات', 'شواية'],
       mode: 'weeks', minNights: 7, maxNights: 28, weekStart: 5, maxWeeks: 4,
@@ -221,7 +221,7 @@ function seedData() {
       verification: 'inspected', inspectedAt: '2026-10-18T09:00:00.000Z'
     },
     {
-      id: 'p3', ownerId: 'u-owner1', title: 'شاليه رملة بيضاء', location: 'amwaj',
+      id: 'p3', ownerId: 'u-owner1', title: 'شاليه رملة بيضاء', location: 'amwaj', type: 'chalet', region: 'north-coast',
       area: 95, distance: 60, nightly: 2400, bedrooms: 2, bathrooms: 1, guests: 4,
       scenes: ['beach', 'dunes', 'night'], amenities: ['شاطئ خاص', 'تكييف', 'مطبخ مجهز', 'ألعاب أطفال'],
       mode: 'days', minNights: 2, maxNights: 21, weekStart: 5, maxWeeks: 0,
@@ -230,7 +230,7 @@ function seedData() {
       verification: 'unverified', inspectedAt: null
     },
     {
-      id: 'p4', ownerId: 'u-owner2', title: 'فيلا سيدي عبد الرحمن', location: 'sidi-abdelrahman',
+      id: 'p4', ownerId: 'u-owner2', title: 'فيلا سيدي عبد الرحمن', location: 'sidi-abdelrahman', type: 'villa', region: 'north-coast',
       area: 300, distance: 450, nightly: 9000, bedrooms: 4, bathrooms: 4, guests: 9,
       scenes: ['villa', 'pool', 'beach'], amenities: ['مسبح خاص', 'شاطئ خاص', 'تكييف', 'واي فاي', 'موقف سيارات', 'شواية', 'غسالة'],
       mode: 'weeks', minNights: 7, maxNights: 91, weekStart: 6, maxWeeks: 13,
@@ -239,7 +239,7 @@ function seedData() {
       verification: 'inspected', inspectedAt: '2026-09-30T09:00:00.000Z'
     },
     {
-      id: 'p5', ownerId: 'u-owner2', title: 'شاليه مرسى مطروح', location: 'alamein',
+      id: 'p5', ownerId: 'u-owner2', title: 'شاليه مرسى مطروح', location: 'alamein', type: 'chalet', region: 'matrouh',
       area: 110, distance: 900, nightly: 1900, bedrooms: 2, bathrooms: 1, guests: 4,
       scenes: ['dunes', 'beach', 'sunset'], amenities: ['تكييف', 'مطبخ مجهز', 'واي فاي', 'موقف سيارات'],
       mode: 'days', minNights: 1, maxNights: 30, weekStart: 5, maxWeeks: 0,
@@ -248,7 +248,7 @@ function seedData() {
       verification: 'unverified', inspectedAt: null
     },
     {
-      id: 'p6', ownerId: 'u-owner2', title: 'شاليه الساحل الشمالي', location: 'hacienda-white',
+      id: 'p6', ownerId: 'u-owner2', title: 'شاليه الساحل الشمالي', location: 'hacienda-white', type: 'chalet', region: 'north-coast',
       area: 140, distance: 150, nightly: 4200, bedrooms: 3, bathrooms: 2, guests: 6,
       scenes: ['beach', 'night', 'pool'], amenities: ['مسبح', 'شاطئ خاص', 'تكييف', 'واي فاي', 'شرفة بحرية'],
       mode: 'weeks', minNights: 7, maxNights: 14, weekStart: 5, maxWeeks: 2,
@@ -257,7 +257,7 @@ function seedData() {
       verification: 'unverified', inspectedAt: null
     },
     {
-      id: 'p7', ownerId: 'u-owner1', title: 'شاليه الغردقة', location: 'lavista',
+      id: 'p7', ownerId: 'u-owner1', title: 'شاليه الغردقة', location: 'lavista', type: 'chalet', region: 'red-sea',
       area: 100, distance: 40, nightly: 2900, bedrooms: 1, bathrooms: 1, guests: 3,
       scenes: ['beach', 'sunset', 'pool'], amenities: ['شاطئ خاص', 'تكييف', 'واي فاي', 'مطبخ مجهز'],
       mode: 'days', minNights: 1, maxNights: 30, weekStart: 5, maxWeeks: 0,
@@ -266,7 +266,7 @@ function seedData() {
       verification: 'unverified', inspectedAt: null
     },
     {
-      id: 'p8', ownerId: 'u-owner2', title: 'فيلا شرم الشيخ', location: 'zoya',
+      id: 'p8', ownerId: 'u-owner2', title: 'فيلا شرم الشيخ', location: 'zoya', type: 'villa', region: 'red-sea',
       area: 260, distance: 700, nightly: 7500, bedrooms: 4, bathrooms: 3, guests: 8,
       scenes: ['villa', 'night', 'sunset'], amenities: ['مسبح خاص', 'تكييف', 'واي فاي', 'مطبخ مجهز', 'موقف سيارات', 'ألعاب أطفال'],
       mode: 'days', minNights: 2, maxNights: 45, weekStart: 5, maxWeeks: 0,
@@ -393,5 +393,5 @@ function seedData() {
       text: 'أهلًا، أيوه مسبح خاص وحديقة، والمفتاح هيتسلم من الأمن.', at: iso(now - 5 * day + 900000) }
   ];
 
-  return { version: 7, users, properties, bookings, notifs, inspections, payments, messages, withdrawals: [], guaranteeRepays: [], session: null, favorites: [] };
+  return { version: 8, users, properties, bookings, notifs, inspections, payments, messages, withdrawals: [], guaranteeRepays: [], session: null, favorites: [] };
 }
