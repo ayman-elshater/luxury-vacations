@@ -20,6 +20,16 @@ const AMENITIES = [
 
 const WEEKDAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
 
+
+/* ---------- صور حقيقية للوحدات (صورة توضيحية) ---------- */
+function propPhoto(p, cls) {
+  const c = cls || 'ph-img';
+  if (p && p.photo) {
+    return `<img class="${c}" src="img/${p.photo}.jpg" alt="" loading="lazy" onerror="this.remove()">`;
+  }
+  return sceneSVG(p && p.scenes ? p.scenes[0] : 'beach');
+}
+
 /* ---------- رسومات توضيحية (SVG) ---------- */
 let __uid = 0;
 
@@ -206,6 +216,7 @@ function seedData() {
       id: 'p1', ownerId: 'u-owner1', title: 'شاليه بانوراما البحر', location: 'marassi', city: 'north-coast', type: 'chalet', region: 'north-coast', likes: 37,
       area: 120, distance: 180, nightly: 3200, bedrooms: 2, bathrooms: 2, guests: 5,
       scenes: ['beach', 'pool', 'sunset'], amenities: ['مسبح', 'شاطئ خاص', 'تكييف', 'واي فاي', 'مطبخ مجهز', 'شرفة بحرية'],
+      photo: 'marassi-marina-1',
       mode: 'days', minNights: 1, maxNights: 30, weekStart: 5, maxWeeks: 0,
       desc: 'شاليه فيو بحر مباشر داخل قرية سياحية مسورة، شاطئ خاص ورمال ناعمة، مناسب للعائلات. الصور توضيحية ويمكن استبدالها بصور العقار الحقيقية.',
       rating: 4.8, reviews: 34, active: true,
@@ -215,6 +226,7 @@ function seedData() {
       id: 'p2', ownerId: 'u-owner1', title: 'فيلا لؤلؤة هاسيندا', location: 'hacienda-bay', city: 'north-coast', type: 'villa', region: 'north-coast', likes: 52,
       area: 220, distance: 300, nightly: 6500, bedrooms: 3, bathrooms: 3, guests: 7,
       scenes: ['pool', 'villa', 'sunset'], amenities: ['مسبح خاص', 'تكييف', 'واي فاي', 'مطبخ مجهز', 'موقف سيارات', 'شواية'],
+      photo: 'city-sokhna',
       mode: 'weeks', minNights: 7, maxNights: 28, weekStart: 5, maxWeeks: 4,
       desc: 'فيلا مستقلة بمسبح خاص وحديقة، الحجز بأسابيع كاملة من الجمعة إلى الجمعة. قريبة من المارينا والمطاعم.',
       rating: 4.9, reviews: 21, active: true,
@@ -225,6 +237,7 @@ function seedData() {
       id: 'p3', ownerId: 'u-owner1', title: 'شاليه رملة بيضاء', location: 'amwaj', city: 'north-coast', type: 'chalet', region: 'north-coast', likes: 21,
       area: 95, distance: 60, nightly: 2400, bedrooms: 2, bathrooms: 1, guests: 4,
       scenes: ['beach', 'dunes', 'night'], amenities: ['شاطئ خاص', 'تكييف', 'مطبخ مجهز', 'ألعاب أطفال'],
+      photo: 'city-alamein',
       mode: 'days', minNights: 2, maxNights: 21, weekStart: 5, maxWeeks: 0,
       desc: 'شاليه على الشاطئ مباشرة، هادي ومناسب للأطفال، على بعد خطوات من الماء.',
       rating: 4.6, reviews: 47, active: true,
@@ -234,6 +247,7 @@ function seedData() {
       id: 'p4', ownerId: 'u-owner2', title: 'فيلا سيدي عبد الرحمن', location: 'sidi-abdelrahman', city: 'north-coast', type: 'villa', region: 'north-coast', likes: 18,
       area: 300, distance: 450, nightly: 9000, bedrooms: 4, bathrooms: 4, guests: 9,
       scenes: ['villa', 'pool', 'beach'], amenities: ['مسبح خاص', 'شاطئ خاص', 'تكييف', 'واي فاي', 'موقف سيارات', 'شواية', 'غسالة'],
+      photo: 'city-marsa-alam',
       mode: 'weeks', minNights: 7, maxNights: 91, weekStart: 6, maxWeeks: 13,
       desc: 'فيلا كبيرة على البحر، الحجز بأسابيع كاملة من السبت إلى السبت، وتقبل حجز الموسم الصيفي كامل (١٣ أسبوع).',
       rating: 4.7, reviews: 12, active: true,
@@ -243,6 +257,7 @@ function seedData() {
       id: 'p5', ownerId: 'u-owner2', title: 'شاليه مرسى مطروح', location: 'alamein', city: 'alamein', type: 'chalet', region: 'matrouh', likes: 9,
       area: 110, distance: 900, nightly: 1900, bedrooms: 2, bathrooms: 1, guests: 4,
       scenes: ['dunes', 'beach', 'sunset'], amenities: ['تكييف', 'مطبخ مجهز', 'واي فاي', 'موقف سيارات'],
+      photo: 'city-nuweiba',
       mode: 'days', minNights: 1, maxNights: 30, weekStart: 5, maxWeeks: 0,
       desc: 'شاليه هادي قريب من عجيبة والرميلة، أسعار مناسبة للعائلات.',
       rating: 4.3, reviews: 29, active: true,
@@ -252,6 +267,7 @@ function seedData() {
       id: 'p6', ownerId: 'u-owner2', title: 'شاليه الساحل الشمالي', location: 'hacienda-white', city: 'north-coast', type: 'chalet', region: 'north-coast', likes: 12,
       area: 140, distance: 150, nightly: 4200, bedrooms: 3, bathrooms: 2, guests: 6,
       scenes: ['beach', 'night', 'pool'], amenities: ['مسبح', 'شاطئ خاص', 'تكييف', 'واي فاي', 'شرفة بحرية'],
+      photo: 'city-dahab',
       mode: 'weeks', minNights: 7, maxNights: 14, weekStart: 5, maxWeeks: 2,
       desc: 'شاليه بإطلالة على البحر في قرية سياحية، الحجز أسبوع كامل من الجمعة للجمعة.',
       rating: 4.5, reviews: 18, active: true,
@@ -261,6 +277,7 @@ function seedData() {
       id: 'p7', ownerId: 'u-owner1', title: 'شاليه الغردقة', location: 'lavista', city: 'hurghada', type: 'chalet', region: 'red-sea', likes: 26,
       area: 100, distance: 40, nightly: 2900, bedrooms: 1, bathrooms: 1, guests: 3,
       scenes: ['beach', 'sunset', 'pool'], amenities: ['شاطئ خاص', 'تكييف', 'واي فاي', 'مطبخ مجهز'],
+      photo: 'city-safaga',
       mode: 'days', minNights: 1, maxNights: 30, weekStart: 5, maxWeeks: 0,
       desc: 'شاليه قريب من الشعب المرجانية، مناسب للغوص والأزواج.',
       rating: 4.7, reviews: 63, active: true,
@@ -270,6 +287,7 @@ function seedData() {
       id: 'p8', ownerId: 'u-owner2', title: 'فيلا شرم الشيخ', location: 'zoya', city: 'sharm', type: 'villa', region: 'red-sea', likes: 31,
       area: 260, distance: 700, nightly: 7500, bedrooms: 4, bathrooms: 3, guests: 8,
       scenes: ['villa', 'night', 'sunset'], amenities: ['مسبح خاص', 'تكييف', 'واي فاي', 'مطبخ مجهز', 'موقف سيارات', 'ألعاب أطفال'],
+      photo: 'city-matrouh',
       mode: 'days', minNights: 2, maxNights: 45, weekStart: 5, maxWeeks: 0,
       desc: 'فيلا عائلية بمسبح وحديقة، قريبة من نبق والمنطقة السياحية.',
       rating: 4.6, reviews: 9, active: true,
@@ -279,6 +297,7 @@ function seedData() {
       id: 'p9', ownerId: 'u-owner2', title: 'شقة ستانلي بإطلالة بحر', location: 'alex-stanley', city: 'alex', type: 'chalet', region: 'north-coast', likes: 44,
       area: 120, distance: 60, nightly: 2200, bedrooms: 2, bathrooms: 1, guests: 4,
       scenes: ['beach', 'night', 'sunset'], amenities: ['تكييف', 'واي فاي', 'مطبخ مجهز', 'شرفة بحرية', 'أسانسير'],
+      photo: 'city-raselbar',
       mode: 'days', minNights: 2, maxNights: 21, weekStart: 5, maxWeeks: 0,
       desc: 'شقة على كورنيش الإسكندرية بفيو بحر مباشر، قريبة من المطاعم والترام.',
       rating: 4.6, reviews: 63, active: true,
@@ -288,6 +307,7 @@ function seedData() {
       id: 'p10', ownerId: 'u-owner2', title: 'شاليه بورتو السخنة', location: 'sokhna-porto', city: 'sokhna', type: 'chalet', region: 'red-sea', likes: 33,
       area: 95, distance: 120, nightly: 2600, bedrooms: 2, bathrooms: 1, guests: 4,
       scenes: ['pool', 'beach', 'sunset'], amenities: ['مسبح', 'شاطئ خاص', 'تكييف', 'واي فاي', 'ألعاب أطفال'],
+      photo: 'city-ismailia',
       mode: 'days', minNights: 1, maxNights: 14, weekStart: 5, maxWeeks: 0,
       desc: 'شاليه في قرية على خليج السويس، مسبح وشاطئ خاص وقريب من القاهرة.',
       rating: 4.2, reviews: 41, active: true,
@@ -297,6 +317,7 @@ function seedData() {
       id: 'p11', ownerId: 'u-owner1', title: 'فيلا بحيرات الجونة', location: 'gouna-lagoon', city: 'gouna', type: 'villa', region: 'red-sea', likes: 58,
       area: 180, distance: 90, nightly: 5200, bedrooms: 3, bathrooms: 2, guests: 6,
       scenes: ['pool', 'night', 'beach'], amenities: ['مسبح خاص', 'واي فاي', 'تكييف', 'مطبخ مجهز', 'موقف سيارات'],
+      photo: 'city-alex',
       mode: 'days', minNights: 2, maxNights: 30, weekStart: 5, maxWeeks: 0,
       desc: 'فيلا على بحيرات الجونة بمسبح خاص، هادية وقريبة من المارينا.',
       rating: 4.8, reviews: 37, active: true,
@@ -306,9 +327,20 @@ function seedData() {
       id: 'p12', ownerId: 'u-owner1', title: 'شاليه كورنيش السويس', location: 'suez-corniche', city: 'suez', type: 'chalet', region: 'red-sea', likes: 11,
       area: 105, distance: 200, nightly: 1500, bedrooms: 2, bathrooms: 1, guests: 4,
       scenes: ['sunset', 'beach', 'night'], amenities: ['تكييف', 'واي فاي', 'مطبخ مجهز'],
+      photo: 'city-north-coast',
       mode: 'days', minNights: 1, maxNights: 30, weekStart: 5, maxWeeks: 0,
       desc: 'شاليه هادي على كورنيش السويس، مناسب للعائلات والأسعار اقتصادية.',
       rating: 4.0, reviews: 15, active: true,
+      verification: 'unverified', inspectedAt: null
+    },
+    {
+      id: 'p13', ownerId: 'u-owner1', title: 'شاليه مارينا مراسي', location: 'marassi', city: 'north-coast', type: 'chalet', region: 'north-coast', likes: 29,
+      area: 135, distance: 120, nightly: 4200, bedrooms: 2, bathrooms: 2, guests: 6,
+      scenes: ['pool', 'beach', 'sunset'], amenities: ['مسبح', 'شاطئ خاص', 'تكييف', 'واي فاي', 'مطبخ مجهز', 'شرفة مارينا'],
+      photo: 'marassi-marina-2',
+      mode: 'days', minNights: 2, maxNights: 30, weekStart: 5, maxWeeks: 0,
+      desc: 'شاليه بإطلالة على مارينا مراسي، قريب من المطاعم والممشى. الصور توضيحية ويمكن استبدالها بصور العقار الحقيقية.',
+      rating: 4.7, reviews: 12, active: true,
       verification: 'unverified', inspectedAt: null
     }
   ];
