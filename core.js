@@ -70,6 +70,47 @@ function normDigits(v) {
     .replace(/[\u06F0-\u06F9]/g, (d) => String(d.charCodeAt(0) - 0x06F0));
 }
 
+/* ---------- حقل تاريخ عربي (يوم/شهر/سنة) والقيمة تتخزن ISO ---------- */
+const AR_MONTHS = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+function dateField(id, iso, extraAttr) {
+  const v = /^\d{4}-\d{2}-\d{2}$/.test(String(iso || '')) ? iso : '';
+  const parts = v ? v.split('-') : ['', '', ''];
+  const y = parts[0], m = parts[1] ? String(Number(parts[1])) : '', d = parts[2] ? String(Number(parts[2])) : '';
+  const nowY = new Date().getFullYear();
+  const years = [nowY, nowY + 1, nowY + 2];
+  const opt = (val, sel, label) => '<option value="' + val + '"' + (String(val) === String(sel) ? ' selected' : '') + '>' + label + '</option>';
+  const days = Array.from({ length: 31 }, (_, i) => i + 1);
+  const selStyle = 'flex:1;min-width:0;padding:9px 6px;border:1px solid var(--line);border-radius:10px;background:#fff;font:inherit;font-size:13px;text-align:center';
+  return '<div class="dfield" data-dfield="' + id + '" style="display:flex;gap:5px;direction:rtl">'
+    + '<select data-part="d" aria-label="يوم" style="' + selStyle + '">' + opt('', d, 'يوم') + days.map((x) => opt(x, d, toAr(x))).join('') + '</select>'
+    + '<select data-part="m" aria-label="شهر" style="' + selStyle + '">' + opt('', m, 'شهر') + AR_MONTHS.map((n, i) => opt(i + 1, m, n)).join('') + '</select>'
+    + '<select data-part="y" aria-label="سنة" style="' + selStyle + '">' + opt('', y, 'سنة') + years.map((x) => opt(x, y, toAr(x))).join('') + '</select>'
+    + '<input type="hidden" id="' + id + '" value="' + v + '"' + (extraAttr ? ' ' + extraAttr : '') + '>'
+    + '</div>';
+}
+document.addEventListener('change', function (e) {
+  const s = e.target && e.target.closest ? e.target.closest('[data-dfield] select') : null;
+  if (!s) return;
+  const box = s.closest('[data-dfield]');
+  const dv = box.querySelector('[data-part="d"]').value;
+  const mv = box.querySelector('[data-part="m"]').value;
+  const yv = box.querySelector('[data-part="y"]').value;
+  const hid = box.querySelector('input[type="hidden"]');
+  let iso = '';
+  if (dv && mv && yv) {
+    const cand = yv + '-' + String(mv).padStart(2, '0') + '-' + String(dv).padStart(2, '0');
+    const dt = new Date(cand + 'T00:00:00');
+    const ok = dt.getFullYear() === Number(yv) && dt.getMonth() + 1 === Number(mv) && dt.getDate() === Number(dv);
+    const past = cand < today();
+    if (ok && !past) iso = cand;
+  }
+  hid.value = iso;
+  box.style.outline = (dv && mv && yv && !iso) ? '2px solid var(--danger)' : 'none';
+  box.style.borderRadius = '12px';
+  hid.dispatchEvent(new Event('change', { bubbles: true }));
+  hid.dispatchEvent(new Event('input', { bubbles: true }));
+});
+
 function resetDB() {
   DB = seedData();
   saveDB();
