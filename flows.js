@@ -19,7 +19,7 @@ ACTIONS['start-booking'] = function () {
     <div class="card pad flat">
       <div class="row" style="gap:10px">
         <div style="width:64px;height:50px;border-radius:10px;overflow:hidden;flex:0 0 auto">${sceneSVG(p.scenes[0])}</div>
-        <div><div style="font-weight:800">${esc(p.title)}</div><div class="small muted">${esc(p.city)}</div></div>
+        <div><div style="font-weight:800">${esc(p.title)}</div><div class="small muted">${esc(locName(p.location))}</div></div>
       </div>
       <div class="hr"></div>
       <div class="kv"><span>الوصول</span><b>${fmtDate(from)}</b></div>
@@ -174,7 +174,7 @@ ACTIONS['booking-details'] = function (t, d) {
   const st = stateOf(b);
   const tenant = user(b.tenantId), owner = user(b.ownerId);
   openSheet(`
-    ${sheetHead('تفاصيل الحجز ' + b.code, p.title + ' · ' + p.city)}
+    ${sheetHead('تفاصيل الحجز ' + b.code, p.title + ' · ' + locName(p.location))}
     <div class="row between" style="margin-bottom:10px">
       <span class="badge ${st.tone}">${esc(st.label)}</span>
       <span class="tiny muted">${fmtTime(b.createdAt)}</span>
@@ -415,7 +415,7 @@ ACTIONS['save-property'] = function () {
 
   const p = {
     id: uid('p'), ownerId: u.id, title,
-    city: v('npCity'), area, distance: dist, nightly: price,
+    location: v('npCity'), area, distance: dist, nightly: price,
     bedrooms: Number(v('npBeds')) || 1, bathrooms: Number(v('npBaths')) || 1, guests: Number(v('npGuests')) || 2,
     scenes: scenes.length >= 3 ? scenes.slice(0, 3) : scenes.concat(['beach', 'sunset']).slice(0, 3),
     amenities: amenities.length ? amenities : ['تكييف'],
