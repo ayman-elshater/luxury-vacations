@@ -164,6 +164,7 @@ ACTIONS['chat-send'] = function () {
   if (CHAT_RULES.banAnyDigit && hasAnyDigit(text)) {
     errBox.innerHTML = `<div class="note danger small" style="margin:8px 0">${esc(CHAT_RULES.digitMessage)}</div>`;
     inp.focus();
+    try { const n = inp.value.length; inp.setSelectionRange(n, n); } catch (e) {}
     return;
   }
 
