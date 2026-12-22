@@ -1,0 +1,495 @@
+/* ===========================================================
+   ساحلي — مسارات الحجز والدفع والتأكيد
+   =========================================================== */
+
+/* الدفع بقى في js/payments.js (بوابة موحدة + webhook) */
+
+/* ---------- مسار الحجز ---------- */
+ACTIONS['start-booking'] = function () {
+  const p = prop(document.querySelector('[data-act="start-booking"]').dataset.id);
+  const from = document.getElementById('qFrom').value;
+  const to = document.getElementById('qTo').value;
+  const q = quote(p, from, to);
+  if (q.error) { toast(q.error); return; }
+  const u = me();
+  if (!u) { go('#/login'); return; }
+
+  const reviewHtml = (b) => `
+    ${sheetHead('مراجعة الحجز', 'راجع التفاصيل قبل الدفع')}
+    <div class="card pad flat">
+      <div class="row" style="gap:10px">
+        <div style="width:64px;height:50px;border-radius:10px;overflow:hidden;flex:0 0 auto">${sceneSVG(p.scenes[0])}</div>
+        <div><div style="font-weight:800">${esc(p.title)}</div><div class="small muted">${esc(p.city)}</div></div>
+      </div>
+      <div class="hr"></div>
+      <div class="kv"><span>الوصول</span><b>${fmtDate(from)}</b></div>
+      <div class="kv"><span>الخروج</span><b>${fmtDate(to)}</b></div>
+      <div class="kv"><span>المدة</span><b>${q.nights} ليلة</b></div>
+    </div>
+
+    <div class="card pad flat" style="margin-top:10px">
+      <div class="kv"><span>${q.nights} ليلة × ${money(p.nightly)}</span><b>${money(q.rent)}</b></div>
+      <div class="kv"><span>جدية الحجز — تُحتجز الآن</span><b>${money(q.deposit)}</b></div>
+      <div class="kv"><span>الباقي يُدفع للمالك عند التسليم</span><b>${money(q.rent - p.nightly)}</b></div>
+      <div class="kv total"><span>المطلوب الآن</span><b>${money(q.deposit)}</b></div>
+    </div>
+
+    <div class="note info small" style="margin-top:10px">
+      الجدية بتفضل محتجزة، ومش بتتحول للمالك غير بعد ما تأكد استلام العقار في التطبيق.
+    </div>
+
+    <div class="row" style="gap:8px;margin-top:12px">
+      <button class="btn ghost" style="flex:1" data-act="close-sheet">رجوع</button>
+      <button class="btn" style="flex:1.5" id="toSign">التالي: التوقيع</button>
+    </div>`;
+
+  const signHtml = () => `
+    ${sheetHead('التوقيع الإلكتروني', 'إقرار بقيمة الجدية وشرط عدم الاسترداد')}
+    <div class="card pad flat" style="font-size:13.5px;line-height:1.85">
+      أُقر أنا <b>${esc(u.name)}</b> بأنني حجزت <b>${esc(p.title)}</b> من ${fmtDate(from)} إلى ${fmtDate(to)}
+      (${q.nights} ليلة)، ودفعت جدية حجز مقدارها <b>${money(q.deposit)}</b> (قيمة ليلة + ١٠٪).
+      وأوافق على أن <b>جدية الحجز غير مستردة</b> في حالة إلغاء الحجز من جانبي لعدم الجدية،
+      وأن الجدية تُحتجز لدى الجهة المشغلة للتطبيق ولا تُحوَّل للمالك إلا بعد تأكيد استلامي للعقار.
+    </div>
+
+    <label class="field" style="margin-top:12px"><span>الاسم بالكامل (زي البطاقة)</span>
+      <input id="sigName" value="${esc(u.name)}" placeholder="اكتب اسمك">
+    </label>
+
+    <div class="field"><span>ارسم توقيعك (اختياري)</span>
+      <canvas id="sigPad" class="sigpad"></canvas>
+      <div class="sigline"><span>توقيع المستأجر</span><span>${fmtDate(today())}</span></div>
+    </div>
+
+    <label class="check" style="margin-top:6px">
+      <input type="checkbox" id="sigAgree">
+      <span>أوافق على شرط عدم استرداد جدية الحجز في حالة الإلغاء من جانبي، وعلى تحويلها للمالك بعد تأكيد الاستلام.</span>
+    </label>
+
+    <div class="note warn tiny" style="margin-top:10px">
+      ده سجل قبول إلكتروني بالاسم والوقت داخل التطبيق، وليس توقيعًا موثقًا قانونيًا (زي توقيع مصر الرقمية).
+    </div>
+
+    <div class="row" style="gap:8px;margin-top:12px">
+      <button class="btn ghost" style="flex:1" id="backReview">رجوع</button>
+      <button class="btn" style="flex:1.5" id="toPay">أوقع وادفع ${money(q.deposit)}</button>
+    </div>`;
+
+  openSheet(reviewHtml(), {
+    onMount: (root) => {
+      root.querySelector('#toSign').addEventListener('click', () => {
+        root.querySelector('.sheet-in').innerHTML = signHtml();
+        const cv = root.querySelector('#sigPad');
+        initSigPad(cv);
+        root.querySelector('#backReview').addEventListener('click', () => {
+          root.querySelector('.sheet-in').innerHTML = reviewHtml();
+          root.querySelector('#toSign').addEventListener('click', () => openAgain(root));
+        });
+        root.querySelector('#toPay').addEventListener('click', () => {
+          const name = root.querySelector('#sigName').value.trim();
+          const agreed = root.querySelector('#sigAgree').checked;
+          if (name.length < 3) { toast('اكتب اسمك بالكامل'); return; }
+          if (!agreed) { toast('لازم توافق على شرط عدم الاسترداد'); return; }
+          const sig = { name, at: new Date().toISOString(), ref: 'SIG-' + Math.random().toString(36).slice(2, 8).toUpperCase() };
+          closeSheet();
+          const it = payIntent({ kind: 'deposit', amount: q.deposit, label: 'جدية حجز — ' + p.title });
+          checkoutSheet({ intent: it, onDone: () => createBooking(p, from, to, q, sig, it) });
+        });
+      });
+    }
+  });
+};
+
+function openAgain(root) {
+  // بعد الرجوع من التوقيع للمراجعة: أعد فتح خطوة التوقيع
+  const btn = document.querySelector('[data-act="start-booking"]');
+  if (btn) btn.click();
+}
+
+function initSigPad(canvas) {
+  const ctx = canvas.getContext('2d');
+  const rect = canvas.getBoundingClientRect();
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = Math.max(1, rect.width * dpr);
+  canvas.height = Math.max(1, rect.height * dpr);
+  ctx.scale(dpr, dpr);
+  ctx.lineWidth = 2.2; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#0d5560';
+  let drawing = false;
+  const pos = (e) => {
+    const r = canvas.getBoundingClientRect();
+    return { x: e.clientX - r.left, y: e.clientY - r.top };
+  };
+  canvas.addEventListener('pointerdown', (e) => { drawing = true; const p2 = pos(e); ctx.beginPath(); ctx.moveTo(p2.x, p2.y); canvas.setPointerCapture(e.pointerId); });
+  canvas.addEventListener('pointermove', (e) => { if (!drawing) return; const p2 = pos(e); ctx.lineTo(p2.x, p2.y); ctx.stroke(); });
+  canvas.addEventListener('pointerup', () => { drawing = false; });
+  canvas.addEventListener('pointerleave', () => { drawing = false; });
+}
+
+function createBooking(p, from, to, q, sig, it) {
+  const u = me();
+  const code = 'BK-' + (1044 + DB.bookings.length);
+  const b = {
+    id: uid('b'), code, propertyId: p.id, tenantId: u.id, ownerId: p.ownerId,
+    checkIn: from, checkOut: to, nights: q.nights, nightly: p.nightly, rent: q.rent,
+    deposit: q.deposit, guarantee: q.guarantee, state: 'awaiting_owner',
+    createdAt: new Date().toISOString(), sig,
+    pays: [{ kind: 'deposit', amount: q.deposit, status: 'held', ref: it.id, intentId: it.id, at: new Date().toISOString() }],
+    log: [{ at: new Date().toISOString(), text: 'تم حجز العقار ودفع جدية الحجز (محاكاة). بانتظار تأكيد المالك.' }]
+  };
+  it.bookingId = b.id;
+  DB.bookings.unshift(b);
+  pushNotif(p.ownerId, `حجز جديد ${code} على «${p.title}» من ${fmtDateShort(from)} إلى ${fmtDateShort(to)}. جدية الحجز ${money(q.deposit)} محتجزة ومضمونة لك — بانتظار تأكيدك.`);
+  saveDB();
+
+  openSheet(`<div class="center" style="padding:8px 0 4px">
+      <div style="width:70px;height:70px;border-radius:50%;background:var(--ok-soft);display:grid;place-items:center;margin:0 auto 10px;color:var(--ok)">
+        <span style="width:34px;height:34px;display:block">${I.check}</span>
+      </div>
+      <h3 style="font-size:18px">تم إرسال طلب الحجز</h3>
+      <p class="small muted">رقم الحجز <b>${esc(code)}</b></p>
+    </div>
+    <div class="card pad flat" style="margin-top:10px">
+      <div class="kv"><span>جدية الحجز (محتجزة)</span><b>${money(q.deposit)}</b></div>
+      <div class="kv"><span>الحالة</span><b>بانتظار تأكيد المالك</b></div>
+      <div class="kv"><span>توقيع إلكتروني</span><b dir="ltr">${esc(sig.ref)}</b></div>
+    </div>
+    <div class="note info small" style="margin-top:10px">
+      المالك استلم إشعار بالحجز وبأن جدية الحجز مضمونة له. لما يؤكد ويدفع ضمانه، الحجز يبقى مؤكد نهائيًا.
+    </div>
+    <div class="row" style="gap:8px;margin-top:12px">
+      <button class="btn ghost" style="flex:1" data-act="close-sheet">تمام</button>
+      <button class="btn" style="flex:1.4" id="goBookings">شوف حجزي</button>
+    </div>`, {
+    onMount: (root) => {
+      root.querySelector('#goBookings').addEventListener('click', () => { closeSheet(); go('#/bookings'); render(); });
+    }
+  });
+}
+
+/* ---------- تفاصيل الحجز ---------- */
+ACTIONS['booking-details'] = function (t, d) {
+  const b = booking(d.id);
+  if (!b) return;
+  const p = prop(b.propertyId);
+  const st = stateOf(b);
+  const tenant = user(b.tenantId), owner = user(b.ownerId);
+  openSheet(`
+    ${sheetHead('تفاصيل الحجز ' + b.code, p.title + ' · ' + p.city)}
+    <div class="row between" style="margin-bottom:10px">
+      <span class="badge ${st.tone}">${esc(st.label)}</span>
+      <span class="tiny muted">${fmtTime(b.createdAt)}</span>
+    </div>
+
+    <div class="card pad flat">
+      <div class="kv"><span>الوصول</span><b>${fmtDate(b.checkIn)}</b></div>
+      <div class="kv"><span>الخروج</span><b>${fmtDate(b.checkOut)}</b></div>
+      <div class="kv"><span>المدة</span><b>${b.nights} ليلة</b></div>
+      <div class="kv"><span>المستأجر</span><b>${esc(tenant.name)}</b></div>
+      <div class="kv"><span>المالك</span><b>${esc(owner.name)}</b></div>
+    </div>
+
+    <div class="card pad flat" style="margin-top:10px">
+      <div class="kv"><span>إيجار ${b.nights} ليلة</span><b>${money(b.rent)}</b></div>
+      <div class="kv"><span>جدية الحجز (ليلة + ١٠٪)</span><b>${money(b.deposit)}</b></div>
+      <div class="kv"><span>ضمان المالك (قيمة يوم)</span><b>${money(b.guarantee)}</b></div>
+      <div class="hr"></div>
+      ${b.pays.map((x) => `<div class="kv"><span>${x.kind === 'deposit' ? 'الجدية' : 'الضمان'} — ${esc(payLabel(x.status))}</span><b>${money(x.amount)}</b></div>`).join('')}
+    </div>
+
+    <div class="card pad flat" style="margin-top:10px">
+      <div class="small" style="font-weight:800;margin-bottom:4px">التوقيع الإلكتروني</div>
+      <div class="tiny muted">${esc(b.sig.name)} · ${fmtTime(b.sig.at)} · <span dir="ltr">${esc(b.sig.ref)}</span></div>
+      <div class="tiny muted" style="margin-top:2px">إقرار بقيمة الجدية وشرط عدم الاسترداد.</div>
+    </div>
+
+    <div class="card pad flat" style="margin-top:10px">
+      <div class="small" style="font-weight:800;margin-bottom:2px">سجل الحجز</div>
+      <ul class="tl">${b.log.map((l) => `<li>${esc(l.text)}<span class="t">${fmtTime(l.at)}</span></li>`).join('')}</ul>
+    </div>
+  `);
+};
+
+/* ---------- إجراءات المالك ---------- */
+ACTIONS['owner-confirm'] = function (t, d) {
+  const b = booking(d.id);
+  const p = prop(b.propertyId);
+  openSheet(`
+    ${sheetHead('تأكيد الحجز ودفع الضمان', b.code)}
+    <div class="card pad flat">
+      <div class="kv"><span>العقار</span><b>${esc(p.title)}</b></div>
+      <div class="kv"><span>التواريخ</span><b>${fmtDateShort(b.checkIn)} ← ${fmtDateShort(b.checkOut)}</b></div>
+      <div class="kv"><span>جدية المستأجر (محتجزة ومضمونة لك)</span><b>${money(b.deposit)}</b></div>
+      <div class="kv total"><span>ضمان المالك المطلوب الآن</span><b>${money(b.guarantee)}</b></div>
+    </div>
+    <div class="note warn small" style="margin-top:10px">
+      الضمان بيُحتجز ومش بيرجع لك غير بعد ما المستأجر يأكد استلام العقار بنفس الحالة المذكورة في الإعلان.
+      ولو تراجعت عن التسليم، بيتخصم من الضمان تعويضًا للمستأجر.
+    </div>
+    <div class="row" style="gap:8px;margin-top:12px">
+      <button class="btn ghost" style="flex:1" data-act="close-sheet">إلغاء</button>
+      <button class="btn" style="flex:1.4" id="ownerPay">ادفع الضمان وأكد</button>
+    </div>`, {
+    onMount: (root) => {
+      root.querySelector('#ownerPay').addEventListener('click', () => {
+        closeSheet();
+        const it = payIntent({ bookingId: b.id, kind: 'guarantee', amount: b.guarantee, label: 'ضمان مالك — ' + p.title });
+        checkoutSheet({
+          intent: it,
+          onDone: () => {
+            b.state = 'confirmed';
+            b.pays.push({ kind: 'guarantee', amount: b.guarantee, status: 'held', ref: it.id, intentId: it.id, at: new Date().toISOString() });
+            b.log.push({ at: new Date().toISOString(), text: 'أكد المالك الحجز ودفع ضمان الحجز (محاكاة).' });
+            pushNotif(b.tenantId, `تم تأكيد حجزك ${b.code} على «${p.title}». جديتك محتجزة، والمالك دفع ضمانه.`);
+            saveDB();
+            toast('تم تأكيد الحجز');
+            render();
+          }
+        });
+      });
+    }
+  });
+};
+
+ACTIONS['owner-decline'] = function (t, d) {
+  const b = booking(d.id);
+  const p = prop(b.propertyId);
+  openSheet(`
+    ${sheetHead('رفض الحجز', b.code)}
+    <p class="small">لو رفضت الحجز قبل التأكيد، جدية المستأجر بترجع له كاملة، ومفيش تعويض لأنه لسه مفيش ضمان مدفوع منك.</p>
+    <div class="row" style="gap:8px;margin-top:12px">
+      <button class="btn ghost" style="flex:1" data-act="close-sheet">رجوع</button>
+      <button class="btn danger" style="flex:1.2" id="doDecline">ارفض وأرجع الجدية</button>
+    </div>`, {
+    onMount: (root) => {
+      root.querySelector('#doDecline').addEventListener('click', () => {
+        b.state = 'declined';
+        b.pays.forEach((x) => { if (x.kind === 'deposit') x.status = 'refunded'; });
+        b.log.push({ at: new Date().toISOString(), text: 'رفض المالك الحجز: تم رد جدية الحجز كاملة للمستأجر.' });
+        pushNotif(b.tenantId, `رفض المالك حجزك ${b.code} على «${p.title}». جديتك (${money(b.deposit)}) هترجع لك كاملة.`);
+        saveDB(); closeSheet(); toast('تم رفض الحجز ورد الجدية'); render();
+      });
+    }
+  });
+};
+
+ACTIONS['owner-cancel'] = function (t, d) {
+  const b = booking(d.id);
+  const p = prop(b.propertyId);
+  openSheet(`
+    ${sheetHead('إلغاء من المالك', b.code)}
+    <div class="note danger small">
+      إلغاء الحجز بعد التأكيد معناه إن المستأجر مش هستلم العقار. حسب قواعد التطبيق:
+      <br>• يترد له عربونه كامل (${money(b.deposit)}).
+      <br>• ويتعوّض من ضمان المالك (${money(b.guarantee)}).
+    </div>
+    <div class="row" style="gap:8px;margin-top:12px">
+      <button class="btn ghost" style="flex:1" data-act="close-sheet">رجوع</button>
+      <button class="btn danger" style="flex:1.2" id="doCancel">ألغِ واعوّض المستأجر</button>
+    </div>`, {
+    onMount: (root) => {
+      root.querySelector('#doCancel').addEventListener('click', () => {
+        b.state = 'cancelled_owner';
+        b.pays.forEach((x) => {
+          if (x.kind === 'deposit') x.status = 'refunded';
+          if (x.kind === 'guarantee') x.status = 'deducted';
+        });
+        b.log.push({ at: new Date().toISOString(), text: 'ألغى المالك الحجز: تم رد الجدية كاملة للمستأجر وتعويضه من ضمان المالك.' });
+        pushNotif(b.tenantId, `ألغى المالك حجزك ${b.code} على «${p.title}». هيرجع لك عربونك كامل (${money(b.deposit)}) + تعويض ${money(b.guarantee)} من ضمانه.`);
+        saveDB(); closeSheet(); toast('تم الإلغاء ورد المبلغ والتعويض'); render();
+      });
+    }
+  });
+};
+
+ACTIONS['owner-handover'] = function (t, d) {
+  const b = booking(d.id);
+  const p = prop(b.propertyId);
+  openSheet(`
+    ${sheetHead('تأكيد تسليم العقار', b.code)}
+    <p class="small">بعد ما تسلّم العقار للمستأجر، اضغط تأكيد. المستأجر هيوصله إشعار يطلب منه تأكيد الاستلام، وبعدها بس تتحوّل لك الجدية.</p>
+    <div class="row" style="gap:8px;margin-top:12px">
+      <button class="btn ghost" style="flex:1" data-act="close-sheet">رجوع</button>
+      <button class="btn" style="flex:1.2" id="doHandover">أكد التسليم</button>
+    </div>`, {
+    onMount: (root) => {
+      root.querySelector('#doHandover').addEventListener('click', () => {
+        b.state = 'handed_over';
+        b.log.push({ at: new Date().toISOString(), text: 'أبلغ المالك بتسليم العقار للمستأجر.' });
+        pushNotif(b.tenantId, `المالك أبلغ بتسليم «${p.title}» لحجزك ${b.code}. أكد الاستلام في التطبيق عشان الجدية تتحول له.`);
+        saveDB(); closeSheet(); toast('تم تسجيل التسليم'); render();
+      });
+    }
+  });
+};
+
+/* ---------- إجراءات المستأجر ---------- */
+ACTIONS['tenant-cancel'] = function (t, d) {
+  const b = booking(d.id);
+  const p = prop(b.propertyId);
+  openSheet(`
+    ${sheetHead('إلغاء الحجز', b.code)}
+    <div class="note danger small">
+      حسب الإقرار اللي وقّعته وقت الحجز: <b>جدية الحجز غير مستردة</b> في حالة الإلغاء من جانبك،
+      وقيمتها <b>${money(b.deposit)}</b> وبتتحوّل للمالك كتعويض.
+    </div>
+    <label class="check" style="margin-top:12px">
+      <input type="checkbox" id="cancelAgree"><span>فاهم إن الجدية مش هتسترد.</span>
+    </label>
+    <div class="row" style="gap:8px;margin-top:12px">
+      <button class="btn ghost" style="flex:1" data-act="close-sheet">رجوع</button>
+      <button class="btn danger" style="flex:1.2" id="doTCancel">أكد الإلغاء</button>
+    </div>`, {
+    onMount: (root) => {
+      root.querySelector('#doTCancel').addEventListener('click', () => {
+        if (!root.querySelector('#cancelAgree').checked) { toast('فعّل الإقرار الأول'); return; }
+        b.state = 'cancelled_tenant';
+        b.pays.forEach((x) => {
+          if (x.kind === 'deposit') x.status = 'forfeited';
+          if (x.kind === 'guarantee') x.status = 'returned';
+        });
+        b.log.push({ at: new Date().toISOString(), text: 'ألغى المستأجر الحجز: الجدية غير مستردة وتم تحويلها للمالك، وتم إرجاع ضمان المالك.' });
+        pushNotif(b.ownerId, `ألغى المستأجر حجز ${b.code} على «${p.title}». جدية الحجز ${money(b.deposit)} تحولت لك كتعويض، وضمانك رجع لك.`);
+        saveDB(); closeSheet(); toast('تم إلغاء الحجز'); render();
+      });
+    }
+  });
+};
+
+ACTIONS['tenant-received'] = function (t, d) {
+  const b = booking(d.id);
+  const p = prop(b.propertyId);
+  openSheet(`
+    ${sheetHead('تأكيد استلام العقار', b.code)}
+    <p class="small">بتأكيدك للاستلام: جدية الحجز تتحوّل للمالك كجزء من الإيجار، وضمانه يترجع له. الإجراء ده نهائي.</p>
+    <div class="row" style="gap:8px;margin-top:12px">
+      <button class="btn ghost" style="flex:1" id="notReceived">لم أستلم / غير مطابق</button>
+      <button class="btn" style="flex:1.2" id="doReceived">أكدت الاستلام</button>
+    </div>`, {
+    onMount: (root) => {
+      root.querySelector('#doReceived').addEventListener('click', () => {
+        b.state = 'completed';
+        b.pays.forEach((x) => {
+          if (x.kind === 'deposit') x.status = 'released';
+          if (x.kind === 'guarantee') x.status = 'returned';
+        });
+        b.log.push({ at: new Date().toISOString(), text: 'أكد المستأجر الاستلام: تم تحويل الجدية للمالك وإرجاع ضمانه.' });
+        pushNotif(b.ownerId, `أكد المستأجر استلام «${p.title}» (${b.code}). تم تحويل الجدية ${money(b.deposit)} لك وإرجاع ضمانك.`);
+        saveDB(); closeSheet(); toast('تم تأكيد الاستلام'); render();
+      });
+      root.querySelector('#notReceived').addEventListener('click', () => {
+        b.state = 'cancelled_owner';
+        b.pays.forEach((x) => {
+          if (x.kind === 'deposit') x.status = 'refunded';
+          if (x.kind === 'guarantee') x.status = 'deducted';
+        });
+        b.log.push({ at: new Date().toISOString(), text: 'أبلغ المستأجر بعدم الاستلام: تم رد الجدية كاملة + تعويض من ضمان المالك.' });
+        pushNotif(b.ownerId, `أبلغ المستأجر بعدم استلام «${p.title}» (${b.code}). تم رد جدية ${money(b.deposit)} له وتعويضه ${money(b.guarantee)} من ضمانك.`);
+        saveDB(); closeSheet(); toast('تم تسجيل عدم الاستلام'); render();
+      });
+    }
+  });
+};
+
+/* ---------- حفظ عقار جديد ---------- */
+ACTIONS['save-property'] = function () {
+  const u = me();
+  if (!u) { go('#/login'); return; }
+  if (u.role !== 'owner') { toast('سجّل دخول كمالك الأول'); return; }
+  const v = (id) => (document.getElementById(id) || {}).value || '';
+  const title = v('npTitle').trim();
+  const area = Number(v('npArea')) || 0;
+  const dist = Number(v('npDist')) || 0;
+  const price = Number(v('npPrice')) || 0;
+  const nid = v('npNid').trim();
+  const insta = v('npInsta').trim();
+  const mode = document.querySelector('#npMode button.on').dataset.mode;
+  const scenes = $$('.npScene:checked').map((x) => x.value);
+  const amenities = $$('.npAmen:checked').map((x) => x.value);
+
+  if (title.length < 3) { toast('اكتب اسم العقار'); return; }
+  if (area < 30) { toast('اكتب مساحة صحيحة'); return; }
+  if (price < 200) { toast('اكتب سعر ليلة صحيح'); return; }
+  if (nid.length !== 14) { toast('الرقم القومي لازم ١٤ رقم'); return; }
+  if (!insta) { toast('اكتب رقم إنستا باي للتحويل'); return; }
+  if (scenes.length < 1) { toast('اختار صورة واحدة على الأقل'); return; }
+
+  const p = {
+    id: uid('p'), ownerId: u.id, title,
+    city: v('npCity'), area, distance: dist, nightly: price,
+    bedrooms: Number(v('npBeds')) || 1, bathrooms: Number(v('npBaths')) || 1, guests: Number(v('npGuests')) || 2,
+    scenes: scenes.length >= 3 ? scenes.slice(0, 3) : scenes.concat(['beach', 'sunset']).slice(0, 3),
+    amenities: amenities.length ? amenities : ['تكييف'],
+    mode,
+    minNights: mode === 'weeks' ? 7 : (Number(v('npMin')) || 1),
+    maxNights: mode === 'weeks' ? (Number(v('npWeeks')) || 4) * 7 : (Number(v('npMax')) || 30),
+    weekStart: Number(v('npWeek')) || 5,
+    maxWeeks: mode === 'weeks' ? (Number(v('npWeeks')) || 4) : 0,
+    desc: 'عقار مسجّل من التطبيق. الصور توضيحية، وتُستبدل بصور العقار الحقيقية بعد ربط الخادم.',
+    rating: 4.5, reviews: 0, active: true
+  };
+  DB.properties.unshift(p);
+  u.instaPay = insta;
+  if (nid) u.nationalId = nid;
+  saveDB();
+  toast('تم حفظ العقار');
+  go('#/property/' + p.id);
+  render();
+};
+
+
+/* ---------- طلب فحص العقار (خدمة مدفوعة) ---------- */
+ACTIONS['request-inspection'] = function (t, d) {
+  const p = prop(d.id);
+  if (!p) return;
+  const u = me();
+  if (!u || u.id !== p.ownerId) { toast('الفحص بيتطلب من مالك العقار'); return; }
+  let r = inspFor(p.id);
+  const fee = CONFIG.INSPECTION_FEE_EGP;
+
+  const goPay = (req) => {
+    const it = payIntent({ kind: 'inspection', amount: req.fee, label: 'رسوم فحص — ' + p.title });
+    checkoutSheet({
+      intent: it,
+      onDone: () => {
+        req.status = 'paid';
+        req.paidAt = new Date().toISOString();
+        req.intentId = it.id;
+        req.inspector = 'طارق منصور';
+        saveDB();
+        pushNotif('u-admin', `طلب فحص مدفوع: «${p.title}» — ${money(req.fee)}. مطلوب زيارة المفتش.`);
+        toast('تم دفع رسوم الفحص، المفتش هيتواصل معاك');
+        render();
+      }
+    });
+  };
+
+  if (r && r.status === 'unpaid') { goPay(r); return; }
+
+  openSheet(`${sheetHead('طلب فحص العقار', p.title)}
+    <div class="card pad flat">
+      <div class="kv"><span>رسوم الفحص</span><b>${money(fee)}</b></div>
+      <div class="kv"><span>تُدفع من</span><b>المالك</b></div>
+      <div class="kv"><span>طريقة الدفع</span><b>عبر بوابة الدفع (محاكاة)</b></div>
+    </div>
+    <div class="note info small" style="margin-top:10px">
+      الفحص اختياري: عقارك بيظهر ويتحجز عادي من غيره. لو حبيت تزوّد ثقة المستأجرين، بعد دفع الرسوم يتم تعيين مفتش،
+      وبعد زيارة العقار وتسجيلها تتفعّل شارة <b>«${esc(CONFIG.VERIFICATION.BADGE_TEXT)}»</b> على الإعلان.
+    </div>
+    <div class="row" style="gap:8px;margin-top:12px">
+      <button class="btn ghost" style="flex:1" data-act="close-sheet">إلغاء</button>
+      <button class="btn" style="flex:1.4" id="payInsp">ادفع ${money(fee)} واطلب الفحص</button>
+    </div>`, {
+    onMount: (root) => {
+      root.querySelector('#payInsp').addEventListener('click', () => {
+        const req = r && r.status !== 'completed' && r.status !== 'failed' ? r : {
+          id: uid('ins'), propertyId: p.id, ownerId: p.ownerId, status: 'unpaid', fee,
+          intentId: null, inspector: '', requestedAt: new Date().toISOString(), paidAt: null, visitAt: null, notes: ''
+        };
+        if (DB.inspections.indexOf(req) === -1) DB.inspections.unshift(req);
+        saveDB();
+        closeSheet();
+        goPay(req);
+      });
+    }
+  });
+};

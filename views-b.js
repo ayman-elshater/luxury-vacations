@@ -1,0 +1,457 @@
+/* ===========================================================
+   ساحلي — الشاشات: الحجوزات، لوحة المالك، الحساب، عن النسخة، الدخول
+   =========================================================== */
+
+/* ---------- كارت حجز ---------- */
+function bookingCard(b, asOwner) {
+  const p = prop(b.propertyId);
+  const st = stateOf(b);
+  const other = user(asOwner ? b.tenantId : b.ownerId);
+  return `
+  <div class="card pad">
+    <div class="row between">
+      <span class="badge ${st.tone}"><span class="pulse"></span>${esc(st.label)}</span>
+      <span class="tiny muted">${esc(b.code)}</span>
+    </div>
+    <div class="row" style="gap:10px;margin-top:10px">
+      <div style="width:62px;height:48px;border-radius:10px;overflow:hidden;flex:0 0 auto">${sceneSVG(p.scenes[0])}</div>
+      <div style="flex:1;min-width:0">
+        <div style="font-weight:800">${esc(p.title)}</div>
+        <div class="small muted">${esc(p.city)} · ${fmtDateShort(b.checkIn)} ← ${fmtDateShort(b.checkOut)} · ${b.nights} ليلة</div>
+      </div>
+    </div>
+    <div class="hr"></div>
+    <div class="row between small">
+      <span class="muted">${asOwner ? 'المستأجر' : 'المالك'}: <b style="color:var(--ink)">${esc(other.name)}</b></span>
+      <span class="muted">الجدية: <b style="color:var(--sea-800)">${money(b.deposit)}</b></span>
+    </div>
+    <div class="row" style="gap:8px;margin-top:11px">
+      <button class="btn ghost sm" style="flex:1" data-act="booking-details" data-id="${b.id}">التفاصيل</button>
+      ${bookingActions(b, asOwner)}
+    </div>
+  </div>`;
+}
+
+function bookingActions(b, asOwner) {
+  if (asOwner) {
+    if (b.state === 'awaiting_owner') {
+      return `<button class="btn danger sm" data-act="owner-decline" data-id="${b.id}">رفض</button>
+              <button class="btn sm" style="flex:1.3" data-act="owner-confirm" data-id="${b.id}">تأكيد ودفع الضمان</button>`;
+    }
+    if (b.state === 'confirmed') {
+      return `<button class="btn danger sm" data-act="owner-cancel" data-id="${b.id}">إلغاء</button>
+              <button class="btn sm" style="flex:1.3" data-act="owner-handover" data-id="${b.id}">تم التسليم</button>`;
+    }
+    return '';
+  }
+  if (['awaiting_owner', 'awaiting_guarantee', 'confirmed'].indexOf(b.state) > -1) {
+    return `<button class="btn ghost sm" style="flex:1" data-act="tenant-cancel" data-id="${b.id}">إلغاء الحجز</button>`;
+  }
+  if (b.state === 'handed_over') {
+    return `<button class="btn sm" style="flex:1.4" data-act="tenant-received" data-id="${b.id}">أكدت الاستلام</button>`;
+  }
+  return '';
+}
+
+/* ---------- حجوزاتي ---------- */
+VIEWS.bookings = function () {
+  const u = me();
+  if (!u) return { html: shell(loginPrompt('حجوزاتك'), { active: 'bookings' }), title: 'حجوزاتي' };
+  const list = myBookings().slice().sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
+  const html = shell(`
+    <h2 style="font-size:19px;margin-bottom:10px">حجوزاتي</h2>
+    ${list.length ? `<div class="stack">${list.map((b) => bookingCard(b, false)).join('')}</div>`
+      : `<div class="empty">${I.cal}<p>مفيش حجوزات لسه.</p><a class="btn sm" href="#/search" style="margin-top:10px">ابحث عن شاليه</a></div>`}
+  `, { active: 'bookings' });
+  return { html, title: 'حجوزاتي' };
+};
+
+/* ---------- لوحة المالك ---------- */
+VIEWS.owner = function (parts) {
+  const u = me();
+  if (!u) return { html: shell(loginPrompt('لوحة المالك'), { active: 'account' }), title: 'لوحة المالك' };
+  if (u.role !== 'owner') {
+    return { html: shell(`<div class="empty">${I.user}<p>الحساب الحالي حساب مستأجر. سجّل دخول كمالك من صفحة الحساب.</p>
+      <button class="btn sm" data-act="switch-demo" data-role="owner" style="margin-top:10px">دخول تجريبي كمالك</button></div>`, { active: 'account' }), title: 'لوحة المالك' };
+  }
+
+  const tab = parts[0] === 'props' ? 'props' : (parts[0] === 'new' ? 'new' : 'bookings');
+  if (tab === 'new') return viewAddProperty();
+
+  const props = ownerProps(u.id);
+  const bookings = DB.bookings.filter((b) => b.ownerId === u.id).slice().sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
+  const needAction = bookings.filter((b) => ['awaiting_owner', 'awaiting_guarantee', 'handed_over'].indexOf(b.state) > -1);
+  const held = bookings.filter((b) => b.pays.some((p2) => p2.status === 'held')).reduce((s, b) => s + b.deposit, 0);
+
+  const tabsHtml = `<div class="seg" style="margin-bottom:12px">
+    <button class="${tab === 'bookings' ? 'on' : ''}" data-act="owner-tab" data-tab="bookings">الحجوزات (${bookings.length})</button>
+    <button class="${tab === 'props' ? 'on' : ''}" data-act="owner-tab" data-tab="props">عقاراتي (${props.length})</button>
+  </div>`;
+
+  const body = tab === 'props'
+    ? `<div class="stack">
+        ${props.map((p) => `<div class="card pad">
+          <div class="row" style="gap:10px">
+            <div style="width:70px;height:52px;border-radius:10px;overflow:hidden;flex:0 0 auto">${sceneSVG(p.scenes[0])}</div>
+            <div style="flex:1;min-width:0">
+              <div style="font-weight:800">${esc(p.title)}</div>
+              <div class="small muted">${esc(p.city)} · ${money(p.nightly)} / ليلة · ${fmt(p.area)} م²</div>
+              <div style="margin-top:4px">${p.verification === 'inspected'
+                ? `<span class="badge ok" style="font-size:10px;padding:2px 6px">✓ ${esc(CONFIG.VERIFICATION.BADGE_TEXT)}</span>`
+                : `<span class="unverified">${esc(CONFIG.VERIFICATION.UNVERIFIED_TEXT)}</span>`}</div>
+            </div>
+            <a class="btn ghost sm" href="#/property/${p.id}">عرض</a>
+          </div>
+        </div>`).join('')}
+        <a class="btn block" href="#/owner/new">${I.plus} أضف عقار جديد</a>
+      </div>`
+    : `<div class="stats" style="margin-bottom:12px">
+        <div class="stat"><b>${needAction.length}</b><span>يحتاج إجراء</span></div>
+        <div class="stat"><b>${fmt(held)}</b><span>جديات محتجزة (ج.م)</span></div>
+        <div class="stat"><b>${bookings.length}</b><span>إجمالي الحجوزات</span></div>
+      </div>
+      ${bookings.length ? `<div class="stack">${bookings.map((b) => bookingCard(b, true)).join('')}</div>`
+        : `<div class="empty">${I.cal}<p>مفيش حجوزات على عقاراتك لسه.</p></div>`}`;
+
+  const html = shell(`
+    <div class="row between" style="margin-bottom:10px">
+      <h2 style="font-size:19px">لوحة المالك</h2>
+      <span class="badge info">${esc(u.name)}</span>
+    </div>
+    ${tabsHtml}
+    ${body}
+    <div class="note info small" style="margin-top:14px">
+      رسالة التطبيق للمالك عند كل حجز: <b>«جدية الحجز محتجزة ومضمونة لك»</b> — بتوصل في التنبيهات (أيقونة الجرس فوق).
+    </div>
+  `, { active: 'account' });
+  return { html, title: 'لوحة المالك' };
+};
+
+/* ---------- إضافة عقار ---------- */
+function viewAddProperty() {
+  const html = shell(`
+    <h2 style="font-size:19px;margin-bottom:4px">سجّل عقارك</h2>
+    <p class="small muted" style="margin-bottom:14px">بيانات العقار وصوره وسياسة الحجز. البيانات الحساسة (الرقم القومي) في النسخة التجريبية متخزنة محليًا على جهازك فقط.</p>
+
+    <div class="card pad">
+      <label class="field"><span>اسم العقار</span><input id="npTitle" placeholder="مثال: شاليه بانوراما البحر"></label>
+      <label class="field"><span>المدينة الساحلية</span>
+        <select id="npCity">${CITIES.map((c) => `<option>${esc(c)}</option>`).join('')}</select>
+      </label>
+      <div class="grid2">
+        <label class="field"><span>المساحة (م²)</span><input id="npArea" type="number" inputmode="numeric" value="100"></label>
+        <label class="field"><span>المسافة من البحر (م)</span><input id="npDist" type="number" inputmode="numeric" value="300"></label>
+      </div>
+      <label class="field"><span>سعر الليلة (ج.م)</span><input id="npPrice" type="number" inputmode="numeric" value="2500"></label>
+      <div class="grid3">
+        <label class="field"><span>غرف نوم</span><input id="npBeds" type="number" value="2"></label>
+        <label class="field"><span>حمامات</span><input id="npBaths" type="number" value="1"></label>
+        <label class="field"><span>أفراد</span><input id="npGuests" type="number" value="4"></label>
+      </div>
+    </div>
+
+    <div class="card pad" style="margin-top:12px">
+      <h3 style="font-size:15px;margin-bottom:8px">سياسة الحجز</h3>
+      <div class="seg" id="npMode" style="margin-bottom:10px">
+        <button class="on" data-mode="days">أي عدد أيام</button>
+        <button data-mode="weeks">أسابيع كاملة</button>
+      </div>
+      <div id="modeDays">
+        <div class="grid2">
+          <label class="field"><span>أقل مدة (ليالي)</span><input id="npMin" type="number" value="1"></label>
+          <label class="field"><span>أقصى مدة (ليالي)</span><input id="npMax" type="number" value="30"></label>
+        </div>
+      </div>
+      <div id="modeWeeks" style="display:none">
+        <label class="field"><span>يوم بداية الأسبوع</span>
+          <select id="npWeek">${WEEKDAYS.map((w, i) => `<option value="${i}" ${i === 5 ? 'selected' : ''}>${w}</option>`).join('')}</select>
+        </label>
+        <label class="field"><span>أقصى مدة (أسابيع)</span><input id="npWeeks" type="number" value="4">
+          <span class="hint">١٣ أسبوع = الموسم الصيفي كامل</span>
+        </label>
+      </div>
+    </div>
+
+    <div class="card pad" style="margin-top:12px">
+      <h3 style="font-size:15px;margin-bottom:8px">وسائل الراحة</h3>
+      <div class="pill-row">${AMENITIES.map((a) => `<label class="chip tiny" style="display:inline-flex;align-items:center;gap:5px">
+        <input type="checkbox" class="npAmen" value="${esc(a)}" style="accent-color:var(--aqua)">${esc(a)}</label>`).join('')}</div>
+    </div>
+
+    <div class="card pad" style="margin-top:12px">
+      <h3 style="font-size:15px;margin-bottom:4px">صور العقار</h3>
+      <p class="small muted" style="margin-bottom:8px">اختار ٣ صور توضيحية مؤقتة (كلها محتشمة — بحر ورمل وشمسيات، بدون أشخاص). استبدلها بصورك الحقيقية بعد ربط التطبيق بالخادم.</p>
+      <div class="pill-row">${Object.keys(SCENE_NAMES).map((k) => `<label class="chip tiny" style="display:inline-flex;align-items:center;gap:5px">
+        <input type="checkbox" class="npScene" value="${k}" style="accent-color:var(--aqua)">${SCENE_NAMES[k]}</label>`).join('')}</div>
+    </div>
+
+    <div class="card pad" style="margin-top:12px">
+      <h3 style="font-size:15px;margin-bottom:8px">بيانات المالك للتحويل</h3>
+      <label class="field"><span>الرقم القومي (١٤ رقم)</span><input id="npNid" inputmode="numeric" placeholder="٢٩٠٠١٠١٠١٠٠٠١١" maxlength="14">
+        <span class="hint">يُستخدم للتحقق من الهوية فقط. في النسخة التجريبية متخزن على جهازك.</span>
+      </label>
+      <label class="field"><span>رقم إنستا باي للتحويل</span><input id="npInsta" placeholder="name@instapay أو 01xxxxxxxxx">
+        <span class="hint">هذا رقم استلام مستحقاتك، وليس وسيلة تحصيل من المستأجر.</span>
+      </label>
+    </div>
+
+    <button class="btn block" style="margin-top:14px" data-act="save-property">${I.check} حفظ العقار</button>
+    <p class="footnote">الحفظ في هذه النسخة على جهازك فقط (Local Storage) — لا يوجد خادم.</p>
+  `, { active: 'account', back: true, title: 'سجّل عقارك' });
+
+  return {
+    html, title: 'سجّل عقارك',
+    mount: () => {
+      const seg = document.getElementById('npMode');
+      seg.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-mode]');
+        if (!b) return;
+        $$('#npMode button').forEach((x) => x.classList.remove('on'));
+        b.classList.add('on');
+        document.getElementById('modeDays').style.display = b.dataset.mode === 'days' ? '' : 'none';
+        document.getElementById('modeWeeks').style.display = b.dataset.mode === 'weeks' ? '' : 'none';
+      });
+    }
+  };
+}
+
+/* ---------- الحساب ---------- */
+VIEWS.account = function () {
+  const u = me();
+  if (!u) return { html: shell(loginPrompt('حسابك'), { active: 'account' }), title: 'حسابي' };
+  const html = shell(`
+    <div class="card pad" style="text-align:center">
+      <div style="width:66px;height:66px;border-radius:50%;background:var(--aqua-soft);display:grid;place-items:center;margin:0 auto 8px;color:var(--sea-500)">${I.user}</div>
+      <h2 style="font-size:18px">${esc(u.name)}</h2>
+      <div class="small muted">${u.role === 'owner' ? 'مالك عقار' : u.role === 'admin' ? 'إدارة ساحلي' : 'مستأجر'} · ${esc(u.phone)}</div>
+      <div class="row" style="justify-content:center;gap:6px;margin-top:8px">
+        ${u.verified ? `<span class="badge ok">${I.check} هوية موثقة</span>` : ''}
+        <span class="badge muted">نسخة تجريبية</span>
+      </div>
+    </div>
+
+    <div class="card pad" style="margin-top:12px">
+      <div class="kv"><span>الرقم القومي</span><b dir="ltr">••••••••••${esc(String(u.nationalId).slice(-3))}</b></div>
+      ${u.role === 'owner' ? `<div class="kv"><span>إنستا باي</span><b dir="ltr">${esc(u.instaPay || '—')}</b></div>` : ''}
+      <div class="kv"><span>عضو منذ</span><b>${fmtDateShort(u.since)}</b></div>
+    </div>
+
+    <div class="card pad" style="margin-top:12px">
+      <div class="row between">
+        <h3 style="font-size:15px">بطاقة الرقم القومي</h3>
+        <span class="badge ${u.idDoc ? (ID_STATUS[u.idDoc.status] || { tone: 'muted' }).tone : 'muted'}">${u.idDoc ? esc((ID_STATUS[u.idDoc.status] || { label: u.idDoc.status }).label) : 'لم تُرفع'}</span>
+      </div>
+      <p class="small muted" style="margin-top:5px">صورة البطاقة محفوظة على جهازك في هذه النسخة. في التشغيل الحقيقي: مشفرة عند التخزين، ومتاحة لك والإدارة فقط، ومش بتتسجل في أي لوج.</p>
+      <div class="row" style="gap:8px;margin-top:8px">
+        ${u.idDoc ? `<button class="btn ghost sm" data-act="id-view">عرض الصورة</button>` : ''}
+        <label class="btn sm" style="position:relative;overflow:hidden">${u.idDoc ? 'استبدل الصورة' : 'ارفع صورة البطاقة'}
+          <input type="file" accept="image/*" id="idFile" style="position:absolute;inset:0;opacity:0;font-size:0">
+        </label>
+      </div>
+    </div>
+
+    <div class="stack" style="margin-top:12px">
+      ${u.role === 'admin' ? `<a class="card pad row between" href="#/admin" style="color:inherit"><span style="font-weight:800">لوحة الإدارة</span><span class="muted">›</span></a>` : ''}
+      ${u.role === 'owner'
+        ? `<a class="card pad row between" href="#/owner" style="color:inherit"><span style="font-weight:800">لوحة المالك</span><span class="muted">›</span></a>
+           <a class="card pad row between" href="#/owner/new" style="color:inherit"><span style="font-weight:800">أضف عقار</span><span class="muted">›</span></a>`
+        : `<a class="card pad row between" href="#/bookings" style="color:inherit"><span style="font-weight:800">حجوزاتي</span><span class="muted">›</span></a>
+           <button class="card pad row between" data-act="switch-demo" data-role="owner" style="width:100%;text-align:start"><span style="font-weight:800">جرّب حساب المالك</span><span class="muted">›</span></button>`}
+      <a class="card pad row between" href="#/about" style="color:inherit"><span style="font-weight:800">عن النسخة التجريبية</span><span class="muted">›</span></a>
+      <button class="card pad row between" data-act="switch-demo" data-role="tenant" style="width:100%;text-align:start"><span style="font-weight:800">جرّب حساب المستأجر</span><span class="muted">›</span></button>
+      <button class="card pad row between" data-act="reset-demo" style="width:100%;text-align:start"><span style="font-weight:800;color:var(--danger)">تصفير البيانات التجريبية</span><span class="muted">›</span></button>
+      <button class="card pad row between" data-act="logout" style="width:100%;text-align:start"><span style="font-weight:800">تسجيل الخروج</span><span class="muted">›</span></button>
+    </div>
+  `, { active: 'account' });
+  return {
+    html, title: 'حسابي',
+    mount: () => {
+      const f = document.getElementById('idFile');
+      if (!f) return;
+      f.addEventListener('change', async () => {
+        const file = f.files && f.files[0];
+        if (!file) return;
+        if (!/^image\//.test(file.type)) { toast('اختار صورة'); return; }
+        toast('جاري الحفظ…');
+        try {
+          await saveIdDoc(u.id, file);
+          toast('تم حفظ صورة البطاقة على جهازك');
+          render();
+        } catch (e) { toast('تعذر حفظ الصورة'); }
+      });
+    }
+  };
+};
+
+/* ---------- عن النسخة ---------- */
+VIEWS.about = function () {
+  const html = shell(`
+    <h2 style="font-size:19px;margin-bottom:6px">عن النسخة التجريبية</h2>
+    <p class="small muted" style="margin-bottom:12px">دي نسخة شغالة للعرض والتجربة، بتشرح الفكرة كاملة من غير ما تلمس فلوس حقيقية.</p>
+
+    <div class="card pad">
+      <h3 style="font-size:15px;color:var(--ok);margin-bottom:6px">شغال فعليًا</h3>
+      <ul class="small" style="padding-inline-start:18px;line-height:1.9;margin:0">
+        <li>تسجيل مالك بعقاره وصوره وسياسة الحجز (أيام / أسابيع بيوم محدد).</li>
+        <li>بحث بالمدينة والسعر والمساحة والمسافة من البحر والتواريخ المتاحة.</li>
+        <li>حساب الجدية (ليلة + ١٠٪) والضمان (قيمة يوم للمالك).</li>
+        <li>توقيع إلكتروني على شرط عدم استرداد الجدية، وسجل بوقت القبول.</li>
+        <li>مسار الحجز كامل: جدية ← تأكيد المالك وضمانه ← تسليم ← تأكيد استلام ← تحويل.</li>
+        <li>إلغاء المستأجر (الجدية لا تسترد) وإلغاء المالك (استرداد كامل + تعويض من ضمانه).</li>
+      </ul>
+    </div>
+
+    <div class="card pad" style="margin-top:12px">
+      <h3 style="font-size:15px;color:var(--warn);margin-bottom:6px">محاكاة — مش حقيقي</h3>
+      <ul class="small" style="padding-inline-start:18px;line-height:1.9;margin:0">
+        <li><b>الدفع:</b> كل خطوات الدفع محاكاة، مفيش مفاتيح بوابة متوصلة ومفيش فلوس بتتحرك. حدود التكامل جاهزة: صفحة checkout، تحويل/callback، webhook هو المصدر الوحيد لتغيير حالة الدفع، وحالات: pending / paid / held / released / refunded.</li>
+        <li><b>ربط Paymob أو Fawry:</b> محتاج API Key وIntegration ID وHMAC Secret — بتتحفظ على الخادم فقط، وعمرها ما توصل للمتصفح.</li>
+        <li><b>حفظ أموال الناس</b> (الجدية والضمان) نشاط منظم ومحتاج ترخيص؛ البوابة المرخصة هي اللي تحتفظ بالمبلغ، والتطبيق يستقبل التأكيد فقط.</li>
+        <li><b>بطاقة الدفع:</b> رقم الكارت ما بيتخزنش ولا بيتبعت لسيرفر التطبيق. بيتدخل جوه صفحة البوابة فقط.</li>
+        <li><b>بطاقة الرقم القومي:</b> بتترفع كصورة. في النسخة دي محفوظة على جهازك فقط. في التشغيل الحقيقي: مشفرة عند التخزين (at rest)، مساحة خاصة مش public، والوصول للمالك والإدارة فقط، ومن غير تسجيل في اللوجز.</li>
+        <li><b>التوقيع الإلكتروني:</b> سجل قبول بالاسم والوقت. مش توقيع موثق قانونيًا زي توقيع مصر الرقمية.</li>
+        <li><b>الشارة «موثّق»:</b> مش مفتاح بتفعّله، ده مسار: طلب من المالك ← دفع رسوم الفحص (${money(CONFIG.INSPECTION_FEE_EGP)} حاليًا) ← تعيين مفتش ← تسجيل الزيارة ← الشارة تتفعّل. قبل كده العقار بيظهر عادي بدون شارة.</li>
+        <li><b>الصور:</b> كلها رسومات توضيحية من إنشاء التطبيق — بحر ورمل وشمسيات، من غير أي أشخاص.</li>
+        <li><b>إنستا باي:</b> رقم استلام للمالك فقط، وليس وسيلة تحصيل من المستأجر.</li>
+      </ul>
+    </div>
+
+    <div class="card pad" style="margin-top:12px">
+      <h3 style="font-size:15px;margin-bottom:6px">النشر على المتاجر</h3>
+      <p class="small">النسخة الحالية PWA — تتثبت على الشاشة الرئيسية من المتصفح من غير متاجر ولا رسوم. لما تقرر النشر:
+      App Store (٩٩$ سنويًا) وGoogle Play (٢٥$ مرة واحدة)، ومراجعة، وسياسة خصوصية، وتغليف التطبيق (Capacitor) أو إعادة بنائه.
+      الهيكل الحالي متقسم بشاشات منفصلة عشان يتغلف بسهولة. مفيش أي خطوة اتعملت ناحية المتاجر ولا أي مبلغ اتصرف.</p>
+    </div>
+
+    <a class="btn block" style="margin-top:14px" href="#/home">رجوع للرئيسية</a>
+  `, { active: '', back: true, title: 'عن النسخة' });
+  return { html, title: 'عن النسخة' };
+};
+
+/* ---------- الدخول ---------- */
+function loginPrompt(title) {
+  return `<div class="empty" style="padding-top:26px">
+    ${I.lock}
+    <h2 style="font-size:18px;color:var(--ink);margin:6px 0 4px">${esc(title)} محتاجة تسجيل دخول</h2>
+    <p class="small">ادخل بحساب تجريبي بضغطة واحدة.</p>
+    <div class="stack" style="margin-top:14px;text-align:start">
+      <button class="btn block" data-act="switch-demo" data-role="tenant">دخول تجريبي كمستأجر — أحمد سامي</button>
+      <button class="btn aqua block" data-act="switch-demo" data-role="owner">دخول تجريبي كمالك — محمود عبد العال</button>
+    </div>
+    <p class="tiny muted" style="margin-top:12px">أو سجّل حساب جديد من صفحة الدخول.</p>
+  </div>`;
+}
+
+VIEWS.login = function () {
+  const html = shell(`
+    <div style="text-align:center;padding:10px 0 4px">
+      <div style="width:64px;height:64px;border-radius:18px;background:linear-gradient(160deg,#19b0ab,#0d5560);display:grid;place-items:center;margin:0 auto 10px">
+        <span style="width:34px;height:34px;display:block">${I.logo}</span>
+      </div>
+      <h2 style="font-size:20px">أهلًا بيك في ساحلي</h2>
+      <p class="small muted">سجّل دخول أو اعمل حساب جديد</p>
+    </div>
+
+    <div class="card pad" style="margin-top:12px">
+      <h3 style="font-size:14px;margin-bottom:8px">دخول تجريبي سريع</h3>
+      <button class="btn block" data-act="switch-demo" data-role="tenant">مستأجر — أحمد سامي · 01000000001</button>
+      <button class="btn aqua block" style="margin-top:8px" data-act="switch-demo" data-role="owner">مالك — محمود عبد العال · 01000000002</button>
+      <button class="btn ghost block" style="margin-top:8px" data-act="switch-demo" data-role="admin">إدارة — لفحص العقارات وتوثيقها</button>
+      <p class="tiny muted" style="margin-top:8px;text-align:center">رمز الدخول التجريبي: 1234</p>
+    </div>
+
+    <div class="card pad" style="margin-top:12px">
+      <h3 style="font-size:14px;margin-bottom:8px">دخول بحساب موجود</h3>
+      <label class="field"><span>رقم الموبايل</span><input id="lgPhone" inputmode="numeric" placeholder="01xxxxxxxxx"></label>
+      <label class="field"><span>رمز الدخول</span><input id="lgPin" inputmode="numeric" placeholder="1234" maxlength="4"></label>
+      <button class="btn block" data-act="do-login">دخول</button>
+    </div>
+
+    <div class="card pad" style="margin-top:12px">
+      <h3 style="font-size:14px;margin-bottom:8px">حساب جديد</h3>
+      <label class="field"><span>الاسم بالكامل</span><input id="rgName" placeholder="الاسم زي البطاقة"></label>
+      <label class="field"><span>رقم الموبايل</span><input id="rgPhone" inputmode="numeric" placeholder="01xxxxxxxxx"></label>
+      <label class="field"><span>الرقم القومي (١٤ رقم)</span><input id="rgNid" inputmode="numeric" maxlength="14" placeholder="٢٩xxxxxxxxxxxx"></label>
+      <label class="field"><span>نوع الحساب</span>
+        <select id="rgRole"><option value="tenant">مستأجر</option><option value="owner">مالك عقار</option></select>
+      </label>
+      <button class="btn block" data-act="do-register">إنشاء الحساب</button>
+      <p class="tiny muted" style="margin-top:6px">في النسخة التجريبية البيانات بتتخزن على جهازك فقط.</p>
+    </div>
+  `, { active: '', back: true, title: 'الدخول' });
+  return { html, title: 'الدخول' };
+};
+
+/* ---------- التنبيهات ---------- */
+ACTIONS.notifs = function () {
+  const u = me();
+  if (!u) { go('#/login'); return; }
+  const list = notifsFor(u.id);
+  openSheet(`${sheetHead('التنبيهات')}
+    ${list.length ? `<div class="stack">${list.map((n) => `<div class="card pad flat">
+        <div class="small">${esc(n.text)}</div>
+        <div class="tiny muted" style="margin-top:4px">${fmtTime(n.at)}</div>
+      </div>`).join('')}</div>` : `<div class="empty">${I.bell}<p>مفيش تنبيهات.</p></div>`}
+  `);
+  list.forEach((n) => { n.read = true; });
+  saveDB();
+};
+
+ACTIONS['owner-tab'] = function (t, d) { go(d.tab === 'props' ? '#/owner/props' : '#/owner'); };
+ACTIONS['switch-demo'] = function (t, d) {
+  const role = d.role || 'tenant';
+  const u = DB.users.find((x) => x.role === role);
+  DB.session = { userId: u.id };
+  saveDB();
+  closeSheet();
+  go(role === 'owner' ? '#/owner' : role === 'admin' ? '#/admin' : '#/home');
+  toast('دخلت بحساب ' + u.name);
+  render();
+};
+ACTIONS.logout = function () {
+  DB.session = null;
+  saveDB();
+  go('#/home');
+  toast('تم تسجيل الخروج');
+  render();
+};
+ACTIONS['reset-demo'] = function () {
+  openSheet(`${sheetHead('تصفير البيانات التجريبية')}
+    <p class="small">هيرجع كل حاجة زي الأول: العقارات والحجوزات والحسابات التجريبية. أي حجز عملته بنفسك هيتشال.</p>
+    <div class="row" style="gap:8px;margin-top:12px">
+      <button class="btn ghost" style="flex:1" data-act="close-sheet">إلغاء</button>
+      <button class="btn danger" style="flex:1" data-act="reset-confirm">امسح وأعد التهيئة</button>
+    </div>`);
+};
+ACTIONS['reset-confirm'] = function () { closeSheet(); resetDB(); render(); };
+ACTIONS['do-login'] = function () {
+  const phone = (document.getElementById('lgPhone').value || '').trim();
+  const pin = (document.getElementById('lgPin').value || '').trim();
+  const u = DB.users.find((x) => x.phone === phone && x.pin === pin);
+  if (!u) { toast('رقم الموبايل أو الرمز غلط'); return; }
+  DB.session = { userId: u.id };
+  saveDB();
+  go(u.role === 'owner' ? '#/owner' : '#/home');
+  toast('أهلًا ' + u.name);
+  render();
+};
+ACTIONS['do-register'] = function () {
+  const name = (document.getElementById('rgName').value || '').trim();
+  const phone = (document.getElementById('rgPhone').value || '').trim();
+  const nid = (document.getElementById('rgNid').value || '').trim();
+  const role = document.getElementById('rgRole').value;
+  if (name.length < 3) { toast('اكتب الاسم بالكامل'); return; }
+  if (!/^01\d{9}$/.test(phone)) { toast('رقم الموبايل لازم ١١ رقم يبدأ بـ 01'); return; }
+  if (nid && nid.length !== 14) { toast('الرقم القومي لازم ١٤ رقم'); return; }
+  if (DB.users.some((u) => u.phone === phone)) { toast('الرقم مسجل بالفعل'); return; }
+  const u = {
+    id: uid('u'), role, name, phone, pin: '1234', nationalId: nid || '',
+    instaPay: '', since: today(), verified: !!nid
+  };
+  DB.users.push(u);
+  DB.session = { userId: u.id };
+  saveDB();
+  toast('تم إنشاء الحساب');
+  go(role === 'owner' ? '#/owner/new' : '#/home');
+  render();
+};
