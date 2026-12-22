@@ -24,7 +24,7 @@ function propCard(p) {
     <div class="shot">
       ${sceneSVG(p.scenes[0])}
       <a class="city-badge" href="#/place/${p.location}" data-act="noop">${I.pin}${esc(locName(p.location))}</a>
-      <button class="fav ${isFav(p.id) ? 'on' : ''}" data-act="toggle-fav" data-id="${p.id}" aria-label="أضف للمفضلة">${I.heart}<span>${fmt(p.likes || 0)}</span></button>
+      <span class="fav ${isFav(p.id) ? 'on' : ''}" role="button" tabindex="0" data-act="toggle-fav" data-id="${p.id}" aria-label="أضف للمفضلة">${I.heart}<span>${fmt(p.likes || 0)}</span></span>
     </div>
     <div class="body">
       <h3>${esc(p.title)}</h3>
