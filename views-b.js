@@ -26,6 +26,7 @@ function bookingCard(b, asOwner) {
       <span class="muted">الجدية: <b style="color:var(--sea-800)">${money(b.deposit)}</b></span>
     </div>
     ${b.state === 'awaiting_owner' ? `<div class="tiny" style="margin-top:8px;color:#a8722a"><b>مهلة التأكيد ٢٤ ساعة:</b> ${deadlineText(b)} — لو ما اتدفعش ضمان الوحدة قبلها الحجز يتلغي ويرجع للمستأجر المبلغ كامل.</div>` : ''}
+    ${b.cancelRequest ? `<div class="tiny" style="margin-top:8px;color:#a8722a"><b>طلب إلغاء بظروف قاهرة — ${esc(CONFIG.POLICY.FORCE_MAJEURE_STATUS)}</b><div class="muted">اتبعت ${cairoStamp(b.cancelRequest.at)} · رجوع كامل ١٠٠٪ لو اتوافق عليه</div></div>` : ''}
     <div class="row" style="gap:8px;margin-top:11px">
       <button class="btn ghost sm" style="flex:1" data-act="booking-details" data-id="${b.id}">التفاصيل</button>
       <a class="btn ghost sm" href="#/chat/${b.id}">${chatUnlocked(b) ? 'المحادثة' : '🔒 المحادثة'}</a>
@@ -36,6 +37,10 @@ function bookingCard(b, asOwner) {
 
 function bookingActions(b, asOwner) {
   if (asOwner) {
+    if (b.cancelRequest) {
+      return `<button class="btn ghost sm" data-act="owner-reject-cancel" data-id="${b.id}">رفض الطلب</button>
+              <button class="btn sm" style="flex:1.4" data-act="owner-approve-cancel" data-id="${b.id}">موافقة ورد كامل</button>`;
+    }
     if (b.state === 'awaiting_owner') {
       return `<button class="btn danger sm" data-act="owner-decline" data-id="${b.id}">رفض</button>
               <button class="btn sm" style="flex:1.3" data-act="owner-confirm" data-id="${b.id}">تأكيد ودفع الضمان</button>`;
@@ -47,6 +52,7 @@ function bookingActions(b, asOwner) {
     return '';
   }
   if (['awaiting_owner', 'awaiting_guarantee', 'confirmed'].indexOf(b.state) > -1) {
+    if (b.cancelRequest) return `<span class="badge warn" style="font-size:10.5px;padding:4px 9px">طلب إلغاء — ${esc(CONFIG.POLICY.FORCE_MAJEURE_STATUS)}</span>`;
     return `<button class="btn ghost sm" style="flex:1" data-act="tenant-cancel" data-id="${b.id}">إلغاء الحجز</button>`;
   }
   if (b.state === 'handed_over') {
@@ -338,10 +344,79 @@ VIEWS.about = function () {
       <p class="small" style="line-height:1.9;margin:0">كروت المدن في الرئيسية بصور حقيقية من ويكيميديا كومنز، برخص حرة (CC BY / CC BY-SA)، وكل صورة موثّق مصدرها ومؤلفها ورخصتها في ملف <code>IMAGE-CREDITS.md</code> في الريبو. الصور لمناظر وعمارة المدن، بدون أشخاص.</p>
     </div>
 
-    <a class="btn block" style="margin-top:14px" href="#/home">رجوع للرئيسية</a>
+    <a class="card pad row between" href="#/policy" style="color:inherit;margin-top:14px"><span style="font-weight:800">سياسة الحجز والإلغاء</span><span class="muted">›</span></a>
+
+    <a class="btn block" style="margin-top:10px" href="#/home">رجوع للرئيسية</a>
   `, { active: '', back: true, title: 'عن النسخة' });
   return { html, title: 'عن النسخة' };
 };
+
+/* ---------- سياسة الحجز والإلغاء ---------- */
+VIEWS.policy = function () {
+  const c = CONFIG.POLICY;
+  const fullDate = (iso) => new Intl.DateTimeFormat('ar-EG', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(iso + 'T12:00:00'));
+  const seasons = (c.HIGH_SEASON || []).map((s) => s.label).filter((v, i, a) => a.indexOf(v) === i).join(' · ');
+  const item = (n, title, body, extra) => `
+    <div class="pol-item">
+      <div class="pol-num">${toAr(n)}</div>
+      <div class="pol-body">
+        <h3>${esc(title)} ${extra || ''}</h3>
+        ${body}
+      </div>
+    </div>`;
+
+  const html = shell(`
+    <h2 style="font-size:19px;margin-bottom:4px">سياسة الحجز والإلغاء</h2>
+    <p class="small muted" style="margin-bottom:12px">على نمط فنادق الخمس نجوم · آخر تحديث: ${fullDate(c.LAST_UPDATED)}</p>
+
+    <div class="card pad" style="margin-bottom:12px">
+      <div class="kv" style="padding-top:0"><span>المواعيد كلها بتوقيت</span><b>مصر (${esc(c.TZ)})</b></div>
+      <div class="kv"><span>الموسم العالي</span><b>${esc(seasons)}</b></div>
+      <div class="kv"><span>إلغاء مجاني — الموسم العادي</span><b>لحد ${toAr(c.FREE_CANCEL_DAYS_NORMAL)} أيام قبل الدخول</b></div>
+      <div class="kv"><span>إلغاء مجاني — الموسم العالي</span><b>لحد ${toAr(c.FREE_CANCEL_DAYS_HIGH)} يوم قبل الدخول</b></div>
+      <div class="kv"><span>المصاريف الإدارية</span><b>${toAr(c.ADMIN_FEE_PERCENT)}٪ — لا تُرد</b></div>
+      <p class="tiny muted" style="margin-top:8px">الساعة اللي بتظهر لك في التطبيق مكتوب جانبها «${esc(c.TZ_LABEL)}».</p>
+    </div>
+
+    ${item(1, 'الإلغاء المجاني',
+      `<p>تقدر تلغي من غير أي خصم لو ألغيت قبل الدخول بـ<b>${toAr(c.FREE_CANCEL_DAYS_NORMAL)} أيام</b> في الموسم العادي، أو <b>${toAr(c.FREE_CANCEL_DAYS_HIGH)} يوم</b> في الموسم العالي (${esc(seasons)}).</p>
+       <p style="margin-top:6px"><b>الجدية ترجع كاملة</b>، والمصاريف الإدارية ${toAr(c.ADMIN_FEE_PERCENT)}٪ لا ترجع.</p>`)}
+    ${item(2, 'الإلغاء المتأخر',
+      `<p>بعد الميعاد: <b>الليلة الأولى تُخصم وتتحوّل للمالك</b>، والباقي المدفوع يرجع لك، والمصاريف الإدارية ${toAr(c.ADMIN_FEE_PERCENT)}٪ لا ترجع.</p>`)}
+    ${item(3, 'عدم الحضور',
+      `<p>نفس حكم الإلغاء المتأخر: ليلة واحدة للمالك، والباقي المدفوع يرجع، والمصاريف الإدارية لا ترجع.</p>`)}
+    ${item(4, 'تعديل التواريخ',
+      `<p>مرة واحدة <b>مجانًا</b> لحد ${toAr(c.FREE_MODIFY_DAYS)} أيام قبل الدخول، بشرط الوحدة تبقى متاحة في التواريخ الجديدة والسعر الجديد مش أقل من القديم.</p>
+       <p style="margin-top:6px">التعديل التاني، أو التعديل بعد الميعاد = إلغاء وإعادة حجز بقواعد الإلغاء.</p>`)}
+    ${item(5, 'الظروف القاهرة',
+      `<p>وفاة، أو مرض بمستند، أو منع سفر رسمي: <b>رجوع كامل ١٠٠٪</b> للجدية والمصاريف الإدارية.</p>
+       <p style="margin-top:6px">الطلب بيتبعت للمالك يراجعه، والمبلغ ما بيرجعش غير بعد موافقته.</p>`,
+      `<span class="badge warn" style="font-size:10.5px;padding:3px 8px">${esc(c.FORCE_MAJEURE_STATUS)}</span>`)}
+    ${item(6, 'إلغاء المالك',
+      `<p>لو المالك لغى الحجز بعد التأكيد: <b>الجدية كاملة ترجع لك</b>، ويتعوّض لك ليلة من ضمان المالك، والوحدة تتقفل من العرض لحد ما يغطي النقص في ضمانها.</p>`)}
+
+    <div class="section-title"><h2>قواعد عامة</h2></div>
+    <div class="card pad">
+      <ul class="small" style="padding-inline-start:18px;line-height:1.9;margin:0">
+        <li>كل المواعيد بتتحسب <b>بتوقيت مصر (${esc(c.TZ)})</b>، بما فيها ميعاد آخر يوم للإلغاء المجاني.</li>
+        <li>شاشة الإلغاء بتعرض لك <b>قبل التأكيد</b>: المبلغ اللي هيرجع، المبلغ اللي هيتخصم، ومين بياخد إيه.</li>
+        <li>المصاريف الإدارية ${toAr(c.ADMIN_FEE_PERCENT)}٪ غير مستردة في كل الحالات، ما عدا الظروف القاهرة.</li>
+        <li>الجدية = قيمة الليلة الأولى، والمصاريف الإدارية = ${toAr(c.ADMIN_FEE_PERCENT)}٪ من قيمة الليلة الأولى.</li>
+        <li><b>مهلة تأكيد المالك ٢٤ ساعة:</b> لو صاحب الشاليه ما أكدش الحجز خلال ٢٤ ساعة، الحجز يتلغي ويرجع لك المبلغ كامل شامل المصاريف الإدارية، والوحدة تتقفل من العرض. <a href="#/about">التفاصيل في «عن النسخة»</a>.</li>
+        <li>التعديل والإلغاء بيتم من شاشة «حجوزاتي» في التطبيق.</li>
+      </ul>
+    </div>
+
+    <div class="row no-print" style="gap:8px;margin-top:12px">
+      <button class="btn ghost" style="flex:1" data-act="print-policy">طباعة / حفظ PDF</button>
+      <a class="btn" style="flex:1" href="#/about">عن النسخة</a>
+    </div>
+    <p class="footnote">سياسة الحجز والإلغاء · آخر تحديث: ${fullDate(c.LAST_UPDATED)} · ${esc(c.TZ_LABEL)}</p>
+  `, { active: '', back: true, title: 'سياسة الحجز والإلغاء' });
+  return { html, title: 'سياسة الحجز والإلغاء' };
+};
+
+ACTIONS['print-policy'] = function () { try { window.print(); } catch (e) { toast('الطباعة مش متاحة على الجهاز ده'); } };
 
 /* ---------- الدخول ---------- */
 function loginPrompt(title) {
