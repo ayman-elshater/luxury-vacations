@@ -545,9 +545,13 @@ const AR_DIGITS_STR = '٠١٢٣٤٥٦٧٨٩';
 const LATIN_KEEP_RE = /(BK-\d+|SIG-[A-Z0-9]+|pi_[A-Za-z0-9]+|\b0\d{9,10}\b|\b\d{11,}\b)/g;
 function arDigitsSmart(str) {
   const keep = [];
-  let t = String(str).replace(LATIN_KEEP_RE, (m) => { keep.push(m); return '\u0001' + (keep.length - 1) + '\u0001'; });
+  /* العلامة بحروف مش أرقام، عشان خطوة تحويل الأرقام ماتلمسهاش */
+  let t = String(str).replace(LATIN_KEEP_RE, (m) => {
+    keep.push(m);
+    return '\u0001' + String.fromCharCode(65 + keep.length - 1) + '\u0001';
+  });
   t = t.replace(/[0-9]/g, (d) => AR_DIGITS_STR.charAt(Number(d)));
-  t = t.replace(/\u0001(\d+)\u0001/g, (_, i) => keep[Number(i)] || '');
+  t = t.replace(/\u0001([A-Z])\u0001/g, (_, c) => keep[c.charCodeAt(0) - 65] || '');
   return t;
 }
 const NO_SWEEP_TAGS = { SCRIPT: 1, STYLE: 1, INPUT: 1, TEXTAREA: 1, SELECT: 1, OPTION: 1 };
