@@ -64,7 +64,7 @@ function saveDB() {
   try { localStorage.setItem(KEY, JSON.stringify(DB)); } catch (e) { toast('تعذر الحفظ على الجهاز'); }
 }
 /* تحويل الأرقام العربية/الفارسية لاتينية عشان الحقول والتحقق */
-function normDigits(v) {
+function toLatinDigits(v) {
   return String(v == null ? '' : v)
     .replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x0660))
     .replace(/[\u06F0-\u06F9]/g, (d) => String(d.charCodeAt(0) - 0x06F0));
