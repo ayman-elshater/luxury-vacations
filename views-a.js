@@ -23,7 +23,7 @@ function propCard(p) {
   <a class="prop" href="#/property/${p.id}">
     <div class="shot">
       ${sceneSVG(p.scenes[0])}
-      <span class="city-badge">${I.pin}${esc(locName(p.location))}</span>
+      <a class="city-badge" href="#/place/${p.location}" data-act="noop">${I.pin}${esc(locName(p.location))}</a>
       <button class="fav ${isFav(p.id) ? 'on' : ''}" data-act="toggle-fav" data-id="${p.id}" aria-label="أضف للمفضلة">${I.heart}<span>${fmt(p.likes || 0)}</span></button>
     </div>
     <div class="body">
@@ -415,6 +415,39 @@ function quote(p, from, to) {
   return { nights, rent, nightly, deposit, fee, total, guarantee };
 }
 
+
+/* ---------- صفحة وجهة (قرية / مجمع) ---------- */
+VIEWS.place = function (parts) {
+  const l = locByKey(parts[0]);
+  if (!l) return { html: shell('<div class="empty">الوجهة غير موجودة</div>', { active: 'search' }), title: 'وجهة' };
+  const all = DB.properties.filter((p) => p.location === l.id && p.active && !unitLocked(p));
+  const prices = all.map((p) => effectiveNightly(p));
+  const from = prices.length ? Math.min.apply(null, prices) : 0;
+  const html = shell(`
+    <div class="gal" style="height:150px">${sceneSVG(all.length ? all[0].scenes[0] : 'beach')}
+      <span class="tag">صورة توضيحية</span></div>
+    <div class="card pad" style="margin-top:12px">
+      <div class="row between">
+        <h2 style="font-size:20px">${esc(l.ar)}</h2>
+        <span class="badge info">${I.pin}${all.length} وحدة</span>
+      </div>
+      <div class="tiny muted" style="margin-top:-4px">${esc(l.en)}</div>
+      <p class="small" style="margin-top:8px">${esc(l.desc || '')}</p>
+      <div class="pill-row" style="margin-top:8px">${(l.tags || []).map((t) => `<span class="amen">${esc(t)}</span>`).join('')}</div>
+      ${all.length ? `<div class="hr"></div>
+        <div class="row between"><span class="small muted">الأسعار من</span><b style="color:#127d3f">${money(from)} / الليلة</b></div>` : ''}
+    </div>
+
+    ${all.length ? `<div class="stack" style="margin-top:12px">${all.map(propCard).join('')}</div>`
+      : `<div class="empty">${I.pin}<p>مفيش وحدات متاحة في المكان ده دلوقتي.</p><a class="btn sm" href="#/search" style="margin-top:10px">شوف أماكن تانية</a></div>`}
+
+    <div class="note info small" style="margin-top:12px">
+      كل الوحدات في ${esc(l.ar)} بتظهر هنا. اضغط على أي وحدة تشوف تفاصيلها وتحجز.
+    </div>
+  `, { active: 'search', back: true, title: l.ar });
+  return { html: html, title: l.ar };
+};
+
 /* ---------- صفحة العقار ---------- */
 VIEWS.property = function (parts) {
   const p = prop(parts[0]);
@@ -462,6 +495,7 @@ VIEWS.property = function (parts) {
 
       <div class="hr"></div>
       <div class="note info small">${ruleText}</div>
+      <a class="btn ghost block" style="margin-top:10px" href="#/place/${p.location}">شوف كل وحدات ${esc(locName(p.location))}</a>
     </div>
 
     <div class="card pad" style="margin-top:12px">
@@ -532,6 +566,7 @@ VIEWS.property = function (parts) {
   };
 };
 
+ACTIONS.noop = function () {};
 ACTIONS.gal = function (t, d) {
   sessionStorage.setItem('gal_' + d.id, d.i);
   render();
