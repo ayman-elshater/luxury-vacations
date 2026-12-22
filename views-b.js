@@ -27,6 +27,7 @@ function bookingCard(b, asOwner) {
     </div>
     <div class="row" style="gap:8px;margin-top:11px">
       <button class="btn ghost sm" style="flex:1" data-act="booking-details" data-id="${b.id}">التفاصيل</button>
+      <a class="btn ghost sm" href="#/chat/${b.id}">${chatUnlocked(b) ? 'المحادثة' : '🔒 المحادثة'}</a>
       ${bookingActions(b, asOwner)}
     </div>
   </div>`;
