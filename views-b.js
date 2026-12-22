@@ -14,7 +14,7 @@ function bookingCard(b, asOwner) {
       <span class="tiny muted">${esc(b.code)}</span>
     </div>
     <div class="row" style="gap:10px;margin-top:10px">
-      <div style="width:62px;height:48px;border-radius:10px;overflow:hidden;flex:0 0 auto">${sceneSVG(p.scenes[0])}</div>
+      <div style="width:62px;height:48px;border-radius:10px;overflow:hidden;flex:0 0 auto">${propPhoto(p)}</div>
       <div style="flex:1;min-width:0">
         <div style="font-weight:800">${esc(p.title)}</div>
         <div class="small muted">${esc(locName(p.location))} · ${fmtDateShort(b.checkIn)} ← ${fmtDateShort(b.checkOut)} · ${nightsWord(b.nights)}</div>
@@ -114,7 +114,7 @@ VIEWS.owner = function (parts) {
     ? `<div class="stack">
         ${props.map((p) => `<div class="card pad">
           <div class="row" style="gap:10px">
-            <div style="width:70px;height:52px;border-radius:10px;overflow:hidden;flex:0 0 auto">${sceneSVG(p.scenes[0])}</div>
+            <div style="width:70px;height:52px;border-radius:10px;overflow:hidden;flex:0 0 auto">${propPhoto(p)}</div>
             <div style="flex:1;min-width:0">
               <div style="font-weight:800">${esc(p.title)}</div>
               <div class="small muted">${esc(locName(p.location))} · ${activeOffer(p) ? `<s>${money(p.nightly)}</s> <b style="color:#127d3f">${money(activeOffer(p).price)}</b>` : money(p.nightly)} / ليلة · ${fmt(p.area)} م²</div>
