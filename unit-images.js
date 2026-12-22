@@ -14,11 +14,26 @@ window.UNIT_IMAGES = {
   p12: 'city-north-coast'
 };
 
+
+/* جاليري الوحدات: صور حقيقية بس — مفيش رسومات في مكان صورة */
+window.UNIT_GALLERY = {
+  p1: ['marassi-marina-1', 'marassi-beach', 'marassi-marina-2'],
+  p13: ['marassi-marina-2', 'marassi-beach', 'marassi-marina-1']
+};
+
+function unitGallery(p) {
+  const own = (p && p.photo) ? [p.photo] : ((p && p.id && window.UNIT_IMAGES) ? [window.UNIT_IMAGES[p.id]] : []);
+  const extra = (p && p.id && window.UNIT_GALLERY && window.UNIT_GALLERY[p.id]) || [];
+  const all = own.concat(extra).filter(Boolean);
+  return all.filter(function (v, i) { return all.indexOf(v) === i; });
+}
+
 function propPhoto(p, cls) {
   const c = cls || 'ph-img';
   const img = (p && p.photo) || (p && p.id && window.UNIT_IMAGES ? window.UNIT_IMAGES[p.id] : null);
   if (img) {
     return '<img class="' + c + '" src="img/' + img + '.jpg" alt="" loading="lazy" onerror="this.remove()">';
   }
-  return sceneSVG(p && p.scenes ? p.scenes[0] : 'beach');
+  /* ممنوع رسم توضيحي في مكان صورة: بنسيب مكان فاضي محايد */
+  return '<div class="' + c + ' ph-none" style="background:#e7eef0;min-height:120px"></div>';
 }
