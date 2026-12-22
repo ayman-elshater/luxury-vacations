@@ -12,8 +12,9 @@ const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const AR_NUMS = '٠١٢٣٤٥٦٧٨٩';
 const toAr = (v) => String(v == null ? '' : v).replace(/[0-9]/g, (d) => AR_NUMS[+d]);
-const fmt = (n) => toAr(Number(n || 0).toLocaleString('en-US')).replace(/,/g, '\u066C');
-const money = (n) => fmt(Math.round(n)) + ' ج.م';
+const EN_ON = () => (typeof isEN === 'function' && isEN());
+const fmt = (n) => EN_ON() ? Number(n || 0).toLocaleString('en-US') : toAr(Number(n || 0).toLocaleString('en-US')).replace(/,/g, '\u066C');
+const money = (n) => fmt(Math.round(n)) + (EN_ON() ? ' EGP' : ' ج.م');
 
 /* مبلغ بإشارة: الإشارة قبل الرقم وبمسافة (عشان تطلع على يمينه في العربي)،
    والناقص بعلامة − الحقيقية. الصفر رمادي من غير إشارة. */
@@ -30,8 +31,12 @@ const today = () => isoDate(Date.now());
 const addDays = (iso, n) => isoDate(new Date(iso + 'T12:00:00').getTime() + n * DAY);
 const nightsBetween = (a, b) => Math.round((new Date(b + 'T12:00:00') - new Date(a + 'T12:00:00')) / DAY);
 const weekdayOf = (iso) => new Date(iso + 'T12:00:00').getDay();
-const DF = new Intl.DateTimeFormat('ar-EG', { weekday: 'long', day: 'numeric', month: 'long' });
-const DFshort = new Intl.DateTimeFormat('ar-EG', { day: 'numeric', month: 'short' });
+const DFar = new Intl.DateTimeFormat('ar-EG', { weekday: 'long', day: 'numeric', month: 'long' });
+const DFen = new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+const DF = { format: (d) => (EN_ON() ? DFen : DFar).format(d) };
+const DFshortAr = new Intl.DateTimeFormat('ar-EG', { day: 'numeric', month: 'short' });
+const DFshortEn = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' });
+const DFshort = { format: (d) => (EN_ON() ? DFshortEn : DFshortAr).format(d) };
 const fmtDate = (iso) => (iso ? DF.format(new Date(iso + 'T12:00:00')) : '—');
 const fmtDateShort = (iso) => (iso ? DFshort.format(new Date(iso + 'T12:00:00')) : '—');
 const fmtTime = (iso) => {
@@ -72,6 +77,8 @@ function toLatinDigits(v) {
 
 /* ---------- حقل تاريخ عربي (يوم/شهر/سنة) والقيمة تتخزن ISO ---------- */
 const AR_MONTHS = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+const EN_MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const monthNames = () => (EN_ON() ? EN_MONTHS : AR_MONTHS);
 function dateField(id, iso, extraAttr) {
   const v = /^\d{4}-\d{2}-\d{2}$/.test(String(iso || '')) ? iso : '';
   const parts = v ? v.split('-') : ['', '', ''];
@@ -86,7 +93,7 @@ function dateField(id, iso, extraAttr) {
   const selY = selBase + ';flex:0 0 92px';
   return '<div class="dfield" data-dfield="' + id + '" style="display:flex;gap:5px;direction:rtl">'
     + '<select data-part="d" aria-label="يوم" style="' + selD + '">' + opt('', d, 'يوم') + days.map((x) => opt(x, d, toAr(x))).join('') + '</select>'
-    + '<select data-part="m" aria-label="شهر" style="' + selM + '">' + opt('', m, 'شهر') + AR_MONTHS.map((n, i) => opt(i + 1, m, n)).join('') + '</select>'
+    + '<select data-part="m" aria-label="شهر" style="' + selM + '">' + opt('', m, 'شهر') + monthNames().map((n, i) => opt(i + 1, m, n)).join('') + '</select>'
     + '<select data-part="y" aria-label="سنة" style="' + selY + '">' + opt('', y, 'سنة') + years.map((x) => opt(x, y, toAr(x))).join('') + '</select>'
     + '<input type="hidden" id="' + id + '" value="' + v + '"' + (extraAttr ? ' ' + extraAttr : '') + '>'
     + '</div>';
@@ -493,6 +500,7 @@ function shell(inner, opts) {
            <div class="brand" style="font-size:15px">${esc(o.title || 'ساحلي')}</div>`
         : `<a class="brand" href="#/home"><span class="logo">${I.logo}</span><span>ساحلي</span></a>`}
       <div class="top-actions">
+        ${typeof langBtn === 'function' ? langBtn() : ''}
         ${u ? `<button class="icon-btn" data-act="favorites" aria-label="المفضلة">${heartSvg(favCount() > 0, 20)}${favCount() ? `<span class="cnt">${fmt(favCount())}</span>` : ''}</button>` : ''}
         ${u ? `<button class="icon-btn" data-act="notifs" aria-label="التنبيهات">${I.bell}${unread ? '<span class="dot"></span>' : ''}</button>` : ''}
         ${u ? `<button class="icon-btn" data-act="account" aria-label="حسابي">${I.user}</button>`
@@ -572,6 +580,7 @@ function arDigitsSmart(str) {
 }
 const NO_SWEEP_TAGS = { SCRIPT: 1, STYLE: 1, INPUT: 1, TEXTAREA: 1, SELECT: 1, OPTION: 1 };
 function sweepNumbers(root) {
+  if (typeof isEN === 'function' && isEN()) return;
   const el = root || document.body;
   if (!el || !document.createTreeWalker) return;
   const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, null);
@@ -599,12 +608,13 @@ function render() {
   if (v.mount) v.mount();
   if (!v.keepScroll) window.scrollTo(0, 0);
   try { sweepNumbers(document.body); } catch (e) {}
+  try { if (typeof translateDOM === 'function') { translateDOM(document.body); latinizeNumbers(document.body); } } catch (e) {}
 }
 
 /* أي تحديث جزئي بعد الرندر (صندوق الحساب، الشيتات، العدادات) يمر على نفس القاعدة */
 (function () {
   let queued = false;
-  const run = () => { queued = false; try { sweepNumbers(document.body); } catch (e) {} };
+  const run = () => { queued = false; try { sweepNumbers(document.body); } catch (e) {} try { if (typeof translateDOM === 'function') { translateDOM(document.body); latinizeNumbers(document.body); } } catch (e) {} };
   const obs = new MutationObserver(() => { if (queued) return; queued = true; setTimeout(run, 40); });
   const start = () => { try { obs.observe(document.body, { childList: true, subtree: true, characterData: true }); run(); } catch (e) {} };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
