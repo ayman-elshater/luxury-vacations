@@ -29,12 +29,14 @@ ACTIONS['start-booking'] = function () {
 
     <div class="card pad flat" style="margin-top:10px">
       <div class="kv"><span>${q.nights} ليلة × ${money(p.nightly)}</span><b>${money(q.rent)}</b></div>
-      <div class="kv"><span>جدية الحجز — تُحتجز الآن</span><b>${money(q.deposit)}</b></div>
+      <div class="kv"><span>جدية حجز الليلة الأولى — تُحتجز</span><b style="color:#a8722a">${money(q.deposit)}</b></div>
+      <div class="kv"><span>مصاريف إدارية ١٠٪ — لا تُسترد</span><b style="color:#b3261e">−${money(q.fee)}</b></div>
       <div class="kv"><span>الباقي يُدفع للمالك عند التسليم</span><b>${money(q.rent - p.nightly)}</b></div>
-      <div class="kv total"><span>المطلوب الآن</span><b>${money(q.deposit)}</b></div>
+      <div class="kv total"><span>المطلوب الآن</span><b style="color:#a8722a">−${money(q.total)}</b></div>
     </div>
 
     <div class="note info small" style="margin-top:10px">
+      جدية الحجز = قيمة الليلة الأولى + ١٠٪ مصاريف إدارية للتطبيق، والمصاريف الإدارية لا تُسترد.
       الجدية بتفضل محتجزة، ومش بتتحول للمالك غير بعد ما تأكد استلام العقار في التطبيق.
     </div>
 
@@ -44,12 +46,15 @@ ACTIONS['start-booking'] = function () {
     </div>`;
 
   const signHtml = () => `
-    ${sheetHead('التوقيع الإلكتروني', 'إقرار بقيمة الجدية وشرط عدم الاسترداد')}
-    <div class="card pad flat" style="font-size:13.5px;line-height:1.85">
+    ${sheetHead('التوقيع الإلكتروني', 'اقرأ الإقرار كامل ووافق عليه قبل الدفع')}
+    <div class="card pad flat" style="font-size:13.5px;line-height:1.9">
       أُقر أنا <b>${esc(u.name)}</b> بأنني حجزت <b>${esc(p.title)}</b> من ${fmtDate(from)} إلى ${fmtDate(to)}
-      (${q.nights} ليلة)، ودفعت جدية حجز مقدارها <b>${money(q.deposit)}</b> (قيمة ليلة + ١٠٪).
-      وأوافق على أن <b>جدية الحجز غير مستردة</b> في حالة إلغاء الحجز من جانبي لعدم الجدية،
-      وأن الجدية تُحتجز لدى الجهة المشغلة للتطبيق ولا تُحوَّل للمالك إلا بعد تأكيد استلامي للعقار.
+      (${q.nights} ليلة)، وأن المطلوب دفعه الآن <b>${money(q.total)}</b>:
+      جدية حجز الليلة الأولى <b>${money(q.deposit)}</b> + مصاريف إدارية ١٠٪ <b>${money(q.fee)}</b>.
+      <div class="hr"></div>
+      <b>أقر بأن جدية الحجز تساوي قيمة الليلة الأولى من الإيجار، وأنها تُحوَّل لصاحب الشاليه كتعويض في حال إلغائي الحجز.</b>
+      <div style="height:8px"></div>
+      <b>وأقر بأن ١٠٪ من قيمة الحجز مصاريف إدارية للتطبيق، غير قابلة للاسترداد في أي حال من الأحوال.</b>
     </div>
 
     <label class="field" style="margin-top:12px"><span>الاسم بالكامل (زي البطاقة)</span>
@@ -63,7 +68,7 @@ ACTIONS['start-booking'] = function () {
 
     <label class="check" style="margin-top:6px">
       <input type="checkbox" id="sigAgree">
-      <span>أوافق على شرط عدم استرداد جدية الحجز في حالة الإلغاء من جانبي، وعلى تحويلها للمالك بعد تأكيد الاستلام.</span>
+      <span><b>موافق على شروط سداد جدية الحجز</b> — النص كامل فوق في نفس الشاشة.</span>
     </label>
 
     <div class="note warn tiny" style="margin-top:10px">
@@ -72,7 +77,7 @@ ACTIONS['start-booking'] = function () {
 
     <div class="row" style="gap:8px;margin-top:12px">
       <button class="btn ghost" style="flex:1" id="backReview">رجوع</button>
-      <button class="btn" style="flex:1.5" id="toPay">أوقع وادفع ${money(q.deposit)}</button>
+      <button class="btn" style="flex:1.5" id="toPay" disabled>أوقع وادفع ${money(q.total)}</button>
     </div>`;
 
   openSheet(reviewHtml(), {
@@ -85,6 +90,10 @@ ACTIONS['start-booking'] = function () {
           root.querySelector('.sheet-in').innerHTML = reviewHtml();
           root.querySelector('#toSign').addEventListener('click', () => openAgain(root));
         });
+        const agree = root.querySelector('#sigAgree');
+        const payBtn = root.querySelector('#toPay');
+        const syncPay = () => { payBtn.disabled = !agree.checked; };
+        agree.addEventListener('change', syncPay); syncPay();
         root.querySelector('#toPay').addEventListener('click', () => {
           const name = root.querySelector('#sigName').value.trim();
           const agreed = root.querySelector('#sigAgree').checked;
@@ -92,7 +101,7 @@ ACTIONS['start-booking'] = function () {
           if (!agreed) { toast('لازم توافق على شرط عدم الاسترداد'); return; }
           const sig = { name, at: new Date().toISOString(), ref: 'SIG-' + Math.random().toString(36).slice(2, 8).toUpperCase() };
           closeSheet();
-          const it = payIntent({ kind: 'deposit', amount: q.deposit, label: 'جدية حجز — ' + p.title });
+          const it = payIntent({ kind: 'deposit', amount: q.total, label: 'جدية حجز + مصاريف إدارية — ' + p.title });
           checkoutSheet({ intent: it, onDone: () => createBooking(p, from, to, q, sig, it) });
         });
       });
@@ -133,7 +142,11 @@ function createBooking(p, from, to, q, sig, it) {
     checkIn: from, checkOut: to, nights: q.nights, nightly: p.nightly, rent: q.rent,
     deposit: q.deposit, guarantee: q.guarantee, state: 'awaiting_owner',
     createdAt: new Date().toISOString(), sig,
-    pays: [{ kind: 'deposit', amount: q.deposit, status: 'held', ref: it.id, intentId: it.id, at: new Date().toISOString() }],
+    fee: q.fee, total: q.total,
+    pays: [
+      { kind: 'deposit', amount: q.deposit, status: 'held', ref: it.id, intentId: it.id, at: new Date().toISOString() },
+      { kind: 'fee', amount: q.fee, status: 'paid', ref: it.id + '-fee', intentId: it.id, at: new Date().toISOString() }
+    ],
     log: [{ at: new Date().toISOString(), text: 'تم حجز العقار ودفع جدية الحجز (محاكاة). بانتظار تأكيد المالك.' }]
   };
   it.bookingId = b.id;
@@ -344,6 +357,7 @@ ACTIONS['tenant-cancel'] = function (t, d) {
         if (!root.querySelector('#cancelAgree').checked) { toast('فعّل الإقرار الأول'); return; }
         b.state = 'cancelled_tenant';
         b.pays.forEach((x) => {
+          // المستأجر لغى: جدية الليلة الأولى تروح للمالك تعويض، والمصاريف الإدارية تفضل للتطبيق ومش بترجع
           if (x.kind === 'deposit') x.status = 'forfeited';
           if (x.kind === 'guarantee') x.status = 'returned';
         });
