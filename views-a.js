@@ -23,8 +23,8 @@ function propCard(p) {
   <a class="prop" href="#/property/${p.id}">
     <div class="shot">
       ${propPhoto(p)}
-      <a class="city-badge" href="#/place/${p.location}" data-act="noop">${I.pin}${esc(locName(p.location))}</a>
-      <span class="fav ${isFav(p.id) ? 'on' : ''}" role="button" tabindex="0" data-act="toggle-fav" data-id="${p.id}" aria-label="أضف للمفضلة">${I.heart}<span>${fmt(p.likes || 0)}</span></span>
+      <button type="button" class="city-badge" data-act="place" data-id="${p.location}" aria-label="كل وحدات ${esc(locName(p.location))}">${I.pin}${esc(locName(p.location))}</button>
+      <button type="button" class="fav ${isFav(p.id) ? 'on' : ''}" data-act="toggle-fav" data-id="${p.id}" aria-pressed="${isFav(p.id) ? 'true' : 'false'}" aria-label="${isFav(p.id) ? 'شيل من المفضلة' : 'أضف للمفضلة'}">${heartSvg(isFav(p.id), 17)}</button>
     </div>
     <div class="body">
       <h3>${esc(p.title)}</h3>
@@ -138,7 +138,8 @@ VIEWS.favorites = function () {
       <span class="badge info">${list.length} وحدة</span>
     </div>
     ${list.length ? `<div class="stack">${list.map(propCard).join('')}</div>`
-      : `<div class="empty">${I.heart}<p>لسه مضفتش حاجة. دوس القلب على أي وحدة تعجبك وهتلاقيها هنا.</p>
+      : `<div class="empty">${I.heart}<h2 style="font-size:17px;color:var(--ink);margin:6px 0 4px">لسه مضفتش وحدات للمفضلة</h2>
+         <p class="small">دوس القلب اللي على أي وحدة تعجبك وهتلاقيها هنا، وتقدر تشيلها من القلب في أي وقت.</p>
          <a class="btn sm" href="#/search" style="margin-top:10px">اتفرج على العروض</a></div>`}
   `, { active: 'account', back: true, title: 'المفضلة' });
   return { html: html, title: 'المفضلة' };
@@ -512,6 +513,7 @@ VIEWS.property = function (parts) {
     <div class="gal">
       ${gal.length ? `<img class="ph-img" src="img/${gal[idx]}.jpg" alt="" onerror="this.remove()">` : `<div class="ph-none" style="background:#e7eef0;min-height:200px"></div>`}
       <span class="tag">صورة توضيحية</span>
+      <button type="button" class="fav fav-lg ${isFav(p.id) ? 'on' : ''}" data-act="toggle-fav" data-id="${p.id}" aria-pressed="${isFav(p.id) ? 'true' : 'false'}" aria-label="${isFav(p.id) ? 'شيل من المفضلة' : 'أضف للمفضلة'}">${heartSvg(isFav(p.id), 20)}</button>
     </div>
     ${gal.length > 1 ? `<div class="thumbs">
       ${gal.map((g, i) => `<button class="${i === idx ? 'on' : ''}" data-act="gal" data-id="${p.id}" data-i="${i}"><img src="img/${g}.jpg" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:10px;display:block" onerror="this.remove()"></button>`).join('')}
@@ -619,6 +621,7 @@ VIEWS.property = function (parts) {
 };
 
 ACTIONS.noop = function () {};
+ACTIONS.place = function (t, d) { go('#/place/' + d.id); };
 ACTIONS.gal = function (t, d) {
   sessionStorage.setItem('gal_' + d.id, d.i);
   render();
