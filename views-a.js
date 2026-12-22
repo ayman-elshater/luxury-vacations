@@ -23,7 +23,7 @@ function propCard(p) {
   <a class="prop" href="#/property/${p.id}">
     <div class="shot">
       ${sceneSVG(p.scenes[0])}
-      <span class="city-badge">${I.pin}${esc(p.city)}</span>
+      <span class="city-badge">${I.pin}${esc(locName(p.location))}</span>
       <span class="fav">${I.star}</span>
     </div>
     <div class="body">
@@ -83,7 +83,7 @@ VIEWS.home = function () {
 
     <div class="section-title"><h2>مدن ساحلية</h2><a class="link" href="#/search">كل العروض</a></div>
     <div class="chips">
-      ${CITIES.slice(0, 6).map((c) => `<button class="chip" data-act="city" data-city="${esc(c)}">${esc(c)}</button>`).join('')}
+      ${LOCATIONS.slice(0, 6).map((l) => `<button class="chip" data-act="loc" data-loc="${l.id}">${esc(l.ar)}</button>`).join('')}
     </div>
 
     <div class="section-title"><h2>عروض مميزة</h2></div>
@@ -107,11 +107,11 @@ VIEWS.home = function () {
 };
 
 /* ---------- حالة البحث ---------- */
-const FILTERS = { city: '', maxPrice: 10000, minArea: 0, maxDistance: 3000, from: '', to: '', sort: 'top' };
+const FILTERS = { location: '', maxPrice: 10000, minArea: 0, maxDistance: 3000, from: '', to: '', sort: 'top' };
 
 function filteredProps() {
   let list = DB.properties.filter((p) => p.active);
-  if (FILTERS.city) list = list.filter((p) => p.city === FILTERS.city);
+  if (FILTERS.location) list = list.filter((p) => p.location === FILTERS.location);
   list = list.filter((p) => p.nightly <= FILTERS.maxPrice && p.area >= FILTERS.minArea && p.distance <= FILTERS.maxDistance);
   if (FILTERS.from && FILTERS.to) list = list.filter((p) => isAvailable(p, FILTERS.from, FILTERS.to));
   if (FILTERS.sort === 'cheap') list.sort((a, b) => a.nightly - b.nightly);
@@ -123,7 +123,7 @@ function filteredProps() {
 
 function activeFilterCount() {
   let n = 0;
-  if (FILTERS.city) n++;
+  if (FILTERS.location) n++;
   if (FILTERS.maxPrice < 10000) n++;
   if (FILTERS.minArea > 0) n++;
   if (FILTERS.maxDistance < 3000) n++;
@@ -139,9 +139,12 @@ VIEWS.search = function () {
       <button class="btn-outline" data-act="filters">${I.filter} فلتر${activeFilterCount() ? ' (' + activeFilterCount() + ')' : ''}</button>
     </div>
 
-    <div class="chips" style="margin-bottom:6px">
-      <button class="chip ${!FILTERS.city ? 'on' : ''}" data-act="city" data-city="">كل المدن</button>
-      ${CITIES.map((c) => `<button class="chip ${FILTERS.city === c ? 'on' : ''}" data-act="city" data-city="${esc(c)}">${esc(c)}</button>`).join('')}
+    <div class="field" style="margin-bottom:10px">
+      <span>الموقع على الساحل</span>
+      <select id="locSel">
+        <option value="">كل الأماكن (${LOCATIONS.length})</option>
+        ${LOCATIONS.map((l) => `<option value="${l.id}" ${FILTERS.location === l.id ? 'selected' : ''}>${esc(l.ar)} — ${esc(l.en)}</option>`).join('')}
+      </select>
     </div>
 
     ${FILTERS.from && FILTERS.to ? `<div class="note info small" style="margin-bottom:10px">عرض المتاح من ${fmtDate(FILTERS.from)} إلى ${fmtDate(FILTERS.to)} فقط.</div>` : ''}
@@ -165,6 +168,8 @@ VIEWS.search = function () {
     mount: () => {
       const s = document.getElementById('sortSel');
       if (s) s.addEventListener('change', () => { FILTERS.sort = s.value; render(); });
+      const ls = document.getElementById('locSel');
+      if (ls) ls.addEventListener('change', () => { FILTERS.location = ls.value; render(); });
     }
   };
 };
@@ -173,8 +178,8 @@ function filtersSheet() {
   const html = `${sheetHead('فلتر البحث', 'اختار المدينة، السعر، المساحة، والمسافة من البحر')}
     <div class="field"><span>المدينة</span>
       <select id="fCity">
-        <option value="">كل المدن</option>
-        ${CITIES.map((c) => `<option value="${esc(c)}" ${FILTERS.city === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}
+        <option value="">كل الأماكن</option>
+        ${LOCATIONS.map((l) => `<option value="${l.id}" ${FILTERS.location === l.id ? 'selected' : ''}>${esc(l.ar)} — ${esc(l.en)}</option>`).join('')}
       </select>
     </div>
 
@@ -261,7 +266,7 @@ VIEWS.property = function (parts) {
 
     <div class="card pad" style="margin-top:12px">
       <div class="row between">
-        <span class="badge info">${I.pin}${esc(p.city)}</span>
+        <span class="badge info">${I.pin}${esc(locName(p.location))}</span>
         <span class="badge ok">${I.star} ${p.rating} · ${p.reviews} تقييم</span>
       </div>
       ${p.verification === 'inspected'
@@ -354,13 +359,13 @@ ACTIONS.gal = function (t, d) {
   sessionStorage.setItem('gal_' + d.id, d.i);
   render();
 };
-ACTIONS.city = function (t, d) {
-  FILTERS.city = d.city || '';
+ACTIONS.loc = function (t, d) {
+  FILTERS.location = d.loc || '';
   go('#/search');
 };
 ACTIONS.filters = function () { filtersSheet(); };
 ACTIONS['apply-filters'] = function () {
-  FILTERS.city = document.getElementById('fCity').value;
+  FILTERS.location = document.getElementById('fCity').value;
   FILTERS.from = document.getElementById('fFrom').value;
   FILTERS.to = document.getElementById('fTo').value;
   if ((FILTERS.from && !FILTERS.to) || (!FILTERS.from && FILTERS.to)) {
@@ -371,7 +376,7 @@ ACTIONS['apply-filters'] = function () {
   render();
 };
 ACTIONS['reset-filters'] = function () {
-  FILTERS.city = ''; FILTERS.maxPrice = 10000; FILTERS.minArea = 0; FILTERS.maxDistance = 3000; FILTERS.from = ''; FILTERS.to = '';
+  FILTERS.location = ''; FILTERS.maxPrice = 10000; FILTERS.minArea = 0; FILTERS.maxDistance = 3000; FILTERS.from = ''; FILTERS.to = '';
   closeSheet();
   render();
 };
@@ -440,7 +445,7 @@ ACTIONS['send-visit-video'] = function (t, d) {
   if (!p) return;
   const rawPhone = (u && u.phone ? u.phone : '').replace(/\D/g, '');
   const intl = rawPhone.startsWith('0') ? '20' + rawPhone.slice(1) : rawPhone;
-  const text = 'تقرير زيارة الفحص — ' + p.title + ' (' + p.city + ')';
+  const text = 'تقرير زيارة الفحص — ' + p.title + ' (' + locName(p.location) + ')';
   if (!intl) { toast('مفيش رقم موبايل على حسابك'); return; }
   window.open('https://wa.me/' + intl + '?text=' + encodeURIComponent(text), '_blank');
   toast('اتفتح واتساب — ابعت الفيديو بنفسك');
