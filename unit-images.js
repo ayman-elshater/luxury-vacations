@@ -18,7 +18,8 @@ window.UNIT_IMAGES = {
 /* جاليري الوحدات: صور حقيقية بس — مفيش رسومات في مكان صورة */
 window.UNIT_GALLERY = {
   p1: ['marassi-marina-1', 'marassi-beach', 'marassi-marina-2'],
-  p13: ['marassi-marina-2', 'marassi-beach', 'marassi-marina-1']
+  p13: ['marassi-marina-2', 'marassi-beach', 'marassi-marina-1'],
+  p5: ['alamein-umbrellas', 'alamein-hexa', 'alamein-beach']
 };
 
 function unitGallery(p) {
