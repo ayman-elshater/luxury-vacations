@@ -28,11 +28,13 @@ ACTIONS['start-booking'] = function () {
     </div>
 
     <div class="card pad flat" style="margin-top:10px">
-      <div class="kv"><span>${q.nights} ليلة × ${money(q.nightly)}</span><b>${money(q.rent)}</b></div>
-      <div class="kv"><span>جدية حجز الليلة الأولى — تُحتجز</span><b style="color:#a8722a">${money(q.deposit)}</b></div>
-      <div class="kv"><span>مصاريف إدارية ١٠٪ — لا تُسترد</span><b style="color:#b3261e">−${money(q.fee)}</b></div>
-      <div class="kv"><span>الباقي يُدفع للمالك عند التسليم</span><b>${money(q.rent - q.nightly)}</b></div>
+      <div class="kv"><span>${q.nights} ليلة × ${money(q.rate)} (السعر شامل الـ١٠٪)</span><b>${money(q.rent)}</b></div>
+      <div class="kv"><span>منها مصاريف إدارية ${toAr(CONFIG.POLICY.ADMIN_FEE_PERCENT)}٪ — لا تُسترد</span><b>${money(q.fee)}</b></div>
       <div class="kv total"><span>المطلوب الآن</span><b style="color:#a8722a">−${money(q.total)}</b></div>
+      <div class="kv"><span>الباقي حسب جدول السداد</span><b>${money(q.rent - q.total)}</b></div>
+      <div class="hr"></div>
+      <div class="tiny" style="font-weight:800;margin-bottom:4px">جدول السداد — ${esc(CONFIG.POLICY.TZ_LABEL)}</div>
+      ${q.schedule.map((st) => `<div class="kv" style="padding:5px 0"><span>${esc(st.label)}<div class="tiny muted">${fmtDate(st.due)}${st.due <= todayCairo() ? ' — مستحق مع الحجز' : ''}</div></span><b>${money(st.amount)}</b></div>`).join('')}
     </div>
 
     <div class="note info small" style="margin-top:10px">
@@ -145,10 +147,10 @@ function createBooking(p, from, to, q, sig, it) {
     deposit: q.deposit, guarantee: q.guarantee, state: 'awaiting_owner',
     confirmDeadline: new Date(Date.now() + OWNER_CONFIRM_MS).toISOString(),
     createdAt: new Date().toISOString(), sig,
-    fee: q.fee, total: q.total,
+    fee: q.fee, rate: q.rate, total: q.rent, dueNow: q.total,
+    schedule: q.schedule, summer: q.summer,
     pays: [
-      { kind: 'deposit', amount: q.deposit, status: 'held', ref: it.id, intentId: it.id, at: new Date().toISOString() },
-      { kind: 'fee', amount: q.fee, status: 'paid', ref: it.id + '-fee', intentId: it.id, at: new Date().toISOString() }
+      { kind: 'deposit', stepKey: 'dep', amount: q.total, status: 'held', ref: it.id, intentId: it.id, at: new Date().toISOString() }
     ],
     log: [{ at: new Date().toISOString(), text: 'تم حجز العقار ودفع جدية الحجز (محاكاة). بانتظار تأكيد المالك.' }]
   };
@@ -628,6 +630,47 @@ ACTIONS['request-inspection'] = function (t, d) {
         saveDB();
         closeSheet();
         goPay(req);
+      });
+    }
+  });
+};
+
+/* ---------- سداد مرحلة من جدول السداد ---------- */
+ACTIONS['pay-step'] = function (t, d) {
+  const b = booking(d.id);
+  const st = (b.schedule || []).filter((x) => stepStatus(b, x) !== 'paid')[0];
+  if (!st) { toast('مفيش مرحلة مستحقة'); return; }
+  const stt = stepStatus(b, st);
+  const left = b.total - paidAmount(b);
+  openSheet(`
+    ${sheetHead('سداد مرحلة', b.code)}
+    <div class="card pad flat">
+      <div class="kv" style="padding-top:0"><span>المرحلة</span><b>${esc(st.label)}</b></div>
+      <div class="kv"><span>المطلوب الآن</span><b style="color:#a8722a">−${money(st.amount)}</b></div>
+      <div class="kv"><span>الميعاد</span><b>${fmtDate(st.due)} · ${esc(CONFIG.POLICY.TZ_LABEL)}</b></div>
+      <div class="kv"><span>حالة الميعاد</span><b style="color:${stt === 'late' ? '#b3261e' : '#a8722a'}">${stt === 'late' ? 'متأخر' : stt === 'due' ? 'مستحق النهاردة' : 'لسه في الميعاد'}</b></div>
+      <div class="hr"></div>
+      <div class="kv"><span>المدفوع من إجمالي ${money(b.total)}</span><b>${money(paidAmount(b))}</b></div>
+      <div class="kv"><span>الباقي بعد السداد</span><b>${money(Math.max(0, left - st.amount))}</b></div>
+    </div>
+    <div class="tiny muted" style="margin-top:8px">${money(paidAmount(b))} + ${money(st.amount)} + ${money(Math.max(0, left - st.amount))} = ${money(b.total)}</div>
+    <div class="row" style="gap:8px;margin-top:12px">
+      <button class="btn ghost" style="flex:1" data-act="close-sheet">رجوع</button>
+      <button class="btn" style="flex:1.4" id="doStep">ادفع ${money(st.amount)}</button>
+    </div>`, {
+    onMount: (root) => {
+      root.querySelector('#doStep').addEventListener('click', () => {
+        const it = payIntent({ bookingId: b.id, kind: st.key === 'dep' ? 'deposit' : 'balance', amount: st.amount, label: st.label + ' — ' + b.code });
+        closeSheet();
+        checkoutSheet({ intent: it, onDone: () => {
+          b.pays = b.pays || [];
+          b.pays.push({ kind: st.key, stepKey: st.key, amount: st.amount, status: 'paid', ref: it.id, intentId: it.id, at: new Date().toISOString() });
+          b.log = b.log || [];
+          b.log.push({ at: new Date().toISOString(), text: 'سداد مرحلة «' + st.label + '» بمبلغ ' + money(st.amount) + '.' });
+          pushNotif(b.ownerId, `سداد مرحلة في حجز ${b.code}: ${st.label} — ${money(st.amount)}.`);
+          if (fullyPaid(b)) pushNotif(b.tenantId, `تم سداد حجزك ${b.code} بالكامل. تفاصيل الوحدة ورقم المالك اتفتحوا لك.`);
+          saveDB(); toast('تم السداد'); render();
+        }});
       });
     }
   });
