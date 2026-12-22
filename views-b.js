@@ -258,6 +258,7 @@ VIEWS.account = function () {
            <a class="card pad row between" href="#/owner/new" style="color:inherit"><span style="font-weight:800">أضف عقار</span><span class="muted">›</span></a>`
         : `<a class="card pad row between" href="#/bookings" style="color:inherit"><span style="font-weight:800">حجوزاتي</span><span class="muted">›</span></a>
            <button class="card pad row between" data-act="switch-demo" data-role="owner" style="width:100%;text-align:start"><span style="font-weight:800">جرّب حساب المالك</span><span class="muted">›</span></button>`}
+      <a class="card pad row between" href="#/wallet" style="color:inherit"><span style="font-weight:800">المحفظة</span><span class="muted">›</span></a>
       <a class="card pad row between" href="#/about" style="color:inherit"><span style="font-weight:800">عن النسخة التجريبية</span><span class="muted">›</span></a>
       <button class="card pad row between" data-act="switch-demo" data-role="tenant" style="width:100%;text-align:start"><span style="font-weight:800">جرّب حساب المستأجر</span><span class="muted">›</span></button>
       <button class="card pad row between" data-act="reset-demo" style="width:100%;text-align:start"><span style="font-weight:800;color:var(--danger)">تصفير البيانات التجريبية</span><span class="muted">›</span></button>
