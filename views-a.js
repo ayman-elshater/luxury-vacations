@@ -223,27 +223,10 @@ VIEWS.home = function () {
 
 /* ---------- كروت المدن الساحلية: ١٧ مدينة في ٣ مجموعات ---------- */
 const CITY_GROUPS = [
-  { id: 'med', ar: 'البحر المتوسط', cities: [
+  { id: 'north', ar: 'الساحل الشمالي · العلمين · الجونة', cities: [
     { id: 'north-coast', ar: 'الساحل الشمالي', img: 'city-north-coast.jpg' },
     { id: 'alamein',     ar: 'العلمين',        img: 'city-alamein.jpg' },
-    { id: 'alex',        ar: 'الإسكندرية',     img: 'city-alex-2.jpg' },
-    { id: 'matrouh',     ar: 'مرسى مطروح',     img: 'city-matrouh-corniche.jpg' },
-    { id: 'raselbar',    ar: 'رأس البر',       img: 'city-raselbar.jpg' },
-    { id: 'portsaid',    ar: 'بورسعيد',        img: 'city-portsaid.jpg' }
-  ] },
-  { id: 'red', ar: 'البحر الأحمر', cities: [
-    { id: 'sokhna',    ar: 'العين السخنة', img: 'city-sokhna.jpg' },
-    { id: 'gouna',     ar: 'الجونة',       img: 'city-gouna.jpg' },
-    { id: 'hurghada',  ar: 'الغردقة',      img: 'city-hurghada.jpg' },
-    { id: 'safaga',    ar: 'سفاجا',        img: 'city-safaga.jpg' },
-    { id: 'marsaalam', ar: 'مرسى علم',     img: 'city-marsa-alam.jpg' },
-    { id: 'sharm',     ar: 'شرم الشيخ',    img: 'city-sharm.jpg' },
-    { id: 'dahab',     ar: 'دهب',          img: 'city-dahab.jpg' },
-    { id: 'nuweiba',   ar: 'نويبع',        img: 'city-nuweiba.jpg' }
-  ] },
-  { id: 'canal', ar: 'القناة', cities: [
-    { id: 'ismailia', ar: 'الإسماعيلية', img: 'city-ismailia.jpg' },
-    { id: 'suez',     ar: 'السويس',      img: 'city-suez.jpg' }
+    { id: 'gouna',       ar: 'الجونة',         img: 'city-gouna.jpg' }
   ] }
 ];
 const cityById = (id) => {
