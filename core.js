@@ -358,6 +358,17 @@ const fullyPaid = (b) => paidAmount(b) >= (b.total || 0) - 1;
 function stepStatus(b, st) {
   const paid = (b.pays || []).some((x) => x.stepKey === st.key && ['paid', 'held', 'released'].indexOf(x.status) > -1);
   if (paid) return 'paid';
+  /* احتياط: لو المدفوع فعليًا بيغطي المرحلة (بترتيب الجدول) تبقى مدفوعة،
+     عشان الرقم الكلي «المدفوع» والجدول ما يتناقضوش */
+  const sched = b.schedule || [];
+  let cum = 0;
+  for (let i = 0; i < sched.length; i++) {
+    cum += sched[i].amount || 0;
+    if (sched[i].key === st.key) {
+      if (paidAmount(b) >= cum - 1) return 'paid';
+      break;
+    }
+  }
   const t = todayCairo();
   if (st.due < t) return 'late';
   if (st.due === t) return 'due';
