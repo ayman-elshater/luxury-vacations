@@ -350,7 +350,7 @@ ACTIONS['tenant-cancel'] = function (t, d) {
 
   const numRows = (k) => {
     const o = cancelOutcome(b, { forceMajeure: k === 'force' });
-    const sign = (v, tone, sg) => `<b style="color:${tone}">${v > 0 ? sg + money(v) : money(0)}</b>`;
+    const sign = (v, tone, sg) => amt(v, sg === '+' ? 'in' : 'out', tone);
     return `
       <div class="kv" style="padding-top:0"><span>المدفوع منك حتى الآن (جدية + مصاريف)</span><b>${money(o.paid)}</b></div>
       <div class="kv"><span>يُرد لك</span>${sign(o.refund, '#127d3f', '+')}</div>
@@ -444,7 +444,7 @@ ACTIONS['owner-approve-cancel'] = function (t, d) {
       قبول الطلب معناه <b>رجوع كامل ١٠٠٪</b> للمستأجر:
       <div class="kv"><span>الجدية</span><b>${money(b.deposit)}</b></div>
       <div class="kv"><span>المصاريف الإدارية</span><b>${money(b.fee)}</b></div>
-      <div class="kv total"><span>الإجمالي اللي هيرجع له</span><b style="color:#127d3f">+${money(paid)}</b></div>
+      <div class="kv total"><span>الإجمالي اللي هيرجع له</span><b>${amt(paid, 'in')}</b></div>
       المبلغ ده مش هيتحوّل لك، والوحدة ترجع متاحة للحجز.
     </div>
     <div class="row" style="gap:8px;margin-top:12px">
