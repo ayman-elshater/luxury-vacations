@@ -608,13 +608,13 @@ function render() {
   if (v.mount) v.mount();
   if (!v.keepScroll) window.scrollTo(0, 0);
   try { sweepNumbers(document.body); } catch (e) {}
-  try { if (typeof translateDOM === 'function') { translateDOM(document.body); latinizeNumbers(document.body); } } catch (e) {}
+  try { if (typeof translateDOM === 'function') { translateDOM(document.body); latinizeNumbers(document.body); translateDOM(document.body); } } catch (e) {}
 }
 
 /* أي تحديث جزئي بعد الرندر (صندوق الحساب، الشيتات، العدادات) يمر على نفس القاعدة */
 (function () {
   let queued = false;
-  const run = () => { queued = false; try { sweepNumbers(document.body); } catch (e) {} try { if (typeof translateDOM === 'function') { translateDOM(document.body); latinizeNumbers(document.body); } } catch (e) {} };
+  const run = () => { queued = false; try { sweepNumbers(document.body); } catch (e) {} try { if (typeof translateDOM === 'function') { translateDOM(document.body); latinizeNumbers(document.body); translateDOM(document.body); } } catch (e) {} };
   const obs = new MutationObserver(() => { if (queued) return; queued = true; setTimeout(run, 40); });
   const start = () => { try { obs.observe(document.body, { childList: true, subtree: true, characterData: true }); run(); } catch (e) {} };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
