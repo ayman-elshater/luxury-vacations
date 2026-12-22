@@ -37,7 +37,7 @@ function loadDB() {
     const raw = localStorage.getItem(KEY);
     if (raw) {
       const d = JSON.parse(raw);
-      if (d && d.version === 7) return d;
+      if (d && d.version === 8) return d;
     }
   } catch (e) { /* ignore */ }
   return seedData();
@@ -120,6 +120,13 @@ const I = {
 };
 
 /* ---------- الغلاف ---------- */
+
+/* ---------- شريط النسخة التجريبية (ثابت لحد الإطلاق الحقيقي) ---------- */
+const DEMO_BANNER_TEXT = 'نسخة تجريبية — البيانات وهمية ومفيش أي مدفوعات حقيقية. متستخدمش بياناتك أو صورك الحقيقية.';
+function demoStrip(extra) {
+  return `<div class="demo-strip">${I.lock}<span>${DEMO_BANNER_TEXT}${extra ? ' ' + extra : ''}</span></div>`;
+}
+
 function shell(inner, opts) {
   const o = opts || {};
   const u = me();
@@ -138,6 +145,7 @@ function shell(inner, opts) {
       </div>
     </div>
   </header>
+  ${demoStrip()}
   <main class="page ${o.active ? 'with-nav' : ''}">${inner}</main>
   ${o.active ? navBar(o.active) : ''}`;
 }
