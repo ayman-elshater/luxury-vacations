@@ -40,6 +40,8 @@ ACTIONS['start-booking'] = function () {
       الجدية بتفضل محتجزة، ومش بتتحول للمالك غير بعد ما تأكد استلام العقار في التطبيق.
     </div>
 
+    <a class="btn ghost sm block" style="margin-top:10px" href="#/policy">اقرأ سياسة الحجز والإلغاء</a>
+
     <div class="row" style="gap:8px;margin-top:12px">
       <button class="btn ghost" style="flex:1" data-act="close-sheet">رجوع</button>
       <button class="btn" style="flex:1.5" id="toSign">التالي: التوقيع</button>
@@ -296,6 +298,8 @@ ACTIONS['owner-cancel'] = function (t, d) {
       إلغاء الحجز بعد التأكيد معناه إن المستأجر مش هستلم العقار. حسب قواعد التطبيق:
       <br>• يترد له عربونه كامل (${money(b.deposit)}).
       <br>• ويتعوّض من ضمان المالك (${money(b.guarantee)}).
+      <br>• الوحدة تتقفل من العرض لحد ما تغطّي النقص في ضمانها.
+      <br>• المصاريف الإدارية ١٠٪ لا ترجع للمستأجر.
     </div>
     <div class="row" style="gap:8px;margin-top:12px">
       <button class="btn ghost" style="flex:1" data-act="close-sheet">رجوع</button>
@@ -338,39 +342,159 @@ ACTIONS['owner-handover'] = function (t, d) {
 };
 
 /* ---------- إجراءات المستأجر ---------- */
+/* ---------- إلغاء المستأجر: الأرقام بتتحسب من سياسة الحجز ---------- */
 ACTIONS['tenant-cancel'] = function (t, d) {
   const b = booking(d.id);
   const p = prop(b.propertyId);
+  let kind = 'normal';
+
+  const numRows = (k) => {
+    const o = cancelOutcome(b, { forceMajeure: k === 'force' });
+    const sign = (v, tone, sg) => `<b style="color:${tone}">${v > 0 ? sg + money(v) : money(0)}</b>`;
+    return `
+      <div class="kv" style="padding-top:0"><span>المدفوع منك حتى الآن (جدية + مصاريف)</span><b>${money(o.paid)}</b></div>
+      <div class="kv"><span>يُرد لك</span>${sign(o.refund, '#127d3f', '+')}</div>
+      <div class="kv"><span>يُخصم ويُحوّل للمالك</span>${sign(o.toOwner, '#b3261e', '−')}</div>
+      <div class="kv"><span>مصاريف إدارية تبقى للتطبيق — لا تُرد</span>${sign(o.appKeeps, '#b3261e', '−')}</div>
+      <div class="hr"></div>
+      <div class="tiny"><b>مين بياخد إيه:</b> أنت ${money(o.refund)} · المالك ${money(o.toOwner)} · التطبيق ${money(o.appKeeps)}</div>
+      <div class="tiny muted" style="margin-top:2px">${money(o.paid)} = ${money(o.refund)} + ${money(o.toOwner)} + ${money(o.appKeeps)}</div>
+      ${k !== 'force' && o.refund === 0 ? `<div class="tiny muted" style="margin-top:6px">مفيش باقي مدفوع في الحجز ده، فمفيش مبلغ هيرجع لك. المدفوع كله = جدية الليلة الأولى + المصاريف الإدارية.</div>` : ''}`;
+  };
+
+  const clauseHtml = (k) => {
+    if (k === 'force') {
+      return `<div class="note warn small"><b>بند ٥ — الظروف القاهرة</b>
+        <span class="badge warn" style="font-size:10px;padding:2px 7px">${esc(CONFIG.POLICY.FORCE_MAJEURE_STATUS)}</span><br>
+        رجوع كامل ١٠٠٪ (الجدية + المصاريف الإدارية). الطلب بيتبعت للمالك يراجعه، والمبلغ ما بيرجعش غير بعد موافقته.</div>`;
+    }
+    const o = cancelOutcome(b);
+    return `<div class="note ${o.free ? 'ok' : 'warn'} small"><b>${esc(o.title)} — بند ${toAr(o.clause)}</b><br>${esc(cancelClauseText(b))}</div>`;
+  };
+
   openSheet(`
     ${sheetHead('إلغاء الحجز', b.code)}
-    <div class="note danger small">
-      حسب الإقرار اللي وقّعته وقت الحجز: <b>جدية الحجز غير مستردة</b> في حالة الإلغاء من جانبك،
-      وقيمتها <b>${money(b.deposit)}</b> وبتتحوّل للمالك كتعويض.
+    <div id="cclause">${clauseHtml(kind)}</div>
+    <div class="seg" id="cKind" style="margin:10px 0">
+      <button class="on" data-k="normal">إلغاء عادي</button>
+      <button data-k="force">ظروف قاهرة</button>
     </div>
-    <label class="check" style="margin-top:12px">
-      <input type="checkbox" id="cancelAgree"><span>فاهم إن الجدية مش هتسترد.</span>
+    <div class="card pad flat" id="cNums">${numRows(kind)}</div>
+    <div class="tiny muted" style="margin-top:8px">الحساب ${cairoStamp(new Date().toISOString())} · <a href="#/policy">سياسة الحجز والإلغاء</a></div>
+    <label class="check" style="margin-top:10px">
+      <input type="checkbox" id="cAgree"><span>فاهم المبالغ اللي فوق، وموافق على الإلغاء.</span>
     </label>
     <div class="row" style="gap:8px;margin-top:12px">
       <button class="btn ghost" style="flex:1" data-act="close-sheet">رجوع</button>
-      <button class="btn danger" style="flex:1.2" id="doTCancel">أكد الإلغاء</button>
+      <button class="btn danger" style="flex:1.4" id="doTCancel">تأكيد الإلغاء</button>
     </div>`, {
     onMount: (root) => {
+      const seg = root.querySelector('#cKind');
+      seg.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-k]');
+        if (!btn) return;
+        kind = btn.dataset.k;
+        $$('#cKind button', root).forEach((x) => x.classList.toggle('on', x === btn));
+        root.querySelector('#cclause').innerHTML = clauseHtml(kind);
+        root.querySelector('#cNums').innerHTML = numRows(kind);
+        root.querySelector('#doTCancel').textContent = kind === 'force' ? 'ابعت الطلب للمالك' : 'تأكيد الإلغاء';
+      });
+
       root.querySelector('#doTCancel').addEventListener('click', () => {
-        if (!root.querySelector('#cancelAgree').checked) { toast('فعّل الإقرار الأول'); return; }
+        if (!root.querySelector('#cAgree').checked) { toast('فعّل الإقرار الأول'); return; }
+        const now = new Date().toISOString();
+        b.log = b.log || [];
+
+        if (kind === 'force') {
+          const paid = tenantPaid(b);
+          b.cancelRequest = { kind: 'force_majeure', at: now, by: me().id, status: 'pending' };
+          b.log.push({ at: now, text: 'طلب المستأجر إلغاء بظروف قاهرة — بانتظار قرار المالك (رجوع كامل ١٠٠٪ لو اتوافق).' });
+          pushNotif(b.ownerId, `طلب إلغاء بظروف قاهرة على حجز ${b.code} — «${p.title}». لو وافقت، يرجع للمستأجر المبلغ كامل ${money(paid)} (الجدية + المصاريف الإدارية).`);
+          saveDB(); closeSheet(); toast('تم إرسال الطلب للمالك'); render();
+          return;
+        }
+
+        const o = cancelOutcome(b);
         b.state = 'cancelled_tenant';
-        b.pays.forEach((x) => {
-          // المستأجر لغى: جدية الليلة الأولى تروح للمالك تعويض، والمصاريف الإدارية تفضل للتطبيق ومش بترجع
-          if (x.kind === 'deposit') x.status = 'forfeited';
+        b.cancelPolicy = o.key;
+        b.cancelledAt = now;
+        (b.pays || []).forEach((x) => {
+          if (x.kind === 'deposit') x.status = o.key === 'free' ? 'refunded' : 'forfeited';
           if (x.kind === 'guarantee') x.status = 'returned';
         });
-        b.log.push({ at: new Date().toISOString(), text: 'ألغى المستأجر الحجز: الجدية غير مستردة وتم تحويلها للمالك، وتم إرجاع ضمان المالك.' });
-        pushNotif(b.ownerId, `ألغى المستأجر حجز ${b.code} على «${p.title}». جدية الحجز ${money(b.deposit)} تحولت لك كتعويض، وضمانك رجع لك.`);
-        saveDB(); closeSheet(); toast('تم إلغاء الحجز'); render();
+        b.log.push({ at: now, text: 'ألغى المستأجر الحجز (' + o.title + '): يُرد له ' + money(o.refund) + '، وللمالك ' + money(o.toOwner) + '، وللتطبيق ' + money(o.appKeeps) + '.' });
+        pushNotif(b.tenantId, `اتلغى حجزك ${b.code} على «${p.title}». هيرجع لك ${money(o.refund)}.`);
+        pushNotif(b.ownerId, o.key === 'free'
+          ? `المستأجر لغى حجز ${b.code} على «${p.title}» في ميعاد الإلغاء المجاني (قبل ${toAr(o.fi.days)} يوم من الدخول). الجدية رجعت له، ومفيش تعويض لك.`
+          : `المستأجر لغى حجز ${b.code} على «${p.title}» بعد ميعاد الإلغاء المجاني. الليلة الأولى ${money(o.toOwner)} اتحولت لك، والمصاريف الإدارية ${money(o.appKeeps)} للتطبيق.`);
+        saveDB(); closeSheet(); toast('تم إلغاء الحجز — هيرجع لك ' + money(o.refund)); render();
       });
     }
   });
 };
 
+/* ---------- المالك: قرار في طلب الإلغاء بظروف قاهرة ---------- */
+ACTIONS['owner-approve-cancel'] = function (t, d) {
+  const b = booking(d.id);
+  const p = prop(b.propertyId);
+  const paid = tenantPaid(b);
+  openSheet(`
+    ${sheetHead('قبول طلب الإلغاء', b.code)}
+    <div class="note warn small">
+      قبول الطلب معناه <b>رجوع كامل ١٠٠٪</b> للمستأجر:
+      <div class="kv"><span>الجدية</span><b>${money(b.deposit)}</b></div>
+      <div class="kv"><span>المصاريف الإدارية</span><b>${money(b.fee)}</b></div>
+      <div class="kv total"><span>الإجمالي اللي هيرجع له</span><b style="color:#127d3f">+${money(paid)}</b></div>
+      المبلغ ده مش هيتحوّل لك، والوحدة ترجع متاحة للحجز.
+    </div>
+    <div class="row" style="gap:8px;margin-top:12px">
+      <button class="btn ghost" style="flex:1" data-act="close-sheet">رجوع</button>
+      <button class="btn" style="flex:1.4" id="doApprove">موافقة ورد ${money(paid)}</button>
+    </div>`, {
+    onMount: (root) => {
+      root.querySelector('#doApprove').addEventListener('click', () => {
+        const now = new Date().toISOString();
+        b.state = 'cancelled_tenant';
+        b.cancelPolicy = 'force';
+        b.cancelledAt = now;
+        (b.pays || []).forEach((x) => {
+          if (x.kind === 'deposit' || x.kind === 'fee') x.status = 'refunded';
+          if (x.kind === 'guarantee') x.status = 'returned';
+        });
+        b.log = b.log || [];
+        b.log.push({ at: now, text: 'وافق المالك على طلب الإلغاء بظروف قاهرة: رجوع كامل ' + money(paid) + ' (الجدية + المصاريف الإدارية).' });
+        delete b.cancelRequest;
+        pushNotif(b.tenantId, `وافق المالك على طلب إلغاء حجزك ${b.code} بظروف قاهرة. هيرجع لك المبلغ كامل ${money(paid)} (الجدية + المصاريف الإدارية).`);
+        saveDB(); closeSheet(); toast('تمت الموافقة ورد المبلغ كامل'); render();
+      });
+    }
+  });
+};
+
+ACTIONS['owner-reject-cancel'] = function (t, d) {
+  const b = booking(d.id);
+  const p = prop(b.propertyId);
+  openSheet(`
+    ${sheetHead('رفض طلب الإلغاء', b.code)}
+    <div class="note danger small">رفض الطلب معناه إن الحجز فاضل زي ما هو، والمستأجر يقدر يلغي إلغاء عادي بقواعد السياسة (جدية الليلة الأولى تتحوّل لك بعد ميعاد الإلغاء المجاني).</div>
+    <div class="row" style="gap:8px;margin-top:12px">
+      <button class="btn ghost" style="flex:1" data-act="close-sheet">رجوع</button>
+      <button class="btn danger" style="flex:1.3" id="doReject">رفض الطلب</button>
+    </div>`, {
+    onMount: (root) => {
+      root.querySelector('#doReject').addEventListener('click', () => {
+        const now = new Date().toISOString();
+        b.log = b.log || [];
+        b.log.push({ at: now, text: 'رفض المالك طلب الإلغاء بظروف قاهرة. الحجز زي ما هو.' });
+        delete b.cancelRequest;
+        pushNotif(b.tenantId, `المالك رفض طلب إلغاء حجزك ${b.code} بظروف قاهرة. الحجز زي ما هو، وتقدر تلغي إلغاء عادي من «حجوزاتي» بقواعد السياسة.`);
+        saveDB(); closeSheet(); toast('تم رفض الطلب'); render();
+      });
+    }
+  });
+};
+
+ACTIONS['tenant-received'] = function (t, d) {
 ACTIONS['tenant-received'] = function (t, d) {
   const b = booking(d.id);
   const p = prop(b.propertyId);
