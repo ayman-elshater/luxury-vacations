@@ -226,7 +226,7 @@ VIEWS.home = function () {
 const CITY_GROUPS = [
   { id: 'north', ar: 'الساحل الشمالي · العلمين · الجونة', cities: [
     { id: 'north-coast', ar: 'الساحل الشمالي', img: 'marassi-beach.jpg' },
-    { id: 'alamein',     ar: 'العلمين',        img: 'city-alamein.jpg' },
+    { id: 'alamein',     ar: 'العلمين',        img: 'alamein-beach.jpg' },
     { id: 'gouna',       ar: 'الجونة',         img: 'city-gouna.jpg' }
   ] }
 ];
