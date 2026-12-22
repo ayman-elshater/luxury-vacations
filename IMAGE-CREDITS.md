@@ -1,21 +1,23 @@
 # مصادر الصور — كروت المدن الساحلية
 
-كل الصور من **Wikimedia Commons** برخص حرة، ومضغوطة إلى ٦٤٠ بكسل عرضًا (JPEG، جودة ٧٨) قبل إضافتها للتطبيق.
-الاختيار: مناظر وعمارة المدن فقط، بدون أشخاص ولا ملابس بحر.
+كل الصور من **Wikimedia Commons** برخص حرة، مضغوطة إلى ٦٤٠×٤٢٦ (JPEG، جودة ٧٨) قبل إضافتها.
+الاختيار: مناظر بحر/مارينا/كورنيش/عمارة للمدينة نفسها، بدون أشخاص ولا ملابس بحر.
 
-| الملف في التطبيق | المدينة / المنطقة | الصفحة الأصلية | المؤلف | الرخصة |
-|---|---|---|---|---|
-| `img/city-alamein.jpg` | العلمين — الساحل الشمالي (بورتو مارينا) | https://commons.wikimedia.org/wiki/File:Porto_marina_resort_and_spa.jpg | Noornenay | CC BY-SA 4.0 |
-| `img/city-matrouh.jpg` | مرسى مطروح (الكورنيش والبحر) | https://commons.wikimedia.org/wiki/File:20191112_165747jpg.jpg | Imannaguib7 | CC BY-SA 4.0 |
-| `img/city-gouna.jpg` | الجونة — البحر الأحمر | https://commons.wikimedia.org/wiki/File:El_Gouna_,_Egypt.jpg | Ahmed Eissa | CC BY-SA 4.0 |
+| الملف | المدينة / المنطقة | صفحة الملف | الرخصة |
+|---|---|---|---|
+| `img/city-north-coast.jpg` | الساحل الشمالي — العلمين الجديدة (رملة بيضا وبحيرات فيروز وعمارات منخفضة) | https://commons.wikimedia.org/wiki/File:Alamein_beaches.jpg | CC BY 4.0 |
+| `img/city-matrouh-corniche.jpg` | مرسى مطروح — الكورنيش والبحر | https://commons.wikimedia.org/wiki/File:Marsa_Matrouh_coast.jpg | CC0 |
+| `img/city-gouna.jpg` | الجونة — البحر الأحمر | https://commons.wikimedia.org/wiki/File:El_Gouna_,_Egypt.jpg | CC BY-SA 4.0 |
 
-## نصوص الإسناد (Attribution)
+## نصوص الإسناد
 
-- **city-alamein.jpg** — "Porto marina resort and spa" by Noornenay, via Wikimedia Commons, CC BY-SA 4.0. Cropped and resized.
-- **city-matrouh.jpg** — "20191112 165747jpg" by Imannaguib7, via Wikimedia Commons, CC BY-SA 4.0. Cropped and resized.
+- **city-north-coast.jpg** — "Alamein beaches", via Wikimedia Commons, CC BY 4.0. Cropped and resized.
+- **city-matrouh-corniche.jpg** — "Marsa Matrouh coast", via Wikimedia Commons, CC0. Cropped and resized.
 - **city-gouna.jpg** — "El Gouna, Egypt" by Ahmed Eissa, via Wikimedia Commons, CC BY-SA 4.0. Cropped and resized.
 
-رخصة CC BY-SA 4.0 تسمح بالاستخدام التجاري مع الإسناد وبنفس الرخصة للمشتقات:
-https://creativecommons.org/licenses/by-sa/4.0/
+روابط الرخص: CC BY 4.0 https://creativecommons.org/licenses/by/4.0/ — CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/ — CC0 https://creativecommons.org/publicdomain/zero/1.0/
 
-صور غير مستخدمة حاليًا (محفوظة في `img/` خارج مجلد النشر): `hurghada.jpg` (Marc Ryckaert، CC BY 3.0)، `sharm.jpg` (panoramio، CC BY 3.0).
+## ملاحظات
+- كل صورة اتفحصت بصريًا قبل الاستخدام: مفيش أشخاص ظاهرين ولا ملابس بحر.
+- صور اترفضت: «Agiba Beach» و«One of Marsa Matrouh's beaches» (فيها ناس على الشاطئ)، و«كورنيش مرسى مطروح» (ناس وعربيات).
+- ملفات قديمة مش مستخدمة: `city-alamein.jpg` (بورتو مارينا — شكلها أشبه بالجونة)، `city-matrouh.jpg` (لقطة بعيدة غير واضحة).
