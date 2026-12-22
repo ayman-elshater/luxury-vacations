@@ -37,7 +37,7 @@ function loadDB() {
     const raw = localStorage.getItem(KEY);
     if (raw) {
       const d = JSON.parse(raw);
-      if (d && d.version === 6) return d;
+      if (d && d.version === 7) return d;
     }
   } catch (e) { /* ignore */ }
   return seedData();
