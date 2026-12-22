@@ -25,6 +25,7 @@ function bookingCard(b, asOwner) {
       <span class="muted">${asOwner ? 'المستأجر' : 'المالك'}: <b style="color:var(--ink)">${esc(other.name)}</b></span>
       <span class="muted">الجدية: <b style="color:var(--sea-800)">${money(b.deposit)}</b></span>
     </div>
+    ${b.state === 'awaiting_owner' ? `<div class="tiny" style="margin-top:8px;color:#a8722a"><b>مهلة التأكيد ٢٤ ساعة:</b> ${deadlineText(b)} — لو ما اتدفعش ضمان الوحدة قبلها الحجز يتلغي ويرجع للمستأجر المبلغ كامل.</div>` : ''}
     <div class="row" style="gap:8px;margin-top:11px">
       <button class="btn ghost sm" style="flex:1" data-act="booking-details" data-id="${b.id}">التفاصيل</button>
       <a class="btn ghost sm" href="#/chat/${b.id}">${chatUnlocked(b) ? 'المحادثة' : '🔒 المحادثة'}</a>
@@ -306,6 +307,7 @@ VIEWS.about = function () {
         <li>توقيع إلكتروني على شرط عدم استرداد الجدية، وسجل بوقت القبول.</li>
         <li>مسار الحجز كامل: جدية ← تأكيد المالك وضمانه ← تسليم ← تأكيد استلام ← تحويل.</li>
         <li>إلغاء المستأجر (الجدية لا تسترد) وإلغاء المالك (استرداد كامل + تعويض من ضمانه).</li>
+        <li><b>مهلة تأكيد المالك ٢٤ ساعة:</b> لو صاحب الشاليه ما أكدش الحجز خلال ٢٤ ساعة، الحجز يتلغي ويرجع لك المبلغ كامل بما فيه المصاريف الإدارية، والوحدة تتقفل من العرض لحد ما يرفع ضمانها.</li>
       </ul>
     </div>
 
