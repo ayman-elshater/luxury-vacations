@@ -245,5 +245,9 @@ const EN_DICT = {
   "صور العقارات في هذه النسخة رسومات توضيحية من إنشاء التطبيق، ويمكن استبدالها بصور حقيقية لاحقًا.": "Property photos in this version are app-generated placeholders and can be replaced with real photos later.",
   "وحدة واحدة": "1 unit",
   "وحدتين": "2 units",
-  "موثّق بالفحص:": "Verified by inspection:"
+  "موثّق بالفحص:": "Verified by inspection:",
+  "مفتش من ساحلي زار العقار وتأكد إنه موجود ومطابق للوصف.": "A Sahely inspector visited the property and confirmed it exists and matches the description.",
+  "الجدية: قيمة الليلة الأولى + ١٠٪ مصاريف إدارية للتطبيق. المصاريف الإدارية لا تُسترد في أي حال من الأحوال.": "Deposit: the first night price + 10% app admin fee. The admin fee is never refundable.",
+  "الصور المعروضة توضيحية من إنشاء التطبيق، ويتم استبدالها بصور المالك الحقيقية عند التسجيل.": "Shown photos are app-generated placeholders; they are replaced with the real owner photos once the listing is registered.",
+  "اختار تاريخ الوصول والخروج": "Choose check-in and check-out dates"
 };
