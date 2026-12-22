@@ -570,7 +570,7 @@ VIEWS.property = function (parts) {
           return;
         }
         box.innerHTML = `
-          <div class="kv"><span>${q.nights} ليلة × ${money(p.nightly)}</span><b>${money(q.rent)}</b></div>
+          <div class="kv"><span>${nightsWord(q.nights)} × ${money(p.nightly)}</span><b>${money(q.rent)}</b></div>
           <div class="kv"><span>جدية حجز الليلة الأولى — تُحتجز</span><b style="color:#a8722a">${money(q.deposit)}</b></div>
           <div class="kv"><span>مصاريف إدارية ١٠٪ — لا تُسترد</span><b style="color:#b3261e">−${money(q.fee)}</b></div>
           <div class="kv total"><span>المطلوب دفعه الآن</span><b style="color:#a8722a">−${money(q.total)}</b></div>
@@ -731,7 +731,7 @@ ACTIONS['send-visit-video'] = function (t, d) {
   const p = prop(d.id);
   const u = me();
   if (!p) return;
-  const rawPhone = (u && u.phone ? u.phone : '').<span>${q.nights} ليلة × ${money(p.nightly)}</span>(/\D/g, '');
+  const rawPhone = (u && u.phone ? u.phone : '').replace(/\D/g, '');
   const intl = rawPhone.startsWith('0') ? '20' + rawPhone.slice(1) : rawPhone;
   const text = 'تقرير زيارة الفحص — ' + p.title + ' (' + locName(p.location) + ')';
   if (!intl) { toast('مفيش رقم موبايل على حسابك'); return; }
