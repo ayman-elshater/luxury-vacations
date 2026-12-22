@@ -2,7 +2,7 @@
    استراتيجية الشبكة أولًا: التطبيق بيجيب أحدث نسخة من الشبكة دايمًا،
    والكاش بيُستخدم للعمل بدون إنترنت فقط. رفع رقم الكاش مع كل نشر
    بيمسح النسخة القديمة من الأجهزة اللي فتحت التطبيق قبل كده. */
-const CACHE = 'sahely-v31';
+const CACHE = 'sahely-v42';
 const ASSETS = [
   './',
   './index.html',
@@ -23,6 +23,9 @@ const ASSETS = [
   './icon-192.png',
   './icon-512.png',
   './img/city-north-coast.jpg',
+  './img/marassi-beach.jpg',
+  './img/marassi-marina-1.jpg',
+  './img/marassi-marina-2.jpg',
   './img/city-matrouh-corniche.jpg',
   './img/city-gouna.jpg'
 ];
