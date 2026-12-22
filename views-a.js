@@ -731,7 +731,7 @@ ACTIONS['send-visit-video'] = function (t, d) {
   const p = prop(d.id);
   const u = me();
   if (!p) return;
-  const rawPhone = (u && u.phone ? u.phone : '').replace(/\D/g, '');
+  const rawPhone = (u && u.phone ? u.phone : '').<span>${q.nights} ليلة × ${money(p.nightly)}</span>(/\D/g, '');
   const intl = rawPhone.startsWith('0') ? '20' + rawPhone.slice(1) : rawPhone;
   const text = 'تقرير زيارة الفحص — ' + p.title + ' (' + locName(p.location) + ')';
   if (!intl) { toast('مفيش رقم موبايل على حسابك'); return; }
