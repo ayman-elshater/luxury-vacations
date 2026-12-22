@@ -24,13 +24,13 @@ ACTIONS['start-booking'] = function () {
       <div class="hr"></div>
       <div class="kv"><span>الوصول</span><b>${fmtDate(from)}</b></div>
       <div class="kv"><span>الخروج</span><b>${fmtDate(to)}</b></div>
-      <div class="kv"><span>المدة</span><b>${q.nights} ليلة</b></div>
+      <div class="kv"><span>المدة</span><b>${nightsWord(q.nights)}</b></div>
     </div>
 
     <div class="card pad flat" style="margin-top:10px">
-      <div class="kv"><span>${q.nights} ليلة × ${money(q.rate)} (السعر شامل الـ١٠٪)</span><b>${money(q.rent)}</b></div>
+      <div class="kv"><span>${nightsWord(q.nights)} × ${money(q.rate)} (السعر شامل الـ١٠٪)</span><b>${money(q.rent)}</b></div>
       <div class="kv"><span>منها مصاريف إدارية ${toAr(CONFIG.POLICY.ADMIN_FEE_PERCENT)}٪ — لا تُسترد</span><b>${money(q.fee)}</b></div>
-      <div class="kv total"><span>المطلوب الآن</span><b style="color:#a8722a">−${money(q.total)}</b></div>
+      <div class="kv total"><span>المطلوب الآن</span><b style="color:#a8722a">${money(q.total)}</b></div>
       <div class="kv"><span>الباقي حسب جدول السداد</span><b>${money(q.rent - q.total)}</b></div>
       <div class="hr"></div>
       <div class="tiny" style="font-weight:800;margin-bottom:4px">جدول السداد — ${esc(CONFIG.POLICY.TZ_LABEL)}</div>
@@ -53,7 +53,7 @@ ACTIONS['start-booking'] = function () {
     ${sheetHead('التوقيع الإلكتروني', 'اقرأ الإقرار كامل ووافق عليه قبل الدفع')}
     <div class="card pad flat" style="font-size:13.5px;line-height:1.9">
       أُقر أنا <b>${esc(u.name)}</b> بأنني حجزت <b>${esc(p.title)}</b> من ${fmtDate(from)} إلى ${fmtDate(to)}
-      (${q.nights} ليلة)، وأن المطلوب دفعه الآن <b>${money(q.total)}</b>:
+      (${nightsWord(q.nights)})، وأن المطلوب دفعه الآن <b>${money(q.total)}</b>:
       جدية حجز الليلة الأولى <b>${money(q.deposit)}</b> + مصاريف إدارية ١٠٪ <b>${money(q.fee)}</b>.
       <div class="hr"></div>
       <b>أقر بأن جدية الحجز تساوي قيمة الليلة الأولى من الإيجار، وأنها تُحوَّل لصاحب الشاليه كتعويض في حال إلغائي الحجز.</b>
@@ -69,7 +69,6 @@ ACTIONS['start-booking'] = function () {
       <canvas id="sigPad" class="sigpad"></canvas>
       <div class="sigline"><span>توقيع المستأجر</span><span>${fmtDate(today())}</span></div>
     </div>
-
     <label class="check" style="margin-top:6px">
       <input type="checkbox" id="sigAgree">
       <span><b>موافق على شروط سداد جدية الحجز</b> — النص كامل فوق في نفس الشاشة.</span>
@@ -189,7 +188,7 @@ ACTIONS['booking-details'] = function (t, d) {
   const b = booking(d.id);
   if (!b) return;
   const p = prop(b.propertyId);
-  const st = stateOf(b);
+  const st = stateOfBooking(b);
   const tenant = user(b.tenantId), owner = user(b.ownerId);
   openSheet(`
     ${sheetHead('تفاصيل الحجز ' + b.code, p.title + ' · ' + locName(p.location))}
@@ -201,13 +200,13 @@ ACTIONS['booking-details'] = function (t, d) {
     <div class="card pad flat">
       <div class="kv"><span>الوصول</span><b>${fmtDate(b.checkIn)}</b></div>
       <div class="kv"><span>الخروج</span><b>${fmtDate(b.checkOut)}</b></div>
-      <div class="kv"><span>المدة</span><b>${b.nights} ليلة</b></div>
+      <div class="kv"><span>المدة</span><b>${nightsWord(b.nights)}</b></div>
       <div class="kv"><span>المستأجر</span><b>${esc(tenant.name)}</b></div>
       <div class="kv"><span>المالك</span><b>${esc(owner.name)}</b></div>
     </div>
 
     <div class="card pad flat" style="margin-top:10px">
-      <div class="kv"><span>إيجار ${b.nights} ليلة</span><b>${money(b.rent)}</b></div>
+      <div class="kv"><span>إيجار ${nightsWord(b.nights)}</span><b>${money(b.rent)}</b></div>
       <div class="kv"><span>جدية الحجز (ليلة + ١٠٪)</span><b>${money(b.deposit)}</b></div>
       <div class="kv"><span>ضمان المالك (قيمة يوم)</span><b>${money(b.guarantee)}</b></div>
       <div class="hr"></div>
@@ -646,7 +645,7 @@ ACTIONS['pay-step'] = function (t, d) {
     ${sheetHead('سداد مرحلة', b.code)}
     <div class="card pad flat">
       <div class="kv" style="padding-top:0"><span>المرحلة</span><b>${esc(st.label)}</b></div>
-      <div class="kv"><span>المطلوب الآن</span><b style="color:#a8722a">−${money(st.amount)}</b></div>
+      <div class="kv"><span>المطلوب الآن</span><b style="color:#a8722a">${money(st.amount)}</b></div>
       <div class="kv"><span>الميعاد</span><b>${fmtDate(st.due)} · ${esc(CONFIG.POLICY.TZ_LABEL)}</b></div>
       <div class="kv"><span>حالة الميعاد</span><b style="color:${stt === 'late' ? '#b3261e' : '#a8722a'}">${stt === 'late' ? 'متأخر' : stt === 'due' ? 'مستحق النهاردة' : 'لسه في الميعاد'}</b></div>
       <div class="hr"></div>
