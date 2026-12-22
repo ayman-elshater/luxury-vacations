@@ -17,7 +17,7 @@ function bookingCard(b, asOwner) {
       <div style="width:62px;height:48px;border-radius:10px;overflow:hidden;flex:0 0 auto">${sceneSVG(p.scenes[0])}</div>
       <div style="flex:1;min-width:0">
         <div style="font-weight:800">${esc(p.title)}</div>
-        <div class="small muted">${esc(p.city)} · ${fmtDateShort(b.checkIn)} ← ${fmtDateShort(b.checkOut)} · ${b.nights} ليلة</div>
+        <div class="small muted">${esc(locName(p.location))} · ${fmtDateShort(b.checkIn)} ← ${fmtDateShort(b.checkOut)} · ${b.nights} ليلة</div>
       </div>
     </div>
     <div class="hr"></div>
@@ -95,7 +95,7 @@ VIEWS.owner = function (parts) {
             <div style="width:70px;height:52px;border-radius:10px;overflow:hidden;flex:0 0 auto">${sceneSVG(p.scenes[0])}</div>
             <div style="flex:1;min-width:0">
               <div style="font-weight:800">${esc(p.title)}</div>
-              <div class="small muted">${esc(p.city)} · ${money(p.nightly)} / ليلة · ${fmt(p.area)} م²</div>
+              <div class="small muted">${esc(locName(p.location))} · ${money(p.nightly)} / ليلة · ${fmt(p.area)} م²</div>
               <div style="margin-top:4px">${p.verification === 'inspected'
                 ? `<span class="badge ok" style="font-size:10px;padding:2px 6px">✓ ${esc(CONFIG.VERIFICATION.BADGE_TEXT)}</span>`
                 : `<span class="unverified">${esc(CONFIG.VERIFICATION.UNVERIFIED_TEXT)}</span>`}</div>
@@ -135,8 +135,8 @@ function viewAddProperty() {
 
     <div class="card pad">
       <label class="field"><span>اسم العقار</span><input id="npTitle" placeholder="مثال: شاليه بانوراما البحر"></label>
-      <label class="field"><span>المدينة الساحلية</span>
-        <select id="npCity">${CITIES.map((c) => `<option>${esc(c)}</option>`).join('')}</select>
+      <label class="field"><span>الموقع على الساحل</span>
+        <select id="npCity">${LOCATIONS.map((l) => `<option value="${l.id}">${esc(l.ar)} — ${esc(l.en)}</option>`).join('')}</select>
       </label>
       <div class="grid2">
         <label class="field"><span>المساحة (م²)</span><input id="npArea" type="number" inputmode="numeric" value="100"></label>
