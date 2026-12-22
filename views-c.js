@@ -38,15 +38,15 @@ VIEWS.admin = function (parts) {
     const feeTotal = feeRows.reduce((s2, r) => s2 + r.amount, 0);
     body = `<div class="card pad" style="margin-bottom:12px;background:#fff">
         <div class="small muted">إجمالي المصاريف الإدارية المحصّلة (١٠٪)</div>
-        <div style="font-size:27px;font-weight:800;color:#127d3f;margin:2px 0 6px">+${money(feeTotal)}</div>
+        <div style="font-size:27px;font-weight:800;margin:2px 0 6px">${amt(feeTotal, 'in')}</div>
         <div class="tiny muted">${feeRows.length} عملية · المصاريف الإدارية إيراد التطبيق، لا تُسترد في أي حال من الأحوال، ومش بتدخل محفظة المالك.</div>
       </div>
       <div class="card pad">
         ${feeRows.length ? feeRows.map((r) => `<div class="kv">
           <span style="flex:1;min-width:0">${esc(r.property)}<div class="tiny muted">${fmtTime(r.at)} · ${esc(r.code)}</div></span>
-          <b style="color:#127d3f;white-space:nowrap">+${money(r.amount)}</b>
+          <b style="white-space:nowrap">${amt(r.amount, 'in')}</b>
         </div>`).join('') : '<p class="small muted">مفيش مصاريف محصّلة بعد.</p>'}
-        <div class="kv total"><span>الإجمالي</span><b style="color:#127d3f">+${money(feeTotal)}</b></div>
+        <div class="kv total"><span>الإجمالي</span><b>${amt(feeTotal, 'in')}</b></div>
       </div>`;
   }
 
