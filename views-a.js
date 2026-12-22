@@ -68,6 +68,7 @@ VIEWS.home = function () {
       <div class="overlay">
         <h1>شاليهات وفيلات السواحل</h1>
         <p>احجز بثقة: عربونك محتجز، وضمان المالك يحميك.</p>
+        <p class="tiny" style="margin-top:6px;line-height:1.9">ولو صاحب الشاليه تراجع عن الحجز: ترجع لك <b>جدية الليلة الأولى كاملة</b>، وتستحق <b>تعويضًا بقيمة ليلة واحدة</b> يُخصم من ضمانه. الـ١٠٪ مصاريف إدارية للتطبيق لا تُسترد في أي حال من الأحوال.</p>
         <div class="cta">
           <a class="btn sand" href="#/search">${I.search} ابحث الآن</a>
           <a class="btn aqua" href="#/owner/new">${I.plus} سجّل عقارك</a>
@@ -238,10 +239,12 @@ function quote(p, from, to) {
     if (nights > p.maxNights) return { error: `أقصى مدة ${p.maxNights} ليلة` };
   }
   const rent = nights * p.nightly;
-  const deposit = Math.round(p.nightly * 1.1); // قيمة ليلة + ١٠٪
+  const deposit = p.nightly;                   // جدية حجز الليلة الأولى
+  const fee = Math.round(p.nightly * 0.1);     // مصاريف إدارية ١٠٪ — للتطبيق، لا تُسترد
+  const total = deposit + fee;                 // المطلوب دفعه الآن
   const guarantee = p.nightly;                 // ضمان المالك: قيمة يوم
   if (!isAvailable(p, from, to)) return { error: 'التواريخ دي محجوزة بالفعل، جرّب تواريخ تانية' };
-  return { nights, rent, deposit, guarantee };
+  return { nights, rent, deposit, fee, total, guarantee };
 }
 
 /* ---------- صفحة العقار ---------- */
@@ -322,8 +325,8 @@ VIEWS.property = function (parts) {
     </div>`}
 
     <div class="note warn small" style="margin-top:12px">
-      <b>الجدية:</b> بتدفع قيمة ليلة + ١٠٪، ومحتجزة لصالحك. مش بتتحوّل للمالك غير بعد ما تأكد استلام العقار في التطبيق.
-      ولو ألغيت الحجز، الجدية مش بتسترد.
+      <b>الجدية:</b> قيمة الليلة الأولى + ١٠٪ مصاريف إدارية للتطبيق. المصاريف الإدارية لا تُسترد في أي حال من الأحوال.
+      جدية الليلة الأولى محتجزة لصالحك ومش بتتحوّل للمالك غير بعد ما تأكد استلام العقار، ولو ألغيت الحجز بتتحوّل له كتعويض.
     </div>
 
     <p class="footnote">الصور المعروضة توضيحية من إنشاء التطبيق، ويتم استبدالها بصور المالك الحقيقية عند التسجيل.</p>
@@ -345,8 +348,9 @@ VIEWS.property = function (parts) {
         }
         box.innerHTML = `
           <div class="kv"><span>${q.nights} ليلة × ${money(p.nightly)}</span><b>${money(q.rent)}</b></div>
-          <div class="kv"><span>جدية الحجز (ليلة + ١٠٪) — تُحتجز</span><b style="color:#a8722a">${money(q.deposit)}</b></div>
-          <div class="kv total"><span>المطلوب دفعه الآن</span><b style="color:#a8722a">−${money(q.deposit)}</b></div>
+          <div class="kv"><span>جدية حجز الليلة الأولى — تُحتجز</span><b style="color:#a8722a">${money(q.deposit)}</b></div>
+          <div class="kv"><span>مصاريف إدارية ١٠٪ — لا تُسترد</span><b style="color:#b3261e">−${money(q.fee)}</b></div>
+          <div class="kv total"><span>المطلوب دفعه الآن</span><b style="color:#a8722a">−${money(q.total)}</b></div>
           <button class="btn block" style="margin-top:10px" data-act="start-booking" data-id="${p.id}">احجز وادفع الجدية</button>
           <p class="tiny muted" style="text-align:center;margin-top:6px">الدفع في هذه النسخة محاكاة ولا يتم تحصيل أي مبلغ.</p>`;
       };
