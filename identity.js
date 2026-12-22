@@ -84,6 +84,7 @@ ACTIONS['id-view'] = async function () {
   if (!u) return;
   const doc = await docGet('id_' + u.id);
   openSheet(`${sheetHead('صورة بطاقة الرقم القومي')}
+    <div class="demo-strip inside">${I.lock}<span>${DEMO_BANNER_TEXT} متستخدمش صورة بطاقتك الحقيقية.</span></div>
     ${doc ? `<img src="${doc.dataUrl}" style="width:100%;border-radius:14px;border:1px solid var(--line)">`
            : '<p class="small muted">مفيش صورة محفوظة على الجهاز ده.</p>'}
     <div class="note info small" style="margin-top:10px">محفوظة محليًا على جهازك في النسخة التجريبية. في التشغيل الحقيقي بتتخزن مشفرة، ومتاحة لك والإدارة فقط.</div>`);
