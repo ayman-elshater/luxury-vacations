@@ -245,6 +245,19 @@ function cancelOutcome(b, opts) {
 }
 
 const dayWord = (n) => (n >= 3 && n <= 10 ? 'أيام' : 'يوم');
+/* صيغة عدد الليالي: ليلة واحدة / ليلتين / ٣ ليالي / ١١ ليلة */
+const nightsWord = (n) => (n === 1 ? 'ليلة واحدة' : n === 2 ? 'ليلتين' : (n >= 3 && n <= 10 ? toAr(n) + ' ليالي' : toAr(n) + ' ليلة'));
+
+/* حالة الحجز المعروضة: «مؤكد نهائي» بس عند ١٠٠٪ */
+function stateOfBooking(b) {
+  if (b.state === 'confirmed') {
+    if (typeof fullyPaid === 'function' && !fullyPaid(b)) {
+      return { label: 'مؤكد — باقي سداد ' + money(Math.max(0, (b.total || 0) - paidAmount(b))), tone: 'warn' };
+    }
+    return { label: 'مؤكد نهائي — بانتظار التسليم', tone: 'ok' };
+  }
+  return stateOf(b);
+}
 
 /* شرح البند اللي بيتطبق على الحجز ده، بالتواريخ */
 function cancelClauseText(b) {
