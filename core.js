@@ -37,7 +37,7 @@ function loadDB() {
     const raw = localStorage.getItem(KEY);
     if (raw) {
       const d = JSON.parse(raw);
-      if (d && d.version === 3) return d;
+      if (d && d.version === 4) return d;
     }
   } catch (e) { /* ignore */ }
   return seedData();
@@ -59,6 +59,8 @@ const booking = (id) => DB.bookings.find((b) => b.id === id);
 const me = () => (DB.session ? user(DB.session.userId) : null);
 const isOwner = () => !!me() && me().role === 'owner';
 const isAdmin = () => !!me() && me().role === 'admin';
+/* البيانات اللي تتعرّض للواجهة: من غير رقم تليفون ولا إيميل ولا رقم قومي */
+const publicUser = (u) => (u ? { id: u.id, name: u.name, role: u.role, since: u.since, verified: u.verified } : null);
 const ownerProps = (uid2) => DB.properties.filter((p) => p.ownerId === uid2);
 const myBookings = () => DB.bookings.filter((b) => b.tenantId === (me() ? me().id : ''));
 
@@ -232,7 +234,18 @@ function boot() {
   }
   render();
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('./sw.js').catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=4').then((reg) => {
+      reg.update().catch(() => {});
+    }).catch(() => {});
+    let swapped = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (swapped) return;
+      swapped = true;
+      if (!sessionStorage.getItem('sw_reload_v4')) {
+        sessionStorage.setItem('sw_reload_v4', '1');
+        location.reload();
+      }
+    });
   }
 }
 document.addEventListener('DOMContentLoaded', boot);
