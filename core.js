@@ -538,6 +538,36 @@ function go(hash) {
   if (location.hash === hash) render();
   else location.hash = hash;
 }
+/* ---------- توحيد الأرقام: أي رقم محسوب يظهر عربي في الواجهة العربية ----------
+   الاستثناءات: كود الحجز BK-، رقم المعاملة pi_/SIG-، أرقام الموبايل (١١ رقم+)،
+   وأي عنصر متعلّم بـ dir="ltr" أو data-latin (زي أرقام الكارت). */
+const AR_DIGITS_STR = '٠١٢٣٤٥٦٧٨٩';
+const LATIN_KEEP_RE = /(BK-\d+|SIG-[A-Z0-9]+|pi_[A-Za-z0-9]+|\b0\d{9,10}\b|\b\d{11,}\b)/g;
+function arDigitsSmart(str) {
+  const keep = [];
+  let t = String(str).replace(LATIN_KEEP_RE, (m) => { keep.push(m); return '\u0001' + (keep.length - 1) + '\u0001'; });
+  t = t.replace(/[0-9]/g, (d) => AR_DIGITS_STR.charAt(Number(d)));
+  t = t.replace(/\u0001(\d+)\u0001/g, (_, i) => keep[Number(i)] || '');
+  return t;
+}
+const NO_SWEEP_TAGS = { SCRIPT: 1, STYLE: 1, INPUT: 1, TEXTAREA: 1, SELECT: 1, OPTION: 1 };
+function sweepNumbers(root) {
+  const el = root || document.body;
+  if (!el || !document.createTreeWalker) return;
+  const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, null);
+  const nodes = [];
+  while (walker.nextNode()) nodes.push(walker.currentNode);
+  nodes.forEach((n) => {
+    const p = n.parentElement;
+    if (!p || NO_SWEEP_TAGS[p.tagName]) return;
+    if (p.closest('[dir="ltr"], [data-latin], code, pre')) return;
+    const v = n.nodeValue;
+    if (!v || !/[0-9]/.test(v)) return;
+    const nv = arDigitsSmart(v);
+    if (nv !== v) n.nodeValue = nv;
+  });
+}
+
 function render() {
   const raw = (location.hash || '').replace(/^#\/?/, '');
   const parts = raw.split('/').filter(Boolean);
@@ -548,7 +578,18 @@ function render() {
   document.title = (v.title ? v.title + ' — ' : '') + 'ساحلي';
   if (v.mount) v.mount();
   if (!v.keepScroll) window.scrollTo(0, 0);
+  try { sweepNumbers(document.body); } catch (e) {}
 }
+
+/* أي تحديث جزئي بعد الرندر (صندوق الحساب، الشيتات، العدادات) يمر على نفس القاعدة */
+(function () {
+  let queued = false;
+  const run = () => { queued = false; try { sweepNumbers(document.body); } catch (e) {} };
+  const obs = new MutationObserver(() => { if (queued) return; queued = true; setTimeout(run, 40); });
+  const start = () => { try { obs.observe(document.body, { childList: true, subtree: true, characterData: true }); run(); } catch (e) {} };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+  else start();
+})();
 
 /* ---------- الأحداث ---------- */
 const ACTIONS = {};
