@@ -46,7 +46,7 @@ VIEWS.admin = function (parts) {
             <span class="tiny muted">${fmtTime(r.requestedAt)}</span>
           </div>
           <div style="font-weight:800;margin-top:8px">${esc(p ? p.title : '—')}</div>
-          <div class="small muted">${esc(p ? p.city : '')} · رسوم ${money(r.fee)} · مفتش: ${esc(r.inspector || 'لم يُعيّن')}</div>
+          <div class="small muted">${esc(p ? locName(p.location) : '')} · رسوم ${money(r.fee)} · مفتش: ${esc(r.inspector || 'لم يُعيّن')}</div>
           ${r.notes ? `<div class="tiny muted" style="margin-top:4px">ملاحظات: ${esc(r.notes)}</div>` : ''}
           ${r.status === 'paid'
             ? `<button class="btn sm block" style="margin-top:9px" data-act="inspection-complete" data-id="${r.id}">تسجيل الزيارة وتوثيق العقار</button>`
@@ -64,7 +64,7 @@ VIEWS.admin = function (parts) {
           <div style="font-weight:800">${esc(p.title)}</div>
           <span class="${v ? 'badge ok' : 'unverified'}">${v ? '✓ ' + esc(CONFIG.VERIFICATION.BADGE_TEXT) : esc(CONFIG.VERIFICATION.UNVERIFIED_TEXT)}</span>
         </div>
-        <div class="small muted">${esc(p.city)} · ${esc(user(p.ownerId) ? user(p.ownerId).name : '')}</div>
+        <div class="small muted">${esc(locName(p.location))} · ${esc(user(p.ownerId) ? user(p.ownerId).name : '')}</div>
         <div class="tiny muted" style="margin-top:4px">${v ? 'آخر فحص: ' + fmtTime(p.inspectedAt) : 'بيظهر في البحث بدون شارة'}</div>
       </div>`;
     }).join('');
