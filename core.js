@@ -12,7 +12,7 @@ const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const AR_NUMS = '٠١٢٣٤٥٦٧٨٩';
 const toAr = (v) => String(v == null ? '' : v).replace(/[0-9]/g, (d) => AR_NUMS[+d]);
-const fmt = (n) => toAr(Number(n || 0).toLocaleString('en-US'));
+const fmt = (n) => toAr(Number(n || 0).toLocaleString('en-US')).replace(/,/g, '\u066C');
 const money = (n) => fmt(Math.round(n)) + ' ج.م';
 
 /* مبلغ بإشارة: الإشارة قبل الرقم وبمسافة (عشان تطلع على يمينه في العربي)،
