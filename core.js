@@ -14,6 +14,16 @@ const AR_NUMS = '٠١٢٣٤٥٦٧٨٩';
 const toAr = (v) => String(v == null ? '' : v).replace(/[0-9]/g, (d) => AR_NUMS[+d]);
 const fmt = (n) => toAr(Number(n || 0).toLocaleString('en-US'));
 const money = (n) => fmt(Math.round(n)) + ' ج.م';
+
+/* مبلغ بإشارة: الإشارة قبل الرقم وبمسافة (عشان تطلع على يمينه في العربي)،
+   والناقص بعلامة − الحقيقية. الصفر رمادي من غير إشارة. */
+const amt = (v, dir, tone) => {
+  const n = Math.round(Number(v) || 0);
+  const sg = n === 0 ? '' : (dir === 'in' ? '+' : dir === 'out' ? '−' : '');
+  const col = n === 0 ? 'var(--muted)'
+    : (tone || (dir === 'in' ? '#127d3f' : dir === 'out' ? '#b3261e' : dir === 'hold' ? '#a8722a' : 'inherit'));
+  return '<span style="color:' + col + ';white-space:nowrap">' + (sg ? sg + '&nbsp;' : '') + money(n) + '</span>';
+};
 const uid = (p) => (p || 'id') + '-' + Math.random().toString(36).slice(2, 8);
 const isoDate = (d) => new Date(d).toISOString().slice(0, 10);
 const today = () => isoDate(Date.now());
