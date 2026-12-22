@@ -99,7 +99,8 @@ VIEWS.owner = function (parts) {
               <div class="small muted">${esc(locName(p.location))} · ${money(p.nightly)} / ليلة · ${fmt(p.area)} م²</div>
               <div style="margin-top:4px">${p.verification === 'inspected'
                 ? `<span class="badge ok" style="font-size:10px;padding:2px 6px">✓ ${esc(CONFIG.VERIFICATION.BADGE_TEXT)}</span>`
-                : `<span class="unverified">${esc(CONFIG.VERIFICATION.UNVERIFIED_TEXT)}</span>`}</div>
+                : `<span class="unverified">${esc(CONFIG.VERIFICATION.UNVERIFIED_TEXT)}</span>`}
+                ${unitLocked(p) ? `<span class="badge danger" style="font-size:10px;padding:2px 6px">مقفولة لحد السداد</span>` : ''}</div>
             </div>
             <a class="btn ghost sm" href="#/property/${p.id}">عرض</a>
           </div>
