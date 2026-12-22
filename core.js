@@ -27,7 +27,13 @@ const fmtDateShort = (iso) => (iso ? DFshort.format(new Date(iso + 'T12:00:00'))
 const fmtTime = (iso) => {
   if (!iso) return '';
   const d = new Date(iso);
-  return new Intl.DateTimeFormat('ar-EG', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(d);
+  const tz = (typeof CONFIG !== 'undefined' && CONFIG.POLICY) ? CONFIG.POLICY.TZ : 'Africa/Cairo';
+  const lbl = (typeof CONFIG !== 'undefined' && CONFIG.POLICY) ? CONFIG.POLICY.TZ_LABEL : 'بتوقيت مصر';
+  try {
+    return new Intl.DateTimeFormat('ar-EG', { timeZone: tz, day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(d) + ' ' + lbl;
+  } catch (e) {
+    return new Intl.DateTimeFormat('ar-EG', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(d) + ' ' + lbl;
+  }
 };
 
 /* ---------- التخزين ---------- */
@@ -39,7 +45,7 @@ function loadDB() {
     const raw = localStorage.getItem(KEY);
     if (raw) {
       const d = JSON.parse(raw);
-      if (d && d.version === 10) return d;
+      if (d && d.version === 11) return d;
     }
   } catch (e) { /* ignore */ }
   return seedData();
@@ -132,6 +138,91 @@ function unlockUnit(propertyId) {
   if (p && p.lockReason === 'owner_guarantee_unpaid') { delete p.lockReason; saveDB(); }
 }
 
+/* ---------- سياسة الحجز والإلغاء: الحساب في مكان واحد ----------
+   كل الأرقام في CONFIG.POLICY (config.js). الدالة دي هي المرجع الوحيد
+   اللي شاشة الإلغاء وصفحة السياسة بيقروا منه، عشان الأرقام ما تختلفش. */
+const P = () => CONFIG.POLICY;
+
+/* تاريخ اليوم بتوقيت مصر (YYYY-MM-DD) — مش بتوقيت جهاز المستخدم */
+function todayCairo() {
+  try {
+    return new Intl.DateTimeFormat('en-CA', { timeZone: P().TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+  } catch (e) { return isoDate(Date.now()); }
+}
+
+/* وقت وميعاد مكتوب صريح إنه بتوقيت مصر */
+function cairoStamp(iso) {
+  if (!iso) return '';
+  try {
+    return new Intl.DateTimeFormat('ar-EG', { timeZone: P().TZ, day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(iso)) + ' ' + P().TZ_LABEL;
+  } catch (e) { return fmtTime(iso); }
+}
+
+/* الموسم اللي تاريخ الدخول واقع فيه */
+function seasonOf(iso) {
+  const ranges = (P().HIGH_SEASON || []).concat(P().EID_RANGES || []);
+  for (let i = 0; i < ranges.length; i++) {
+    if (iso >= ranges[i].from && iso <= ranges[i].to) return { high: true, label: ranges[i].label };
+  }
+  return { high: false, label: 'عادي' };
+}
+
+/* ميعاد آخر يوم للإلغاء المجاني، وكام يوم فاضل على الدخول */
+function freeCancelInfo(b) {
+  const s = seasonOf(b.checkIn);
+  const days = s.high ? P().FREE_CANCEL_DAYS_HIGH : P().FREE_CANCEL_DAYS_NORMAL;
+  return {
+    high: s.high, season: s.label, days,
+    lastDay: addDays(b.checkIn, -days),
+    left: nightsBetween(todayCairo(), b.checkIn)
+  };
+}
+
+/* المدفوع من المستأجر فعلًا (جدية + مصاريف [+ أي دفعات باقي]) */
+function tenantPaid(b) {
+  return (b.pays || []).filter((x) => ['deposit', 'fee', 'balance'].indexOf(x.kind) > -1)
+    .reduce((s, x) => s + (x.amount || 0), 0);
+}
+
+/* نتيجة الإلغاء: كم يرجع للمستأجر، كم يتخصم للمالك، كم يبقى للتطبيق.
+   المجموع دايمًا = المدفوع. */
+function cancelOutcome(b, opts) {
+  const o = opts || {};
+  const paid = tenantPaid(b);
+  const fee = b.fee || 0;
+  const night = b.deposit || 0;                 // الجدية = قيمة الليلة الأولى
+  const fi = freeCancelInfo(b);
+  const base = { paid, fee, night, fi };
+
+  if (o.ownerCancel || b.state === 'cancelled_owner') {
+    return Object.assign(base, { key: 'owner', clause: 6, title: 'إلغاء من المالك',
+      refund: Math.max(0, paid - fee), toOwner: 0, appKeeps: fee,
+      compensation: b.guarantee || 0, free: false, lockUnit: true });
+  }
+  if (o.forceMajeure) {
+    return Object.assign(base, { key: 'force', clause: 5, title: 'ظروف قاهرة',
+      refund: paid, toOwner: 0, appKeeps: 0, compensation: 0, free: false, pending: true });
+  }
+  if (fi.left >= fi.days) {
+    return Object.assign(base, { key: 'free', clause: 1, title: 'إلغاء مجاني',
+      refund: Math.max(0, paid - fee), toOwner: 0, appKeeps: fee, compensation: 0, free: true });
+  }
+  const toOwner = Math.min(night, Math.max(0, paid - fee));
+  return Object.assign(base, { key: 'late', clause: 2, title: 'إلغاء متأخر',
+    refund: Math.max(0, paid - fee - toOwner), toOwner, appKeeps: fee, compensation: 0, free: false });
+}
+
+const dayWord = (n) => (n >= 3 && n <= 10 ? 'أيام' : 'يوم');
+
+/* شرح البند اللي بيتطبق على الحجز ده، بالتواريخ */
+function cancelClauseText(b) {
+  const o = cancelOutcome(b);
+  const fi = o.fi;
+  if (o.key === 'free') {
+    return 'لسه فاضل ' + toAr(fi.left) + ' يوم على الدخول (' + fmtDate(b.checkIn) + ')، وميعاد آخر يوم للإلغاء المجاني ' + fmtDate(fi.lastDay) + '. الموسم: ' + fi.season + ' — الميعاد ' + toAr(fi.days) + ' ' + dayWord(fi.days) + ' قبل الدخول.';
+  }
+  return 'فاضل ' + toAr(Math.max(0, fi.left)) + ' يوم بس على الدخول (' + fmtDate(b.checkIn) + ')، وميعاد آخر يوم للإلغاء المجاني كان ' + fmtDate(fi.lastDay) + '. الموسم: ' + fi.season + ' — الميعاد ' + toAr(fi.days) + ' ' + dayWord(fi.days) + ' قبل الدخول.';
+}
 /* ---------- التنبيه ---------- */
 let toastTimer;
 function toast(msg) {
