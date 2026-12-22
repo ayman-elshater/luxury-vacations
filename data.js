@@ -212,7 +212,7 @@ function seedData() {
       verification: 'inspected', inspectedAt: '2026-11-02T09:00:00.000Z'
     },
     {
-      id: 'p2', ownerId: 'u-owner1', title: 'فيلا لؤلؤة الجونة', location: 'hacienda-bay', type: 'villa', region: 'north-coast', likes: 52,
+      id: 'p2', ownerId: 'u-owner1', title: 'فيلا لؤلؤة هاسيندا', location: 'hacienda-bay', type: 'villa', region: 'north-coast', likes: 52,
       area: 220, distance: 300, nightly: 6500, bedrooms: 3, bathrooms: 3, guests: 7,
       scenes: ['pool', 'villa', 'sunset'], amenities: ['مسبح خاص', 'تكييف', 'واي فاي', 'مطبخ مجهز', 'موقف سيارات', 'شواية'],
       mode: 'weeks', minNights: 7, maxNights: 28, weekStart: 5, maxWeeks: 4,
@@ -355,7 +355,7 @@ function seedData() {
 
   const notifs = [
     { id: 'n1', to: 'u-owner1', text: 'حجز جديد BK-1043 على «شاليه رملة بيضاء». جدية الحجز ٢٬٦٤٠ ج.م محتجزة ومضمونة لك، بانتظار تأكيدك.', at: iso(now - 2 * day), read: false },
-    { id: 'n2', to: 'u-owner1', text: 'أكدت منى إبراهيم استلام «فيلا لؤلؤة الجونة». تم تحويل الجدية لك وإرجاع الضمان.', at: iso(now - 5 * day), read: false }
+    { id: 'n2', to: 'u-owner1', text: 'أكدت منى إبراهيم استلام «فيلا لؤلؤة هاسيندا». تم تحويل الجدية لك وإرجاع الضمان.', at: iso(now - 5 * day), read: false }
   ];
 
   const inspections = [
@@ -379,7 +379,7 @@ function seedData() {
   const payments = [
     { id: 'pi_seed01', bookingId: 'b1', kind: 'deposit', amount: 3520, label: 'جدية حجز — شاليه بانوراما البحر',
       status: 'released', provider: 'sandbox', createdAt: iso(now - 30 * day), events: [{ at: iso(now - 21 * day), type: 'payment.released', payload: {} }] },
-    { id: 'pi_seed02', bookingId: 'b2', kind: 'deposit', amount: 7150, label: 'جدية حجز — فيلا لؤلؤة الجونة',
+    { id: 'pi_seed02', bookingId: 'b2', kind: 'deposit', amount: 7150, label: 'جدية حجز — فيلا لؤلؤة هاسيندا',
       status: 'held', provider: 'sandbox', createdAt: iso(now - 6 * day), events: [{ at: iso(now - 6 * day), type: 'payment.held', payload: {} }] },
     { id: 'pi_seed03', bookingId: null, kind: 'inspection', amount: CONFIG.INSPECTION_FEE_EGP, label: 'رسوم فحص — شاليه رملة بيضاء',
       status: 'paid', provider: 'sandbox', createdAt: iso(now - 3 * day), events: [{ at: iso(now - 3 * day), type: 'payment.succeeded', payload: {} }] },
