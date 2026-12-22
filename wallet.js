@@ -78,6 +78,14 @@ function walletOf(userId) {
           }
         }
       }
+      if (pay.kind === 'fee') {
+        if (isOwnerRole) {
+          // المصاريف الإدارية مش فلوس المالك: سطر معلوماتي بس
+          rows.push(Object.assign(base, { label: 'مصاريف إدارية ١٠٪ دفعها المستأجر للتطبيق', amount: pay.amount, dir: 'neutral' }));
+        } else {
+          rows.push(Object.assign(base, { label: 'مصاريف إدارية ١٠٪ — لا تُسترد', amount: pay.amount, dir: 'out' }));
+        }
+      }
       if (pay.kind === 'guarantee' && !isOwnerRole) {
         // ضمان المالك عمره ما يظهر كدخل للمستأجر. التعويض بس هو اللي بيوصله.
         if (pay.status === 'held') {
