@@ -329,7 +329,7 @@ VIEWS.search = function () {
     ${FILTERS.from && FILTERS.to ? `<div class="note info small" style="margin-bottom:10px">عرض المتاح من ${fmtDate(FILTERS.from)} إلى ${fmtDate(FILTERS.to)} فقط.</div>` : ''}
 
     <div class="row between" style="margin:10px 2px 10px">
-      <span class="small muted">${list.length} نتيجة</span>
+      <span class="small muted">${toAr(list.length)} نتيجة</span>
       <select id="sortSel" style="border:1.5px solid var(--line);border-radius:10px;padding:6px 8px;font-size:13px;font-weight:700;background:#fff">
         <option value="default" ${FILTERS.sort === 'default' ? 'selected' : ''}>افتراضي (الأعلى تقييمًا)</option>
         <option value="cheap" ${FILTERS.sort === 'cheap' ? 'selected' : ''}>الأرخص الأول</option>
@@ -505,8 +505,8 @@ VIEWS.property = function (parts) {
   const idx = gal.length ? Number(sessionStorage.getItem('gal_' + p.id) || 0) % gal.length : 0;
 
   const ruleText = p.mode === 'weeks'
-    ? `الحجز بأسابيع كاملة من <b>${WEEKDAYS[p.weekStart]}</b> إلى ${WEEKDAYS[p.weekStart]}، من أسبوع وحتى ${p.maxWeeks} أسبوع.`
-    : `الحجز بأي عدد أيام من ${p.minNights} ليلة وحتى ${p.maxNights} ليلة.`;
+    ? `الحجز بأسابيع كاملة من <b>${WEEKDAYS[p.weekStart]}</b> إلى ${WEEKDAYS[p.weekStart]}، من أسبوع وحتى ${toAr(p.maxWeeks)} أسبوع.`
+    : `الحجز بأي عدد أيام من ${toAr(p.minNights)} ليلة وحتى ${toAr(p.maxNights)} ليلة.`;
 
   const html = shell(`
     <div class="gal">
