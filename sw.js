@@ -1,21 +1,21 @@
 /* ساحلي — service worker: تخزين مؤقت للعمل بدون إنترنت */
-const CACHE = 'sahely-v1';
+const CACHE = 'sahely-v2';
 const ASSETS = [
   './',
   './index.html',
   './app.css',
   './data.js',
-  './config.js',
-  './core.js',
-  './identity.js',
-  './payments.js',
-  './views-c.js',
-  './views-a.js',
-  './views-b.js',
-  './flows.js',
+  './js/config.js',
+  './js/core.js',
+  './js/identity.js',
+  './js/payments.js',
+  './js/views-c.js',
+  './js/views-a.js',
+  './js/views-b.js',
+  './js/flows.js',
   './manifest.webmanifest',
-  './icon-192.png',
-  './icon-512.png'
+  './icons/icon-192.png',
+  './icons/icon-512.png'
 ];
 
 self.addEventListener('install', (e) => {
