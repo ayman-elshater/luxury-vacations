@@ -28,6 +28,7 @@ function propCard(p) {
     </div>
     <div class="body">
       <h3>${esc(p.title)}</h3>
+      ${unitLocked(p) ? '<div class="small" style="margin-top:2px;color:#b3261e;font-weight:700">مقفولة مؤقتًا — ضمان المالك مش متسدد</div>' : ''}
       <div class="illus">صورة توضيحية</div>
       <div style="margin-top:4px">${p.verification === 'inspected'
         ? `<span class="badge ok" style="font-size:10.5px;padding:2px 7px">✓ ${esc(CONFIG.VERIFICATION.BADGE_TEXT)}</span>`
@@ -236,7 +237,7 @@ const cityById = (id) => {
   }
   return null;
 };
-const cityCount = (id) => DB.properties.filter((p) => p.active && p.city === id && !unitLocked(p)).length;
+const cityCount = (id) => DB.properties.filter((p) => p.active && p.city === id).length;
 /* صيغة العدد بالعربي: وحدة واحدة / وحدتين / ٣ وحدات */
 function countLabel(n) {
   if (n === 1) return 'وحدة واحدة';
@@ -267,7 +268,7 @@ const FILTERS = {
 };
 
 function filteredProps() {
-  let list = DB.properties.filter((p) => p.active && !unitLocked(p));
+  let list = DB.properties.filter((p) => p.active);
   if (FILTERS.region) list = list.filter((p) => p.region === FILTERS.region);
   if (FILTERS.city) list = list.filter((p) => p.city === FILTERS.city);
   if (FILTERS.locations.length) list = list.filter((p) => FILTERS.locations.indexOf(p.location) > -1);
@@ -467,7 +468,7 @@ function quote(p, from, to) {
 VIEWS.place = function (parts) {
   const l = locByKey(parts[0]);
   if (!l) return { html: shell('<div class="empty">الوجهة غير موجودة</div>', { active: 'search' }), title: 'وجهة' };
-  const all = DB.properties.filter((p) => p.location === l.id && p.active && !unitLocked(p));
+  const all = DB.properties.filter((p) => p.location === l.id && p.active);
   const prices = all.map((p) => effectiveNightly(p));
   const from = prices.length ? Math.min.apply(null, prices) : 0;
   const html = shell(`
@@ -500,7 +501,8 @@ VIEWS.property = function (parts) {
   const p = prop(parts[0]);
   if (!p) return { html: shell('<div class="empty">العقار غير موجود</div>', { active: 'search' }), title: 'عقار' };
   const owner = user(p.ownerId);
-  const idx = Number(sessionStorage.getItem('gal_' + p.id) || 0) % p.scenes.length;
+  const gal = (typeof unitGallery === 'function') ? unitGallery(p) : (p.photo ? [p.photo] : []);
+  const idx = gal.length ? Number(sessionStorage.getItem('gal_' + p.id) || 0) % gal.length : 0;
 
   const ruleText = p.mode === 'weeks'
     ? `الحجز بأسابيع كاملة من <b>${WEEKDAYS[p.weekStart]}</b> إلى ${WEEKDAYS[p.weekStart]}، من أسبوع وحتى ${p.maxWeeks} أسبوع.`
@@ -508,12 +510,12 @@ VIEWS.property = function (parts) {
 
   const html = shell(`
     <div class="gal">
-      ${propPhoto(p)}
+      ${gal.length ? `<img class="ph-img" src="img/${gal[idx]}.jpg" alt="" onerror="this.remove()">` : `<div class="ph-none" style="background:#e7eef0;min-height:200px"></div>`}
       <span class="tag">صورة توضيحية</span>
     </div>
-    <div class="thumbs">
-      ${p.scenes.map((s, i) => `<button class="${i === idx ? 'on' : ''}" data-act="gal" data-id="${p.id}" data-i="${i}">${sceneSVG(s)}</button>`).join('')}
-    </div>
+    ${gal.length > 1 ? `<div class="thumbs">
+      ${gal.map((g, i) => `<button class="${i === idx ? 'on' : ''}" data-act="gal" data-id="${p.id}" data-i="${i}"><img src="img/${g}.jpg" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:10px;display:block" onerror="this.remove()"></button>`).join('')}
+    </div>` : ''}
 
     <div class="card pad" style="margin-top:12px">
       <div class="row between">
