@@ -281,11 +281,12 @@ function seedData() {
   const bookings = [
     {
       id: 'b1', code: 'BK-1041', propertyId: 'p1', tenantId: 'u-tenant1', ownerId: 'u-owner1',
-      checkIn: d(-24), checkOut: d(-21), nights: 3, nightly: 3200, rent: 9600, deposit: 3520, guarantee: 3200,
+      checkIn: d(-24), checkOut: d(-21), nights: 3, nightly: 3200, rent: 9600, deposit: 3200, fee: 320, total: 3520, guarantee: 3200,
       state: 'completed', createdAt: iso(now - 30 * day),
       sig: { name: 'أحمد سامي', at: iso(now - 30 * day), ref: 'SIG-7A21C9' },
       pays: [
-        { kind: 'deposit', amount: 3520, status: 'released', ref: 'SIM-9F2C41', at: iso(now - 30 * day) },
+        { kind: 'deposit', amount: 3200, status: 'released', ref: 'SIM-9F2C41', at: iso(now - 30 * day) },
+        { kind: 'fee', amount: 320, status: 'paid', ref: 'SIM-9F2C41-F', at: iso(now - 30 * day) },
         { kind: 'guarantee', amount: 3200, status: 'returned', ref: 'SIM-3B7D10', at: iso(now - 29 * day) }
       ],
       log: [
@@ -297,11 +298,12 @@ function seedData() {
     },
     {
       id: 'b2', code: 'BK-1042', propertyId: 'p2', tenantId: 'u-tenant2', ownerId: 'u-owner1',
-      checkIn: d(9), checkOut: d(16), nights: 7, nightly: 6500, rent: 45500, deposit: 7150, guarantee: 6500,
+      checkIn: d(9), checkOut: d(16), nights: 7, nightly: 6500, rent: 45500, deposit: 6500, fee: 650, total: 7150, guarantee: 6500,
       state: 'confirmed', createdAt: iso(now - 6 * day),
       sig: { name: 'منى إبراهيم', at: iso(now - 6 * day), ref: 'SIG-4D88B2' },
       pays: [
-        { kind: 'deposit', amount: 7150, status: 'held', ref: 'SIM-1A55E7', at: iso(now - 6 * day) },
+        { kind: 'deposit', amount: 6500, status: 'held', ref: 'SIM-1A55E7', at: iso(now - 6 * day) },
+        { kind: 'fee', amount: 650, status: 'paid', ref: 'SIM-1A55E7-F', at: iso(now - 6 * day) },
         { kind: 'guarantee', amount: 6500, status: 'held', ref: 'SIM-8C20F3', at: iso(now - 5 * day) }
       ],
       log: [
@@ -311,20 +313,22 @@ function seedData() {
     },
     {
       id: 'b3', code: 'BK-1043', propertyId: 'p3', tenantId: 'u-tenant1', ownerId: 'u-owner1',
-      checkIn: d(4), checkOut: d(6), nights: 2, nightly: 2400, rent: 4800, deposit: 2640, guarantee: 2400,
+      checkIn: d(4), checkOut: d(6), nights: 2, nightly: 2400, rent: 4800, deposit: 2400, fee: 240, total: 2640, guarantee: 2400,
       state: 'awaiting_owner', createdAt: iso(now - 2 * day),
       sig: { name: 'أحمد سامي', at: iso(now - 2 * day), ref: 'SIG-2E90AA' },
-      pays: [{ kind: 'deposit', amount: 2640, status: 'held', ref: 'SIM-77B1C0', at: iso(now - 2 * day) }],
+      pays: [{ kind: 'deposit', amount: 2400, status: 'held', ref: 'SIM-77B1C0', at: iso(now - 2 * day) },
+        { kind: 'fee', amount: 240, status: 'paid', ref: 'SIM-77B1C0-F', at: iso(now - 2 * day) }],
       log: [
         { at: iso(now - 2 * day), text: 'تم حجز الشاليه ودفع جدية الحجز (محاكاة). بانتظار تأكيد المالك.' }
       ]
     },
     {
       id: 'b4', code: 'BK-1040', propertyId: 'p5', tenantId: 'u-tenant2', ownerId: 'u-owner2',
-      checkIn: d(-10), checkOut: d(-7), nights: 3, nightly: 1900, rent: 5700, deposit: 2090, guarantee: 1900,
+      checkIn: d(-10), checkOut: d(-7), nights: 3, nightly: 1900, rent: 5700, deposit: 1900, fee: 190, total: 2090, guarantee: 1900,
       state: 'cancelled_tenant', createdAt: iso(now - 14 * day),
       sig: { name: 'منى إبراهيم', at: iso(now - 14 * day), ref: 'SIG-5C31D7' },
-      pays: [{ kind: 'deposit', amount: 2090, status: 'forfeited', ref: 'SIM-6E4A92', at: iso(now - 14 * day) }],
+      pays: [{ kind: 'deposit', amount: 1900, status: 'forfeited', ref: 'SIM-6E4A92', at: iso(now - 14 * day) },
+        { kind: 'fee', amount: 190, status: 'paid', ref: 'SIM-6E4A92-F', at: iso(now - 14 * day) }],
       log: [
         { at: iso(now - 14 * day), text: 'تم حجز الشاليه ودفع جدية الحجز (محاكاة).' },
         { at: iso(now - 12 * day), text: 'ألغى المستأجر الحجز: جدية الحجز غير مستردة وتم تحويلها للمالك.' }
@@ -332,11 +336,12 @@ function seedData() {
     },
     {
       id: 'b5', code: 'BK-1039', propertyId: 'p1', tenantId: 'u-tenant1', ownerId: 'u-owner1',
-      checkIn: d(-40), checkOut: d(-37), nights: 3, nightly: 3200, rent: 9600, deposit: 3520, guarantee: 3200,
+      checkIn: d(-40), checkOut: d(-37), nights: 3, nightly: 3200, rent: 9600, deposit: 3200, fee: 320, total: 3520, guarantee: 3200,
       state: 'cancelled_owner', createdAt: iso(now - 45 * day),
       sig: { name: 'أحمد سامي', at: iso(now - 45 * day), ref: 'SIG-9C11F4' },
       pays: [
-        { kind: 'deposit', amount: 3520, status: 'refunded', ref: 'SIM-2D77A1', at: iso(now - 45 * day) },
+        { kind: 'deposit', amount: 3200, status: 'refunded', ref: 'SIM-2D77A1', at: iso(now - 45 * day) },
+        { kind: 'fee', amount: 320, status: 'paid', ref: 'SIM-2D77A1-F', at: iso(now - 45 * day) },
         { kind: 'guarantee', amount: 3200, status: 'deducted', ref: 'SIM-5F08B3', at: iso(now - 43 * day) }
       ],
       log: [
@@ -388,5 +393,5 @@ function seedData() {
       text: 'أهلًا، أيوه مسبح خاص وحديقة، والمفتاح هيتسلم من الأمن.', at: iso(now - 5 * day + 900000) }
   ];
 
-  return { version: 6, users, properties, bookings, notifs, inspections, payments, messages, withdrawals: [], guaranteeRepays: [], session: null, favorites: [] };
+  return { version: 7, users, properties, bookings, notifs, inspections, payments, messages, withdrawals: [], guaranteeRepays: [], session: null, favorites: [] };
 }
