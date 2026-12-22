@@ -37,7 +37,7 @@ function loadDB() {
     const raw = localStorage.getItem(KEY);
     if (raw) {
       const d = JSON.parse(raw);
-      if (d && d.version === 4) return d;
+      if (d && d.version === 6) return d;
     }
   } catch (e) { /* ignore */ }
   return seedData();
@@ -234,15 +234,15 @@ function boot() {
   }
   render();
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('./sw.js?v=4').then((reg) => {
+    navigator.serviceWorker.register('./sw.js?v=6').then((reg) => {
       reg.update().catch(() => {});
     }).catch(() => {});
     let swapped = false;
     navigator.serviceWorker.addEventListener('controllerchange', () => {
       if (swapped) return;
       swapped = true;
-      if (!sessionStorage.getItem('sw_reload_v4')) {
-        sessionStorage.setItem('sw_reload_v4', '1');
+      if (!sessionStorage.getItem('sw_reload_v6')) {
+        sessionStorage.setItem('sw_reload_v6', '1');
         location.reload();
       }
     });
