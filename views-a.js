@@ -531,7 +531,7 @@ VIEWS.property = function (parts) {
       <div class="grid3" style="margin-top:12px">
         <div class="stat"><b>${fmt(p.area)}</b><span>متر مربع</span></div>
         <div class="stat"><b>${fmt(p.distance)}</b><span>متر من البحر</span></div>
-        <div class="stat"><b>${p.guests}</b><span>أفراد</span></div>
+        <div class="stat"><b>${toAr(p.guests)}</b><span>أفراد</span></div>
       </div>
       <div class="row" style="gap:14px;margin-top:10px;color:var(--muted);font-size:13px">
         <span>${toAr(p.bedrooms)} غرفة نوم</span><span>${toAr(p.bathrooms)} حمام</span>
