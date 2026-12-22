@@ -350,6 +350,21 @@ function seedData() {
         { at: iso(now - 43 * day), text: 'أكد المالك الحجز ودفع ضمان الحجز (محاكاة).' },
         { at: iso(now - 41 * day), text: 'ألغى المالك الحجز: رجعت الجدية للمستأجر كاملة، واتعوّض من ضمان المالك.' }
       ]
+    },
+    {
+      id: 'b6', code: 'BK-1044', propertyId: 'p1', tenantId: 'u-tenant1', ownerId: 'u-owner1',
+      checkIn: d(20), checkOut: d(23), nights: 3, nightly: 3200, rent: 9600, deposit: 3200, fee: 320, total: 3520, guarantee: 3200,
+      state: 'confirmed', createdAt: iso(now - 1 * day),
+      sig: { name: 'أحمد سامي', at: iso(now - 1 * day), ref: 'SIG-6B04E1' },
+      pays: [
+        { kind: 'deposit', amount: 3200, status: 'held', ref: 'SIM-4C19D8', at: iso(now - 1 * day) },
+        { kind: 'fee', amount: 320, status: 'paid', ref: 'SIM-4C19D8-F', at: iso(now - 1 * day) },
+        { kind: 'guarantee', amount: 3200, status: 'held', ref: 'SIM-7A33E0', at: iso(now - 1 * day) }
+      ],
+      log: [
+        { at: iso(now - 1 * day), text: 'تم حجز الشاليه ودفع جدية الحجز (محاكاة).' },
+        { at: iso(now - 1 * day), text: 'أكد المالك الحجز ودفع ضمان الحجز (محاكاة).' }
+      ]
     }
   ];
 
@@ -394,5 +409,5 @@ function seedData() {
       text: 'أهلًا، أيوه مسبح خاص وحديقة، والمفتاح هيتسلم من الأمن.', at: iso(now - 5 * day + 900000) }
   ];
 
-  return { version: 10, users, properties, bookings, notifs, inspections, payments, messages, withdrawals: [], guaranteeRepays: [], session: null, favorites: [] };
+  return { version: 11, users, properties, bookings, notifs, inspections, payments, messages, withdrawals: [], guaranteeRepays: [], session: null, favorites: [] };
 }
