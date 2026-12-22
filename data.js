@@ -254,12 +254,12 @@ function seedData() {
       verification: 'inspected', inspectedAt: '2026-09-30T09:00:00.000Z'
     },
     {
-      id: 'p5', ownerId: 'u-owner2', title: 'شاليه مرسى مطروح', location: 'alamein', city: 'alamein', type: 'chalet', region: 'matrouh', likes: 9,
+      id: 'p5', ownerId: 'u-owner2', title: 'شاليه العلمين بلو', location: 'alamein', city: 'alamein', type: 'chalet', region: 'north-coast', likes: 9,
       area: 110, distance: 900, nightly: 1900, bedrooms: 2, bathrooms: 1, guests: 4,
       scenes: ['dunes', 'beach', 'sunset'], amenities: ['تكييف', 'مطبخ مجهز', 'واي فاي', 'موقف سيارات'],
-      photo: 'city-nuweiba',
+      photo: 'alamein-umbrellas',
       mode: 'days', minNights: 1, maxNights: 30, weekStart: 5, maxWeeks: 0,
-      desc: 'شاليه هادي قريب من عجيبة والرميلة، أسعار مناسبة للعائلات.',
+      desc: 'شاليه هادي في العلمين الجديدة، قريب من الشاطئ وأبراج العلمين، أسعار مناسبة للعائلات.',
       rating: 4.3, reviews: 29, active: true,
       verification: 'unverified', inspectedAt: null
     },
@@ -287,7 +287,7 @@ function seedData() {
       id: 'p8', ownerId: 'u-owner2', title: 'فيلا شرم الشيخ', location: 'zoya', city: 'sharm', type: 'villa', region: 'red-sea', likes: 31,
       area: 260, distance: 700, nightly: 7500, bedrooms: 4, bathrooms: 3, guests: 8,
       scenes: ['villa', 'night', 'sunset'], amenities: ['مسبح خاص', 'تكييف', 'واي فاي', 'مطبخ مجهز', 'موقف سيارات', 'ألعاب أطفال'],
-      photo: 'alamein-umbrellas',
+      photo: 'city-sharm',
       mode: 'days', minNights: 2, maxNights: 45, weekStart: 5, maxWeeks: 0,
       desc: 'فيلا عائلية بمسبح وحديقة، قريبة من نبق والمنطقة السياحية.',
       rating: 4.6, reviews: 9, active: true,
