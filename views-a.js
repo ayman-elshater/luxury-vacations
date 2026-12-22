@@ -108,28 +108,64 @@ VIEWS.home = function () {
 };
 
 /* ---------- حالة البحث ---------- */
-const FILTERS = { location: '', maxPrice: 10000, minArea: 0, maxDistance: 3000, from: '', to: '', sort: 'top' };
+const REGIONS = [
+  { id: 'north-coast', ar: 'الساحل الشمالي', en: 'North Coast' },
+  { id: 'matrouh',     ar: 'مرسى مطروح',     en: 'Marsa Matrouh' },
+  { id: 'red-sea',     ar: 'البحر الأحمر',   en: 'Red Sea' }
+];
+const UNIT_TYPES = [
+  { id: 'chalet', ar: 'شاليه', en: 'Chalet' },
+  { id: 'villa',  ar: 'فيلا',  en: 'Villa' }
+];
+
+const FILTERS = {
+  region: '', locations: [], type: '', amenities: [], bedrooms: 0,
+  minPrice: 0, maxPrice: 10000, minArea: 0, maxDistance: 3000,
+  from: '', to: '', sort: 'default'
+};
 
 function filteredProps() {
   let list = DB.properties.filter((p) => p.active && !unitLocked(p));
-  if (FILTERS.location) list = list.filter((p) => p.location === FILTERS.location);
-  list = list.filter((p) => p.nightly <= FILTERS.maxPrice && p.area >= FILTERS.minArea && p.distance <= FILTERS.maxDistance);
+  if (FILTERS.region) list = list.filter((p) => p.region === FILTERS.region);
+  if (FILTERS.locations.length) list = list.filter((p) => FILTERS.locations.indexOf(p.location) > -1);
+  if (FILTERS.type) list = list.filter((p) => p.type === FILTERS.type);
+  if (FILTERS.amenities.length) list = list.filter((p) => FILTERS.amenities.every((a) => (p.amenities || []).indexOf(a) > -1));
+  if (FILTERS.bedrooms) list = list.filter((p) => p.bedrooms >= FILTERS.bedrooms);
+  list = list.filter((p) => p.nightly >= FILTERS.minPrice && p.nightly <= FILTERS.maxPrice
+    && p.area >= FILTERS.minArea && p.distance <= FILTERS.maxDistance);
   if (FILTERS.from && FILTERS.to) list = list.filter((p) => isAvailable(p, FILTERS.from, FILTERS.to));
   if (FILTERS.sort === 'cheap') list.sort((a, b) => a.nightly - b.nightly);
-  else if (FILTERS.sort === 'near') list.sort((a, b) => a.distance - b.distance);
-  else if (FILTERS.sort === 'area') list.sort((a, b) => b.area - a.area);
+  else if (FILTERS.sort === 'expensive') list.sort((a, b) => b.nightly - a.nightly);
   else list.sort((a, b) => b.rating - a.rating);
   return list;
 }
 
 function activeFilterCount() {
   let n = 0;
-  if (FILTERS.location) n++;
-  if (FILTERS.maxPrice < 10000) n++;
+  if (FILTERS.region) n++;
+  if (FILTERS.locations.length) n++;
+  if (FILTERS.type) n++;
+  if (FILTERS.amenities.length) n++;
+  if (FILTERS.bedrooms) n++;
+  if (FILTERS.minPrice > 0 || FILTERS.maxPrice < 10000) n++;
   if (FILTERS.minArea > 0) n++;
   if (FILTERS.maxDistance < 3000) n++;
   if (FILTERS.from && FILTERS.to) n++;
   return n;
+}
+
+function activeFilterChips() {
+  const chips = [];
+  if (FILTERS.region) chips.push(['region', 'المنطقة: ' + (REGIONS.find((r) => r.id === FILTERS.region) || {}).ar]);
+  FILTERS.locations.forEach((id) => chips.push(['loc:' + id, locName(id)]));
+  if (FILTERS.type) chips.push(['type', 'النوع: ' + (UNIT_TYPES.find((t) => t.id === FILTERS.type) || {}).ar]);
+  FILTERS.amenities.forEach((a) => chips.push(['am:' + a, a]));
+  if (FILTERS.bedrooms) chips.push(['beds', FILTERS.bedrooms + '+ غرف']);
+  if (FILTERS.minPrice > 0 || FILTERS.maxPrice < 10000) chips.push(['price', money(FILTERS.minPrice) + ' — ' + money(FILTERS.maxPrice)]);
+  if (FILTERS.minArea > 0) chips.push(['area', 'من ' + fmt(FILTERS.minArea) + ' م²']);
+  if (FILTERS.maxDistance < 3000) chips.push(['dist', 'حتى ' + fmt(FILTERS.maxDistance) + ' م من البحر']);
+  if (FILTERS.from && FILTERS.to) chips.push(['dates', fmtDateShort(FILTERS.from) + ' ← ' + fmtDateShort(FILTERS.to)]);
+  return chips;
 }
 
 VIEWS.search = function () {
@@ -140,23 +176,18 @@ VIEWS.search = function () {
       <button class="btn-outline" data-act="filters">${I.filter} فلتر${activeFilterCount() ? ' (' + activeFilterCount() + ')' : ''}</button>
     </div>
 
-    <div class="field" style="margin-bottom:10px">
-      <span>الموقع على الساحل</span>
-      <select id="locSel">
-        <option value="">كل الأماكن (${LOCATIONS.length})</option>
-        ${LOCATIONS.map((l) => `<option value="${l.id}" ${FILTERS.location === l.id ? 'selected' : ''}>${esc(l.ar)} — ${esc(l.en)}</option>`).join('')}
-      </select>
-    </div>
+    ${activeFilterChips().length ? `<div class="pill-row" style="margin-bottom:10px">
+      ${activeFilterChips().map(([k, label]) => `<button class="amen" style="border-color:var(--sea-500);color:var(--sea-500)" data-act="drop-filter" data-k="${esc(k)}">${esc(label)} ✕</button>`).join('')}
+    </div>` : ''}
 
     ${FILTERS.from && FILTERS.to ? `<div class="note info small" style="margin-bottom:10px">عرض المتاح من ${fmtDate(FILTERS.from)} إلى ${fmtDate(FILTERS.to)} فقط.</div>` : ''}
 
     <div class="row between" style="margin:10px 2px 10px">
       <span class="small muted">${list.length} نتيجة</span>
       <select id="sortSel" style="border:1.5px solid var(--line);border-radius:10px;padding:6px 8px;font-size:13px;font-weight:700;background:#fff">
-        <option value="top" ${FILTERS.sort === 'top' ? 'selected' : ''}>الأعلى تقييمًا</option>
-        <option value="cheap" ${FILTERS.sort === 'cheap' ? 'selected' : ''}>الأرخص لليلة</option>
-        <option value="near" ${FILTERS.sort === 'near' ? 'selected' : ''}>الأقرب للبحر</option>
-        <option value="area" ${FILTERS.sort === 'area' ? 'selected' : ''}>الأكبر مساحة</option>
+        <option value="default" ${FILTERS.sort === 'default' ? 'selected' : ''}>افتراضي (الأعلى تقييمًا)</option>
+        <option value="cheap" ${FILTERS.sort === 'cheap' ? 'selected' : ''}>الأرخص الأول</option>
+        <option value="expensive" ${FILTERS.sort === 'expensive' ? 'selected' : ''}>الأغلى الأول</option>
       </select>
     </div>
 
@@ -169,23 +200,52 @@ VIEWS.search = function () {
     mount: () => {
       const s = document.getElementById('sortSel');
       if (s) s.addEventListener('change', () => { FILTERS.sort = s.value; render(); });
-      const ls = document.getElementById('locSel');
-      if (ls) ls.addEventListener('change', () => { FILTERS.location = ls.value; render(); });
+
     }
   };
 };
 
 function filtersSheet() {
-  const html = `${sheetHead('فلتر البحث', 'اختار المدينة، السعر، المساحة، والمسافة من البحر')}
-    <div class="field"><span>المدينة</span>
-      <select id="fCity">
-        <option value="">كل الأماكن</option>
-        ${LOCATIONS.map((l) => `<option value="${l.id}" ${FILTERS.location === l.id ? 'selected' : ''}>${esc(l.ar)} — ${esc(l.en)}</option>`).join('')}
+  const chip = (on, label, act, k) => `<button class="amen" data-act="${act}" data-k="${esc(k)}" style="${on ? 'background:var(--sea-500);color:#fff;border-color:var(--sea-500)' : ''}">${esc(label)}</button>`;
+
+  const html = `${sheetHead('فلتر البحث', 'المنطقة، القرية، النوع، المرافق، الغرف، والسعر')}
+
+    <div class="field"><span>المنطقة</span>
+      <select id="fRegion">
+        <option value="">كل المناطق</option>
+        ${REGIONS.map((r) => `<option value="${r.id}" ${FILTERS.region === r.id ? 'selected' : ''}>${esc(r.ar)}</option>`).join('')}
       </select>
     </div>
 
-    <div class="field"><span>أقصى سعر لليلة: <b id="lblPrice">${money(FILTERS.maxPrice)}</b></span>
-      <input type="range" id="fPrice" min="1000" max="10000" step="100" value="${FILTERS.maxPrice}">
+    <div class="field"><span>القرية / المجمع (تقدر تختار أكتر من واحد)</span>
+      <input id="fLocSearch" placeholder="اكتب اسم القرية…" value="">
+    </div>
+    <div id="fLocList" class="pill-row" style="margin-bottom:10px">
+      ${LOCATIONS.map((l) => chip(FILTERS.locations.indexOf(l.id) > -1, l.ar, 'toggle-loc', l.id)).join('')}
+    </div>
+
+    <div class="field"><span>نوع الوحدة</span>
+      <div class="pill-row">
+        ${chip(!FILTERS.type, 'الكل', 'set-type', '')}
+        ${UNIT_TYPES.map((t) => chip(FILTERS.type === t.id, t.ar, 'set-type', t.id)).join('')}
+      </div>
+    </div>
+
+    <div class="field"><span>المرافق</span>
+      <div class="pill-row">
+        ${AMENITIES.map((a) => chip(FILTERS.amenities.indexOf(a) > -1, a, 'toggle-amenity', a)).join('')}
+      </div>
+    </div>
+
+    <div class="field"><span>عدد غرف النوم (الحد الأدنى)</span>
+      <div class="pill-row">
+        ${[0, 1, 2, 3, 4].map((n) => chip(FILTERS.bedrooms === n, n === 0 ? 'أي عدد' : n + '+', 'set-beds', String(n))).join('')}
+      </div>
+    </div>
+
+    <div class="grid2">
+      <label class="field"><span>السعر من (لليلة)</span><input type="number" id="fMinPrice" inputmode="numeric" value="${FILTERS.minPrice}"></label>
+      <label class="field"><span>السعر إلى (لليلة)</span><input type="number" id="fMaxPrice" inputmode="numeric" value="${FILTERS.maxPrice}"></label>
     </div>
 
     <div class="field"><span>أقل مساحة: <b id="lblArea">${fmt(FILTERS.minArea)} م²</b></span>
@@ -210,6 +270,7 @@ function filtersSheet() {
     onMount: (root) => {
       const bind = (id, key, lbl, fmtFn) => {
         const el = root.querySelector('#' + id);
+        if (!el) return;
         el.addEventListener('input', () => {
           FILTERS[key] = Number(el.value);
           const l = root.querySelector('#' + lbl);
@@ -218,165 +279,39 @@ function filtersSheet() {
         });
         el.style.setProperty('--fill', ((el.value - el.min) / (el.max - el.min) * 100) + '%');
       };
-      bind('fPrice', 'maxPrice', 'lblPrice', money);
       bind('fArea', 'minArea', 'lblArea', (v) => fmt(v) + ' م²');
       bind('fDist', 'maxDistance', 'lblDist', (v) => fmt(v) + ' م');
+
+      const srch = root.querySelector('#fLocSearch');
+      if (srch) srch.addEventListener('input', () => {
+        const q = srch.value.trim();
+        root.querySelectorAll('#fLocList .amen').forEach((b) => {
+          const t = b.textContent;
+          b.style.display = (!q || t.indexOf(q) > -1) ? '' : 'none';
+        });
+      });
     }
   });
 }
-
-/* ---------- حساب السعر ---------- */
-function quote(p, from, to) {
-  if (!from || !to) return { error: 'اختار تاريخ الوصول والخروج' };
-  const nights = nightsBetween(from, to);
-  if (nights <= 0) return { error: 'تاريخ الخروج لازم يكون بعد الوصول' };
-  if (p.mode === 'weeks') {
-    if (weekdayOf(from) !== p.weekStart) return { error: `الحجز هنا بأسابيع كاملة تبدأ ${WEEKDAYS[p.weekStart]} فقط` };
-    if (nights % 7 !== 0) return { error: 'عدد الليالي لازم يكون أسابيع كاملة (٧، ١٤، ٢١…)' };
-    if (nights / 7 > p.maxWeeks) return { error: `أقصى مدة ${p.maxWeeks} أسبوع` };
-  } else {
-    if (nights < p.minNights) return { error: `أقل مدة ${p.minNights} ليلة` };
-    if (nights > p.maxNights) return { error: `أقصى مدة ${p.maxNights} ليلة` };
-  }
-  const rent = nights * p.nightly;
-  const deposit = p.nightly;                   // جدية حجز الليلة الأولى
-  const fee = Math.round(p.nightly * 0.1);     // مصاريف إدارية ١٠٪ — للتطبيق، لا تُسترد
-  const total = deposit + fee;                 // المطلوب دفعه الآن
-  const guarantee = p.nightly;                 // ضمان المالك: قيمة يوم
-  if (!isAvailable(p, from, to)) return { error: 'التواريخ دي محجوزة بالفعل، جرّب تواريخ تانية' };
-  return { nights, rent, deposit, fee, total, guarantee };
-}
-
-/* ---------- صفحة العقار ---------- */
-VIEWS.property = function (parts) {
-  const p = prop(parts[0]);
-  if (!p) return { html: shell('<div class="empty">العقار غير موجود</div>', { active: 'search' }), title: 'عقار' };
-  const owner = user(p.ownerId);
-  const idx = Number(sessionStorage.getItem('gal_' + p.id) || 0) % p.scenes.length;
-
-  const ruleText = p.mode === 'weeks'
-    ? `الحجز بأسابيع كاملة من <b>${WEEKDAYS[p.weekStart]}</b> إلى ${WEEKDAYS[p.weekStart]}، من أسبوع وحتى ${p.maxWeeks} أسبوع.`
-    : `الحجز بأي عدد أيام من ${p.minNights} ليلة وحتى ${p.maxNights} ليلة.`;
-
-  const html = shell(`
-    <div class="gal">
-      ${sceneSVG(p.scenes[idx])}
-      <span class="tag">صورة توضيحية</span>
-    </div>
-    <div class="thumbs">
-      ${p.scenes.map((s, i) => `<button class="${i === idx ? 'on' : ''}" data-act="gal" data-id="${p.id}" data-i="${i}">${sceneSVG(s)}</button>`).join('')}
-    </div>
-
-    <div class="card pad" style="margin-top:12px">
-      <div class="row between">
-        <span class="badge info">${I.pin}${esc(locName(p.location))}</span>
-        <span class="badge ok">${I.star} ${p.rating} · ${p.reviews} تقييم</span>
-      </div>
-      ${p.verification === 'inspected'
-        ? `<div class="note ok small" style="margin-top:9px"><b>${esc(CONFIG.VERIFICATION.BADGE_TEXT)}:</b> ${esc(CONFIG.VERIFICATION.MEANING)}${p.inspectedAt ? ' — ' + fmtDateShort(isoDate(p.inspectedAt)) : ''}</div>`
-        : `<div class="note small" style="margin-top:9px;background:#f1efe8;color:#5e7378;border:1px solid var(--line)">${esc(CONFIG.VERIFICATION.UNVERIFIED_TEXT)}</div>`}
-      <h2 style="font-size:20px;margin:9px 0 4px">${esc(p.title)}</h2>
-      <p class="small muted">${esc(p.desc)}</p>
-
-      <div class="grid3" style="margin-top:12px">
-        <div class="stat"><b>${fmt(p.area)}</b><span>متر مربع</span></div>
-        <div class="stat"><b>${fmt(p.distance)}</b><span>متر من البحر</span></div>
-        <div class="stat"><b>${p.guests}</b><span>أفراد</span></div>
-      </div>
-      <div class="row" style="gap:14px;margin-top:10px;color:var(--muted);font-size:13px">
-        <span>${p.bedrooms} غرفة نوم</span><span>${p.bathrooms} حمام</span>
-      </div>
-
-      <div id="reportBox"></div>
-
-      <div class="hr"></div>
-      <div class="pill-row">${p.amenities.map((a) => `<span class="amen">${esc(a)}</span>`).join('')}</div>
-
-      <div class="hr"></div>
-      <div class="note info small">${ruleText}</div>
-    </div>
-
-    <div class="card pad" style="margin-top:12px">
-      <div class="row" style="gap:10px">
-        <div style="width:44px;height:44px;border-radius:50%;background:var(--aqua-soft);display:grid;place-items:center;color:var(--sea-500)">${I.user}</div>
-        <div style="flex:1">
-          <div style="font-weight:800">${esc(owner.name)} ${owner.verified ? '<span class="badge ok" style="font-size:10px;padding:2px 6px">موثّق</span>' : ''}</div>
-          <div class="small muted">مالك العقار · عضو منذ ${fmtDateShort(owner.since)}</div>
-        </div>
-      </div>
-    </div>
-
-    ${(me() && me().id === p.ownerId) ? ownerInspectionBlock(p) : ''}
-
-    ${unitLocked(p) ? `<div class="card pad" style="margin-top:12px;border:1px solid var(--danger);background:var(--danger-soft)">
-      <b style="color:var(--danger)">الوحدة مقفولة من العرض</b>
-      <p class="small" style="margin-top:4px">ضمانها ناقص ${money(unitGuarantee(p.id).shortfall)}. مش متاحة للحجز لحد ما الضمان يرجع كامل.</p>
-    </div>` : `<div class="card pad" style="margin-top:12px">
-      <h3 style="font-size:16px;margin-bottom:10px">احجز إقامتك</h3>
-      <div class="grid2">
-        <label class="field"><span>تاريخ الوصول</span>
-          <input type="date" id="qFrom" min="${today()}" value="" data-quote>
-        </label>
-        <label class="field"><span>تاريخ الخروج</span>
-          <input type="date" id="qTo" min="${today()}" value="" data-quote>
-        </label>
-      </div>
-      <div id="quoteBox"></div>
-    </div>`}
-
-    <div class="note warn small" style="margin-top:12px">
-      <b>الجدية:</b> قيمة الليلة الأولى + ١٠٪ مصاريف إدارية للتطبيق. المصاريف الإدارية لا تُسترد في أي حال من الأحوال.
-      جدية الليلة الأولى محتجزة لصالحك ومش بتتحوّل للمالك غير بعد ما تأكد استلام العقار، ولو ألغيت الحجز بتتحوّل له كتعويض.
-    </div>
-
-    <p class="footnote">الصور المعروضة توضيحية من إنشاء التطبيق، ويتم استبدالها بصور المالك الحقيقية عند التسجيل.</p>
-  `, { active: 'search', back: true, title: p.title });
-
-  return {
-    html, title: p.title,
-    mount: () => {
-      const box = document.getElementById('quoteBox');
-      const fromEl = document.getElementById('qFrom');
-      if (!box || !fromEl) return;
-      const paint = () => {
-        const from = document.getElementById('qFrom').value;
-        const to = document.getElementById('qTo').value;
-        const q = quote(p, from, to);
-        if (q.error) {
-          box.innerHTML = `<div class="note warn small">${esc(q.error)}</div>`;
-          return;
-        }
-        box.innerHTML = `
-          <div class="kv"><span>${q.nights} ليلة × ${money(p.nightly)}</span><b>${money(q.rent)}</b></div>
-          <div class="kv"><span>جدية حجز الليلة الأولى — تُحتجز</span><b style="color:#a8722a">${money(q.deposit)}</b></div>
-          <div class="kv"><span>مصاريف إدارية ١٠٪ — لا تُسترد</span><b style="color:#b3261e">−${money(q.fee)}</b></div>
-          <div class="kv total"><span>المطلوب دفعه الآن</span><b style="color:#a8722a">−${money(q.total)}</b></div>
-          <button class="btn block" style="margin-top:10px" data-act="start-booking" data-id="${p.id}">احجز وادفع الجدية</button>
-          <p class="tiny muted" style="text-align:center;margin-top:6px">الدفع في هذه النسخة محاكاة ولا يتم تحصيل أي مبلغ.</p>`;
-      };
-      $$('[data-quote]').forEach((el) => el.addEventListener('change', paint));
-      paint();
-      const rbox = document.getElementById('reportBox');
-      const rep = DB.inspections.filter((r) => r.propertyId === p.id && r.report && r.status === 'completed')
-        .sort((a, b) => (a.visitAt < b.visitAt ? 1 : -1))[0];
-      if (rbox && rep) rbox.innerHTML = reportHTML(p, rep);
-    }
-  };
-};
 
 ACTIONS.gal = function (t, d) {
   sessionStorage.setItem('gal_' + d.id, d.i);
   render();
 };
 ACTIONS.loc = function (t, d) {
-  FILTERS.location = d.loc || '';
+  FILTERS.locations = d.loc ? [d.loc] : [];
   go('#/search');
 };
 ACTIONS.filters = function () { filtersSheet(); };
 ACTIONS['apply-filters'] = function () {
-  FILTERS.location = document.getElementById('fCity').value;
+  FILTERS.region = document.getElementById('fRegion').value;
   FILTERS.from = document.getElementById('fFrom').value;
   FILTERS.to = document.getElementById('fTo').value;
+  const mn = Number(document.getElementById('fMinPrice').value || 0);
+  const mx = Number(document.getElementById('fMaxPrice').value || 10000);
+  if (mx < mn) { toast('أقصى سعر لازم يكون أكبر من أدنى سعر'); return; }
+  FILTERS.minPrice = Math.max(0, mn);
+  FILTERS.maxPrice = mx;
   if ((FILTERS.from && !FILTERS.to) || (!FILTERS.from && FILTERS.to)) {
     toast('اختار التاريخين مع بعض أو امسحهم');
     return;
@@ -384,8 +319,51 @@ ACTIONS['apply-filters'] = function () {
   closeSheet();
   render();
 };
+
+ACTIONS['toggle-loc'] = function (t, d) {
+  const id = d.k;
+  const i = FILTERS.locations.indexOf(id);
+  if (i > -1) FILTERS.locations.splice(i, 1); else FILTERS.locations.push(id);
+  const on = FILTERS.locations.indexOf(id) > -1;
+  t.style.background = on ? 'var(--sea-500)' : '';
+  t.style.color = on ? '#fff' : '';
+  t.style.borderColor = on ? 'var(--sea-500)' : '';
+};
+ACTIONS['set-type'] = function (t, d) {
+  FILTERS.type = d.k || '';
+  t.parentNode.querySelectorAll('.amen').forEach((b) => { b.style.background = ''; b.style.color = ''; b.style.borderColor = ''; });
+  t.style.background = 'var(--sea-500)'; t.style.color = '#fff'; t.style.borderColor = 'var(--sea-500)';
+};
+ACTIONS['toggle-amenity'] = function (t, d) {
+  const a = d.k;
+  const i = FILTERS.amenities.indexOf(a);
+  if (i > -1) FILTERS.amenities.splice(i, 1); else FILTERS.amenities.push(a);
+  const on = FILTERS.amenities.indexOf(a) > -1;
+  t.style.background = on ? 'var(--sea-500)' : '';
+  t.style.color = on ? '#fff' : '';
+  t.style.borderColor = on ? 'var(--sea-500)' : '';
+};
+ACTIONS['set-beds'] = function (t, d) {
+  FILTERS.bedrooms = Number(d.k);
+  t.parentNode.querySelectorAll('.amen').forEach((b) => { b.style.background = ''; b.style.color = ''; b.style.borderColor = ''; });
+  t.style.background = 'var(--sea-500)'; t.style.color = '#fff'; t.style.borderColor = 'var(--sea-500)';
+};
+ACTIONS['drop-filter'] = function (t, d) {
+  const k = d.k;
+  if (k === 'region') FILTERS.region = '';
+  else if (k === 'type') FILTERS.type = '';
+  else if (k === 'beds') FILTERS.bedrooms = 0;
+  else if (k === 'price') { FILTERS.minPrice = 0; FILTERS.maxPrice = 10000; }
+  else if (k === 'area') FILTERS.minArea = 0;
+  else if (k === 'dist') FILTERS.maxDistance = 3000;
+  else if (k === 'dates') { FILTERS.from = ''; FILTERS.to = ''; }
+  else if (k.indexOf('loc:') === 0) FILTERS.locations = FILTERS.locations.filter((x) => x !== k.slice(4));
+  else if (k.indexOf('am:') === 0) FILTERS.amenities = FILTERS.amenities.filter((x) => x !== k.slice(3));
+  render();
+};
 ACTIONS['reset-filters'] = function () {
-  FILTERS.location = ''; FILTERS.maxPrice = 10000; FILTERS.minArea = 0; FILTERS.maxDistance = 3000; FILTERS.from = ''; FILTERS.to = '';
+  FILTERS.region = ''; FILTERS.locations = []; FILTERS.type = ''; FILTERS.amenities = []; FILTERS.bedrooms = 0;
+  FILTERS.minPrice = 0; FILTERS.maxPrice = 10000; FILTERS.minArea = 0; FILTERS.maxDistance = 3000; FILTERS.from = ''; FILTERS.to = '';
   closeSheet();
   render();
 };
