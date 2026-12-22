@@ -23,13 +23,17 @@ function unitGuarantee(propertyId) {
       if (pay.status === 'deducted') deducted += pay.amount;
     });
   });
+  const direct = (DB.unitGuaranteeFunds || [])
+    .filter((f) => f.propertyId === propertyId)
+    .reduce((s, f) => s + f.amount, 0);
+  held += direct;
   const repaid = (DB.guaranteeRepays || [])
     .filter((r) => r.propertyId === propertyId)
     .reduce((s, r) => s + r.amount, 0);
   const shortfall = Math.max(0, deducted - repaid);
   return { required, held, deducted, repaid, shortfall, locked: shortfall > 0 };
 }
-const unitLocked = (p) => { const g = unitGuarantee(p.id); return !!(g && g.locked); };
+const unitLocked = (p) => { const g = unitGuarantee(p.id); return !!((g && g.locked) || p.lockReason === 'owner_guarantee_unpaid'); };
 
 /* ---------- المحفظة ---------- */
 function walletOf(userId) {
@@ -141,8 +145,9 @@ function unitsGuaranteeBlock(u) {
 
   const cards = items.map(({ p, g }) => {
     const remaining = Math.max(0, g.required - g.held);        // المتبقي = المطلوب − المحتجز
-    const state = g.shortfall > 0 ? 'locked' : (remaining === 0 ? 'funded' : 'idle');
-    const badge = state === 'locked' ? ['danger', 'مقفولة لحد السداد']
+    const timeoutLock = p.lockReason === 'owner_guarantee_unpaid';
+    const state = (g.shortfall > 0 || timeoutLock) ? 'locked' : (remaining === 0 ? 'funded' : 'idle');
+    const badge = state === 'locked' ? ['danger', timeoutLock ? 'مقفولة — ما اتأكدش في ٢٤ ساعة' : 'مقفولة لحد السداد']
       : state === 'funded' ? ['ok', 'متاحة للعرض — الضمان مرفوع']
       : ['warn', 'متاحة للعرض — الضمان لسه ما اترفعش'];
     return `
@@ -156,7 +161,9 @@ function unitsGuaranteeBlock(u) {
       <div class="kv"><span>المتبقي (المطلوب − المحتجز)</span>
         <b style="color:${remaining === 0 ? '#127d3f' : (state === 'locked' ? '#b3261e' : '#a8722a')}">${money(remaining)}</b></div>
       ${g.repaid ? `<div class="kv"><span>اتسدد قبل كده</span><b>${money(g.repaid)}</b></div>` : ''}
-      ${state === 'locked' ? `<button class="btn sand sm" style="margin-top:8px" data-act="repay-unit" data-id="${p.id}">سدّد المتبقي ${money(g.shortfall)}</button>` : ''}
+      ${g.shortfall > 0 ? `<button class="btn sand sm" style="margin-top:8px" data-act="repay-unit" data-id="${p.id}">سدّد المتبقي ${money(g.shortfall)}</button>` : ''}
+      ${timeoutLock ? `<button class="btn sand sm" style="margin-top:8px" data-act="fund-unit" data-id="${p.id}">ارفع ضمان الوحدة ${money(Math.max(0, g.required - g.held))} وافتحها للعرض</button>
+        <div class="tiny" style="margin-top:6px;color:#b3261e">الوحدة مقفولة من العرض لأن حجز عليها اتلغى بعد ٢٤ ساعة بدون تأكيدك.</div>` : ''}
       ${state === 'idle' ? `<div class="tiny muted" style="margin-top:6px">الضمان بيترفع مع تأكيد أول حجز على الوحدة، والوحدة متاحة للعرض في الوقت ده.</div>` : ''}
     </div>`;
   }).join('');
@@ -295,6 +302,28 @@ ACTIONS['repay-unit'] = function (el) {
       pushNotif(p.ownerId, `تم سداد ${money(amount)} ضمان ناقص لوحدة «${p.title}». الوحدة رجعت للعرض.`);
       render();
       toast('تم السداد — الوحدة رجعت للعرض');
+    }
+  });
+};
+
+/* ---------- رفع ضمان الوحدة بعد قفلها بمهلة الـ٢٤ ساعة ---------- */
+ACTIONS['fund-unit'] = function (el) {
+  const pid = el.dataset.id;
+  const p = prop(pid);
+  const g = unitGuarantee(pid);
+  if (!p || !g) return;
+  const amount = Math.max(0, g.required - g.held);
+  const it = payIntent({ kind: 'guarantee', amount, label: 'ضمان وحدة — ' + p.title });
+  checkoutSheet({
+    intent: it,
+    onDone: () => {
+      DB.unitGuaranteeFunds = DB.unitGuaranteeFunds || [];
+      DB.unitGuaranteeFunds.push({ id: uid('ug'), propertyId: pid, ownerId: p.ownerId, amount, at: new Date().toISOString(), ref: it.id });
+      unlockUnit(pid);
+      saveDB();
+      pushNotif(p.ownerId, 'تم رفع ضمان وحدة «' + p.title + '» بمبلغ ' + money(amount) + '. الوحدة رجعت للعرض.');
+      render();
+      toast('تم رفع الضمان — الوحدة رجعت للعرض');
     }
   });
 };
