@@ -191,7 +191,7 @@ VIEWS.home = function () {
           ${g.cities.map((c) => {
             const n = cityCount(c.id);
             return `<button class="city-card" data-act="city" data-city="${c.id}">
-              ${c.img ? `<img src="img/${c.img}" alt="${esc(c.ar)}" loading="lazy" width="640" height="426">` : `<span class="cc-ph">${I.pin}</span>`}
+              ${c.img ? `<img src="img/${c.img}" alt="" loading="lazy" width="640" height="426" onerror="this.remove()">` : `<span class="cc-ph">${I.pin}</span>`}
               <span class="cc-body"><b>${esc(c.ar)}</b><span class="${n ? '' : 'soon'}">${n ? countLabel(n) : 'قريبًا'}</span></span>
             </button>`;
           }).join('')}
@@ -224,7 +224,7 @@ const CITY_GROUPS = [
   { id: 'med', ar: 'البحر المتوسط', cities: [
     { id: 'north-coast', ar: 'الساحل الشمالي', img: 'city-north-coast.jpg' },
     { id: 'alamein',     ar: 'العلمين',        img: 'city-alamein.jpg' },
-    { id: 'alex',        ar: 'الإسكندرية',     img: 'city-alex.jpg' },
+    { id: 'alex',        ar: 'الإسكندرية',     img: 'city-alex-2.jpg' },
     { id: 'matrouh',     ar: 'مرسى مطروح',     img: 'city-matrouh-corniche.jpg' },
     { id: 'raselbar',    ar: 'رأس البر',       img: 'city-raselbar.jpg' },
     { id: 'baltim',      ar: 'بلطيم',          img: '' },
