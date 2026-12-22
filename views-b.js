@@ -217,7 +217,7 @@ function viewAddProperty() {
       <label class="field"><span>الرقم القومي (١٤ رقم)</span><input id="npNid" inputmode="numeric" placeholder="٢٩٠٠١٠١٠١٠٠٠١١" maxlength="14">
         <span class="hint">يُستخدم للتحقق من الهوية فقط. في النسخة التجريبية متخزن على جهازك.</span>
       </label>
-      <label class="field"><span>رقم إنستا باي للتحويل</span><input id="npInsta" placeholder="name@instapay أو 01xxxxxxxxx">
+      <label class="field"><span>رقم إنستاباي للتحويل</span><input id="npInsta" placeholder="name@instapay أو 01xxxxxxxxx">
         <span class="hint">هذا رقم استلام مستحقاتك، وليس وسيلة تحصيل من المستأجر.</span>
       </label>
     </div>
@@ -259,7 +259,7 @@ VIEWS.account = function () {
 
     <div class="card pad" style="margin-top:12px">
       <div class="kv"><span>الرقم القومي</span><b dir="ltr">••••••••••${esc(String(u.nationalId).slice(-3))}</b></div>
-      ${u.role === 'owner' ? `<div class="kv"><span>إنستا باي</span><b dir="ltr">${esc(u.instaPay || '—')}</b></div>` : ''}
+      ${u.role === 'owner' ? `<div class="kv"><span>إنستاباي</span><b dir="ltr">${esc(u.instaPay || '—')}</b></div>` : ''}
       <div class="kv"><span>عضو منذ</span><b>${fmtDateShort(u.since)}</b></div>
     </div>
 
@@ -342,7 +342,7 @@ VIEWS.about = function () {
         <li><b>التوقيع الإلكتروني:</b> سجل قبول بالاسم والوقت. مش توقيع موثق قانونيًا زي توقيع مصر الرقمية.</li>
         <li><b>الشارة «موثّق»:</b> مش مفتاح بتفعّله، ده مسار: طلب من المالك ← دفع رسوم الفحص (${money(CONFIG.INSPECTION_FEE_EGP)} حاليًا) ← تعيين مفتش ← تسجيل الزيارة ← الشارة تتفعّل. قبل كده العقار بيظهر عادي بدون شارة.</li>
         <li><b>الصور:</b> صور حقيقية (مقدَّمة من صاحب المشروع أو صور مرخصة)، ومكتوب عليها «صورة توضيحية» لحد ما تتحول لصور العقارات الحقيقية.</li>
-        <li><b>إنستا باي:</b> رقم استلام للمالك فقط، وليس وسيلة تحصيل من المستأجر.</li>
+        <li><b>إنستاباي:</b> رقم استلام للمالك فقط، وليس وسيلة تحصيل من المستأجر.</li>
       </ul>
     </div>
 
