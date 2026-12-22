@@ -180,7 +180,7 @@ function viewAddProperty() {
 
     <div class="card pad" style="margin-top:12px">
       <h3 style="font-size:15px;margin-bottom:4px">صور العقار</h3>
-      <p class="small muted" style="margin-bottom:8px">اختار ٣ صور توضيحية مؤقتة (كلها محتشمة — بحر ورمل وشمسيات، بدون أشخاص). استبدلها بصورك الحقيقية بعد ربط التطبيق بالخادم.</p>
+      <p class="small muted" style="margin-bottom:8px">اختار ٣ صور توضيحية مؤقتة، واستبدلها بصور عقارك الحقيقية بعد ربط التطبيق بالخادم.</p>
       <div class="pill-row">${Object.keys(SCENE_NAMES).map((k) => `<label class="chip tiny" style="display:inline-flex;align-items:center;gap:5px">
         <input type="checkbox" class="npScene" value="${k}" style="accent-color:var(--aqua)">${SCENE_NAMES[k]}</label>`).join('')}</div>
     </div>
@@ -311,7 +311,7 @@ VIEWS.about = function () {
         <li><b>بطاقة الرقم القومي:</b> بتترفع كصورة. في النسخة دي محفوظة على جهازك فقط. في التشغيل الحقيقي: مشفرة عند التخزين (at rest)، مساحة خاصة مش public، والوصول للمالك والإدارة فقط، ومن غير تسجيل في اللوجز.</li>
         <li><b>التوقيع الإلكتروني:</b> سجل قبول بالاسم والوقت. مش توقيع موثق قانونيًا زي توقيع مصر الرقمية.</li>
         <li><b>الشارة «موثّق»:</b> مش مفتاح بتفعّله، ده مسار: طلب من المالك ← دفع رسوم الفحص (${money(CONFIG.INSPECTION_FEE_EGP)} حاليًا) ← تعيين مفتش ← تسجيل الزيارة ← الشارة تتفعّل. قبل كده العقار بيظهر عادي بدون شارة.</li>
-        <li><b>الصور:</b> كلها رسومات توضيحية من إنشاء التطبيق — بحر ورمل وشمسيات، من غير أي أشخاص.</li>
+        <li><b>الصور:</b> رسومات توضيحية من إنشاء التطبيق، وتُستبدل بصور العقار الحقيقية.</li>
         <li><b>إنستا باي:</b> رقم استلام للمالك فقط، وليس وسيلة تحصيل من المستأجر.</li>
       </ul>
     </div>
