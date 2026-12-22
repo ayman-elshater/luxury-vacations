@@ -427,13 +427,13 @@ function quote(p, from, to) {
     if (nights > p.maxNights) return { error: `أقصى مدة ${p.maxNights} ليلة` };
   }
   const nightly = effectiveNightly(p);          // سعر العرض لو فيه عرض ساري
-  const rent = nights * nightly;
-  const deposit = nightly;                      // جدية حجز الليلة الأولى
-  const fee = Math.round(nightly * 0.1);        // مصاريف إدارية ١٠٪ — للتطبيق، لا تُسترد
-  const total = deposit + fee;                  // المطلوب دفعه الآن
-  const guarantee = nightly;                    // ضمان المالك: قيمة يوم
+  const sched = paySchedule(from, nights, nightly);
+  const fee = Math.round(nightly * 0.1) * nights;  // مصاريف إدارية ١٠٪ على قيمة الإقامة — للتطبيق
+  const guarantee = nightly;                       // ضمان المالك: قيمة يوم
+  const dueNow = sched.steps.filter((s2) => s2.due <= todayCairo()).reduce((a, s2) => a + s2.amount, 0);
   if (!isAvailable(p, from, to)) return { error: 'التواريخ دي محجوزة بالفعل، جرّب تواريخ تانية' };
-  return { nights, rent, nightly, deposit, fee, total, guarantee };
+  return { nights, rent: sched.total, nightly, rate: sched.rate, deposit: sched.rate, fee,
+    total: dueNow, guarantee, schedule: sched.steps, summer: sched.summer };
 }
 
 
