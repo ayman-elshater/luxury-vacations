@@ -96,13 +96,17 @@ VIEWS.owner = function (parts) {
             <div style="width:70px;height:52px;border-radius:10px;overflow:hidden;flex:0 0 auto">${sceneSVG(p.scenes[0])}</div>
             <div style="flex:1;min-width:0">
               <div style="font-weight:800">${esc(p.title)}</div>
-              <div class="small muted">${esc(locName(p.location))} · ${money(p.nightly)} / ليلة · ${fmt(p.area)} م²</div>
+              <div class="small muted">${esc(locName(p.location))} · ${activeOffer(p) ? `<s>${money(p.nightly)}</s> <b style="color:#127d3f">${money(activeOffer(p).price)}</b>` : money(p.nightly)} / ليلة · ${fmt(p.area)} م²</div>
+              ${activeOffer(p) ? `<div class="tiny" style="color:#127d3f;margin-top:2px">عرض ساري لحد ${fmtDateShort(activeOffer(p).to)} · أقل مدة ${activeOffer(p).minNights} ليلة</div>` : ''}
               <div style="margin-top:4px">${p.verification === 'inspected'
                 ? `<span class="badge ok" style="font-size:10px;padding:2px 6px">✓ ${esc(CONFIG.VERIFICATION.BADGE_TEXT)}</span>`
                 : `<span class="unverified">${esc(CONFIG.VERIFICATION.UNVERIFIED_TEXT)}</span>`}
                 ${unitLocked(p) ? `<span class="badge danger" style="font-size:10px;padding:2px 6px">مقفولة لحد السداد</span>` : ''}</div>
             </div>
-            <a class="btn ghost sm" href="#/property/${p.id}">عرض</a>
+            <div style="display:flex;flex-direction:column;gap:6px">
+              <a class="btn ghost sm" href="#/property/${p.id}">عرض</a>
+              <button class="btn sand sm" data-act="offer-open" data-id="${p.id}">${activeOffer(p) ? 'عدّل العرض' : 'اعمل عرض'}</button>
+            </div>
           </div>
         </div>`).join('')}
         <a class="btn block" href="#/owner/new">${I.plus} أضف عقار جديد</a>
@@ -260,6 +264,7 @@ VIEWS.account = function () {
         : `<a class="card pad row between" href="#/bookings" style="color:inherit"><span style="font-weight:800">حجوزاتي</span><span class="muted">›</span></a>
            <button class="card pad row between" data-act="switch-demo" data-role="owner" style="width:100%;text-align:start"><span style="font-weight:800">جرّب حساب المالك</span><span class="muted">›</span></button>`}
       <a class="card pad row between" href="#/wallet" style="color:inherit"><span style="font-weight:800">المحفظة</span><span class="muted">›</span></a>
+      <a class="card pad row between" href="#/favorites" style="color:inherit"><span style="font-weight:800">المفضلة</span><span class="muted">›</span></a>
       <a class="card pad row between" href="#/about" style="color:inherit"><span style="font-weight:800">عن النسخة التجريبية</span><span class="muted">›</span></a>
       <button class="card pad row between" data-act="switch-demo" data-role="tenant" style="width:100%;text-align:start"><span style="font-weight:800">جرّب حساب المستأجر</span><span class="muted">›</span></button>
       <button class="card pad row between" data-act="reset-demo" style="width:100%;text-align:start"><span style="font-weight:800;color:var(--danger)">تصفير البيانات التجريبية</span><span class="muted">›</span></button>
