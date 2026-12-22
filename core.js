@@ -104,7 +104,8 @@ const STATES = {
   cancelled_tenant: { label: 'ملغي بواسطة المستأجر', tone: 'muted' },
   cancelled_owner: { label: 'ملغي بواسطة المالك', tone: 'danger' },
   declined: { label: 'مرفوض من المالك', tone: 'danger' },
-  cancelled_timeout: { label: 'ملغي — المالك ما أكدش خلال ٢٤ ساعة', tone: 'danger' }
+  cancelled_timeout: { label: 'ملغي — المالك ما أكدش خلال ٢٤ ساعة', tone: 'danger' },
+  cancelled_late_payment: { label: 'ملغي — مرحلة سداد ما اتدفعتش في ميعادها', tone: 'danger' }
 };
 const stateOf = (b) => STATES[b.state] || { label: b.state, tone: 'muted' };
 
@@ -169,13 +170,34 @@ function cairoStamp(iso) {
 }
 
 /* الموسم اللي تاريخ الدخول واقع فيه */
-function seasonOf(iso) {
-  const ranges = (P().HIGH_SEASON || []).concat(P().EID_RANGES || []);
-  for (let i = 0; i < ranges.length; i++) {
-    if (iso >= ranges[i].from && iso <= ranges[i].to) return { high: true, label: ranges[i].label };
+function holidayOn(iso) {
+  const list = (CONFIG.PAYMENT || {}).HOLIDAY_DATES || [];
+  for (let i = 0; i < list.length; i++) {
+    const h = list[i];
+    const d = typeof h === 'string' ? h : h.date;
+    if (d === iso) return typeof h === 'string' ? { date: d, name: 'إجازة رسمية' } : h;
   }
+  return null;
+}
+/* أي ليلة من ليالي الحجز واقعة في إجازة رسمية؟ */
+function bookingHoliday(from, nights) {
+  for (let i = 0; i < (nights || 0); i++) {
+    const h = holidayOn(addDays(from, i));
+    if (h) return h;
+  }
+  return null;
+}
+function seasonOf(iso) {
+  const c = CONFIG.PAYMENT || {};
+  const h = holidayOn(iso);
+  if (h) return { high: true, label: 'إجازة رسمية — ' + h.name };
+  const m = Number(String(iso).slice(5, 7));
+  if ((c.SUMMER_MONTHS || []).indexOf(m) > -1) return { high: true, label: 'الصيف' };
+  const r = P().EID_RANGES || [];
+  for (let i = 0; i < r.length; i++) { if (iso >= r[i].from && iso <= r[i].to) return { high: true, label: r[i].label }; }
   return { high: false, label: 'عادي' };
 }
+
 
 /* ميعاد آخر يوم للإلغاء المجاني، وكام يوم فاضل على الدخول */
 function freeCancelInfo(b) {
@@ -190,7 +212,7 @@ function freeCancelInfo(b) {
 
 /* المدفوع من المستأجر فعلًا (جدية + مصاريف [+ أي دفعات باقي]) */
 function tenantPaid(b) {
-  return (b.pays || []).filter((x) => ['deposit', 'fee', 'balance'].indexOf(x.kind) > -1)
+  return (b.pays || []).filter((x) => ['deposit', 'fee', 'balance', 'm1', 'm2', 'full'].indexOf(x.kind) > -1)
     .reduce((s, x) => s + (x.amount || 0), 0);
 }
 
@@ -199,8 +221,8 @@ function tenantPaid(b) {
 function cancelOutcome(b, opts) {
   const o = opts || {};
   const paid = tenantPaid(b);
-  const fee = b.fee || 0;
-  const night = b.deposit || 0;                 // الجدية = قيمة الليلة الأولى
+  const fee = (b.schedule && b.schedule.length) ? feePortion(paid) : (b.fee || 0);
+  const night = b.nightly || b.deposit || 0;    // الليلة الأولى (سعر المالك)
   const fi = freeCancelInfo(b);
   const base = { paid, fee, night, fi };
 
@@ -232,6 +254,103 @@ function cancelClauseText(b) {
     return 'لسه فاضل ' + toAr(fi.left) + ' يوم على الدخول (' + fmtDate(b.checkIn) + ')، وميعاد آخر يوم للإلغاء المجاني ' + fmtDate(fi.lastDay) + '. الموسم: ' + fi.season + ' — الميعاد ' + toAr(fi.days) + ' ' + dayWord(fi.days) + ' قبل الدخول.';
   }
   return 'فاضل ' + toAr(Math.max(0, fi.left)) + ' يوم بس على الدخول (' + fmtDate(b.checkIn) + ')، وميعاد آخر يوم للإلغاء المجاني كان ' + fmtDate(fi.lastDay) + '. الموسم: ' + fi.season + ' — الميعاد ' + toAr(fi.days) + ' ' + dayWord(fi.days) + ' قبل الدخول.';
+}
+/* ---------- جدول السداد ---------- */
+const PCFG = () => (CONFIG.PAYMENT || {});
+const payRate = (nightly) => Math.round(nightly * (1 + (CONFIG.POLICY.ADMIN_FEE_PERCENT || 10) / 100));
+const feePortion = (amount) => Math.round(amount - amount / (1 + (CONFIG.POLICY.ADMIN_FEE_PERCENT || 10) / 100));
+
+function paySchedule(from, nights, nightly) {
+  const c = PCFG();
+  const p1 = c.MILESTONE_1_PCT || 50, p2 = c.MILESTONE_2_PCT || 100;
+  const d1 = c.MILESTONE_1_DAYS_BEFORE || 30, d2 = c.MILESTONE_2_DAYS_BEFORE || 7;
+  const rate = payRate(nightly);
+  const total = rate * nights;
+  const hol = bookingHoliday(from, nights);
+  const summer = !hol && seasonOf(from).high;   // العيد يغلب الصيف: ١٠٠٪ عند الحجز
+  const today = todayCairo();
+  const steps = [];
+  const add = (key, label, amount, due) => {
+    const a = Math.round(amount);
+    if (a > 0) steps.push({ key, label, amount: a, due: due < today ? today : due });
+  };
+  add('dep', 'جدية الحجز — ليلة واحدة', rate, today);
+  let covered = rate;
+  if (summer) {
+    const t1 = Math.round(total * p1 / 100), t2 = Math.round(total * p2 / 100);
+    if (covered < t1) { add('m1', 'تكملة لحد ' + toAr(p1) + '٪ من الإجمالي', t1 - covered, addDays(from, -d1)); covered = t1; }
+    if (covered < t2) { add('m2', 'تكملة لحد ' + toAr(p2) + '٪ من الإجمالي', t2 - covered, addDays(from, -d2)); covered = t2; }
+  } else {
+    add('full', 'سداد كامل قيمة الحجز', total - rate, today);
+  }
+  return { rate, total, summer, steps, holiday: hol ? hol.name : null };
+}
+
+const PAY_KINDS = ['deposit', 'fee', 'm1', 'm2', 'full'];
+const paidAmount = (b) => (b.pays || []).filter((x) => PAY_KINDS.indexOf(x.kind) > -1)
+  .reduce((s, x) => s + (x.amount || 0), 0);
+const fullyPaid = (b) => paidAmount(b) >= (b.total || 0) - 1;
+
+function stepStatus(b, st) {
+  const paid = (b.pays || []).some((x) => x.stepKey === st.key && ['paid', 'held', 'released'].indexOf(x.status) > -1);
+  if (paid) return 'paid';
+  const t = todayCairo();
+  if (st.due < t) return 'late';
+  if (st.due === t) return 'due';
+  return 'wait';
+}
+
+/* تنبيهات المواعيد + الإلغاء التلقائي لو مرحلة عدّى ميعادها */
+function sweepPaymentDues() {
+  const t = todayCairo();
+  let changed = 0;
+  (DB.bookings || []).forEach((b) => {
+    if (['confirmed', 'awaiting_owner'].indexOf(b.state) === -1) return;
+    if (!b.schedule || !b.schedule.length) return;
+    b.reminders = b.reminders || {};
+    b.log = b.log || [];
+    const pending = b.schedule.filter((st) => stepStatus(b, st) !== 'paid');
+    pending.forEach((st) => {
+      const left = nightsBetween(t, st.due);
+      const k = st.key;
+      if (left === 7 && !b.reminders[k + '-7']) {
+        b.reminders[k + '-7'] = 1;
+        pushNotif(b.tenantId, `فاضل ٧ أيام على ميعاد «${st.label}» في حجزك ${b.code}: ${money(st.amount)} (${fmtDate(st.due)} · ${P().TZ_LABEL}).`);
+        changed++;
+      }
+      if (left === 0 && !b.reminders[k + '-0']) {
+        b.reminders[k + '-0'] = 1;
+        pushNotif(b.tenantId, `النهاردة ميعاد «${st.label}» في حجزك ${b.code}: ${money(st.amount)} · ${P().TZ_LABEL}.`);
+        changed++;
+      }
+      if (left === -1 && !b.reminders[k + '-1']) {
+        b.reminders[k + '-1'] = 1;
+        pushNotif(b.tenantId, `ميعاد «${st.label}» في حجزك ${b.code} عدّى إمبارح (${money(st.amount)}). لو ما ادفعتش النهاردة، الحجز هيتلغي تلقائيًا بحكم الإلغاء المتأخر.`);
+        changed++;
+      }
+    });
+    const worst = pending.map((st) => nightsBetween(t, st.due)).sort((a, b2) => a - b2)[0];
+    if (worst !== undefined && worst <= -2) {
+      const p = prop(b.propertyId);
+      const paid = paidAmount(b);
+      const fee = feePortion(paid);
+      const toOwner = Math.min(b.nightly || 0, Math.max(0, paid - fee));
+      const refund = Math.max(0, paid - fee - toOwner);
+      (b.pays || []).forEach((x) => {
+        if (x.kind === 'deposit') x.status = 'forfeited';
+        else if (['m1', 'm2', 'full'].indexOf(x.kind) > -1) x.status = 'refunded';
+        else if (x.kind === 'guarantee') x.status = 'returned';
+      });
+      b.state = 'cancelled_late_payment';
+      b.cancelledAt = new Date().toISOString();
+      b.log.push({ at: b.cancelledAt, text: 'مرحلة سداد عدّى ميعادها بدون دفع: إلغاء تلقائي بحكم الإلغاء المتأخر — يُرد للمستأجر ' + money(refund) + '، وللمالك ' + money(toOwner) + '، وللتطبيق ' + money(fee) + '.' });
+      pushNotif(b.tenantId, `اتلغى حجزك ${b.code} على «${p ? p.title : ''}» لأن مرحلة سداد ما اتدفعتش في ميعادها. هيرجع لك ${money(refund)}.`);
+      pushNotif(b.ownerId, `حجز ${b.code} على «${p ? p.title : ''}» اتلغى لتأخر السداد. الليلة الأولى ${money(toOwner)} اتحولت لك، والوحدة رجعت للعرض.`);
+      changed++;
+    }
+  });
+  if (changed) saveDB();
+  return changed;
 }
 /* ---------- التنبيه ---------- */
 let toastTimer;
@@ -383,6 +502,7 @@ window.addEventListener('beforeinstallprompt', (e) => {
 function boot() {
   DB = loadDB();
   sweepOwnerTimeouts();
+  sweepPaymentDues();
   if (!DB.session && !localStorage.getItem('sahely_seen')) {
     localStorage.setItem('sahely_seen', '1');
   }
