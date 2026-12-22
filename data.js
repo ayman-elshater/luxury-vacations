@@ -1,7 +1,11 @@
 /* ===========================================================
    ساحلي — بيانات النسخة التجريبية + الرسومات التوضيحية
-   كل الصور هنا رسومات SVG من إنشاء التطبيق (صور توضيحية)
-   ولا تحتوي على أي أشخاص.
+   كل الصور هنا رسومات SVG من إنشاء التطبيق (صور توضيحية).
+
+   قاعدة المحتوى البصري (للمطوّر، لا تظهر في الواجهة):
+   لا تُضاف صور أشخاص إطلاقًا. أي صورة تُضاف مستقبلًا تلتزم بقاعدة
+   المحتوى المحتشم: نساء بحجاب وملابس محتشمة فقط، ولا ملابس سباحة
+   ولا صور عارية. الصور الحالية كلها مناظر طبيعية بدون أشخاص.
    =========================================================== */
 
 const CITIES = [
@@ -336,10 +340,14 @@ function seedData() {
   const inspections = [
     { id: 'ins-1', propertyId: 'p1', ownerId: 'u-owner1', status: 'completed', fee: CONFIG.INSPECTION_FEE_EGP,
       intentId: 'pi_seed01', inspector: 'طارق منصور', requestedAt: iso(now - 60 * day),
-      paidAt: iso(now - 59 * day), visitAt: iso(now - 56 * day), notes: 'تمت الزيارة والتأكد من الشاليه والصور.' },
+      paidAt: iso(now - 59 * day), visitAt: iso(now - 56 * day), notes: 'تمت الزيارة والتأكد من الشاليه والصور.',
+      report: { photos: [{ scene: 'beach' }, { scene: 'pool' }, { scene: 'villa' }], video: null,
+        summary: 'العقار موجود ومطابق للوصف. الشاطئ قريب كما هو مذكور، والمسبح يعمل.' } },
     { id: 'ins-2', propertyId: 'p2', ownerId: 'u-owner1', status: 'completed', fee: CONFIG.INSPECTION_FEE_EGP,
       intentId: 'pi_seed02', inspector: 'طارق منصور', requestedAt: iso(now - 40 * day),
-      paidAt: iso(now - 39 * day), visitAt: iso(now - 37 * day), notes: 'الفيلا مطابقة للوصف.' },
+      paidAt: iso(now - 39 * day), visitAt: iso(now - 37 * day), notes: 'الفيلا مطابقة للوصف.',
+      report: { photos: [{ scene: 'villa' }, { scene: 'pool' }], video: null,
+        summary: 'زيارة كاملة للفيلا والحديقة والمسبح. مطابقة للإعلان.' } },
     { id: 'ins-3', propertyId: 'p3', ownerId: 'u-owner1', status: 'paid', fee: CONFIG.INSPECTION_FEE_EGP,
       intentId: 'pi_seed03', inspector: 'طارق منصور', requestedAt: iso(now - 3 * day),
       paidAt: iso(now - 3 * day), visitAt: null, notes: '' },
