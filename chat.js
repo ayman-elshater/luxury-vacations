@@ -53,7 +53,7 @@ const BLOCK_MESSAGES = {
 function guaranteePaid(b) {
   return (b.pays || []).some((p) => p.kind === 'guarantee' && ['held', 'returned', 'deducted'].indexOf(p.status) > -1);
 }
-const chatUnlocked = (b) => guaranteePaid(b);
+const chatUnlocked = (b) => guaranteePaid(b) && fullyPaid(b);
 
 function chatMessages(b) {
   return (DB.messages || []).filter((m) => m.bookingId === b.id);
