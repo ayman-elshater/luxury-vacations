@@ -184,10 +184,10 @@ VIEWS.home = function () {
       <div class="stat"><b>${I.shield}</b><span>توثيق بالفحص</span></div>
     </div>
 
-    <div class="section-title"><h2>مدن ساحلية</h2><a class="link" href="#/search">كل العروض</a></div>
+    <div class="section-title"><h2>مناطق ساحلية</h2><a class="link" href="#/search">كل العروض</a></div>
     ${CITY_GROUPS.map((g) => `
       <div class="city-group">
-        <div class="city-group-h"><b>${esc(g.ar)}</b><span class="tiny muted">${toAr(g.cities.length)} مدينة</span></div>
+        <div class="city-group-h"><b>${esc(g.ar)}</b><span class="tiny muted">${toAr(g.cities.length)} مناطق</span></div>
         <div class="city-row">
           ${g.cities.map((c) => {
             const n = cityCount(c.id);
