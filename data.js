@@ -287,7 +287,7 @@ function seedData() {
       id: 'p8', ownerId: 'u-owner2', title: 'فيلا شرم الشيخ', location: 'zoya', city: 'sharm', type: 'villa', region: 'red-sea', likes: 31,
       area: 260, distance: 700, nightly: 7500, bedrooms: 4, bathrooms: 3, guests: 8,
       scenes: ['villa', 'night', 'sunset'], amenities: ['مسبح خاص', 'تكييف', 'واي فاي', 'مطبخ مجهز', 'موقف سيارات', 'ألعاب أطفال'],
-      photo: 'city-matrouh',
+      photo: 'alamein-umbrellas',
       mode: 'days', minNights: 2, maxNights: 45, weekStart: 5, maxWeeks: 0,
       desc: 'فيلا عائلية بمسبح وحديقة، قريبة من نبق والمنطقة السياحية.',
       rating: 4.6, reviews: 9, active: true,
