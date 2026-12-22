@@ -141,6 +141,7 @@ function createBooking(p, from, to, q, sig, it) {
     id: uid('b'), code, propertyId: p.id, tenantId: u.id, ownerId: p.ownerId,
     checkIn: from, checkOut: to, nights: q.nights, nightly: q.nightly, rent: q.rent,
     deposit: q.deposit, guarantee: q.guarantee, state: 'awaiting_owner',
+    confirmDeadline: new Date(Date.now() + OWNER_CONFIRM_MS).toISOString(),
     createdAt: new Date().toISOString(), sig,
     fee: q.fee, total: q.total,
     pays: [
@@ -251,6 +252,7 @@ ACTIONS['owner-confirm'] = function (t, d) {
           onDone: () => {
             b.state = 'confirmed';
             b.pays.push({ kind: 'guarantee', amount: b.guarantee, status: 'held', ref: it.id, intentId: it.id, at: new Date().toISOString() });
+            unlockUnit(b.propertyId);
             b.log.push({ at: new Date().toISOString(), text: 'أكد المالك الحجز ودفع ضمان الحجز (محاكاة).' });
             pushNotif(b.tenantId, `تم تأكيد حجزك ${b.code} على «${p.title}». جديتك محتجزة، والمالك دفع ضمانه.`);
             saveDB();
