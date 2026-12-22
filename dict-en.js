@@ -242,5 +242,8 @@ const EN_DICT = {
   "قاعدة الحجز: لو صاحب الشاليه تراجع عن الحجز، ترجع لك جدية الليلة الأولى كاملة، وتستحق تعويضًا بقيمة ليلة واحدة يُخصم من ضمانه. والـ١٠٪ مصاريف إدارية للتطبيق لا تُسترد في أي حال من الأحوال، إلا لو المالك ما أكدش الحجز خلال ٢٤ ساعة فيرجع لك المبلغ كامل.": "Booking rule: if the owner cancels, you get the full first-night deposit back and you are owed one night's compensation, deducted from the owner's guarantee. The 10% admin fee is never refundable, except when the owner does not confirm within 24 hours — then you get everything back.",
   "نسخة تجريبية:": "Demo version:",
   "الأموال لا تتحرك فعليًا. خطوات الدفع كلها محاكاة، وبوابة دفع مرخصة (Paymob / فوري) لازم تتوصل قبل أي تحصيل حقيقي.": "No money actually moves. All payment steps are simulated; a licensed payment gateway (Paymob / Fawry) must be connected before any real collection.",
-  "صور العقارات في هذه النسخة رسومات توضيحية من إنشاء التطبيق، ويمكن استبدالها بصور حقيقية لاحقًا.": "Property photos in this version are app-generated placeholders and can be replaced with real photos later."
+  "صور العقارات في هذه النسخة رسومات توضيحية من إنشاء التطبيق، ويمكن استبدالها بصور حقيقية لاحقًا.": "Property photos in this version are app-generated placeholders and can be replaced with real photos later.",
+  "وحدة واحدة": "1 unit",
+  "وحدتين": "2 units",
+  "موثّق بالفحص:": "Verified by inspection:"
 };
