@@ -78,7 +78,7 @@ VIEWS.home = function () {
     <div class="stats" style="margin-top:12px">
       <div class="stat"><b>${I.lock}</b><span>عربون محتجز</span></div>
       <div class="stat"><b>${I.check}</b><span>تأكيد استلام</span></div>
-      <div class="stat"><b>${I.wave}</b><span>صور محتشمة</span></div>
+      <div class="stat"><b>${I.shield}</b><span>توثيق بالفحص</span></div>
     </div>
 
     <div class="section-title"><h2>مدن ساحلية</h2><a class="link" href="#/search">كل العروض</a></div>
@@ -279,6 +279,8 @@ VIEWS.property = function (parts) {
         <span>${p.bedrooms} غرفة نوم</span><span>${p.bathrooms} حمام</span>
       </div>
 
+      <div id="reportBox"></div>
+
       <div class="hr"></div>
       <div class="pill-row">${p.amenities.map((a) => `<span class="amen">${esc(a)}</span>`).join('')}</div>
 
@@ -340,6 +342,10 @@ VIEWS.property = function (parts) {
       };
       $$('[data-quote]').forEach((el) => el.addEventListener('change', paint));
       paint();
+      const rbox = document.getElementById('reportBox');
+      const rep = DB.inspections.filter((r) => r.propertyId === p.id && r.report && r.status === 'completed')
+        .sort((a, b) => (a.visitAt < b.visitAt ? 1 : -1))[0];
+      if (rbox && rep) rbox.innerHTML = reportHTML(p, rep);
     }
   };
 };
@@ -404,3 +410,38 @@ function ownerInspectionBlock(p) {
     ${inner}
   </div>`;
 }
+
+
+/* ---------- تقرير زيارة الفحص (يظهر للمستأجر) ---------- */
+function reportHTML(p, r) {
+  const rep = r.report || {};
+  const photos = rep.photos || [];
+  const video = rep.video || null;
+  return `<div class="card pad flat" style="margin-top:12px">
+    <div class="row between">
+      <h3 style="font-size:15px">تقرير زيارة الفحص</h3>
+      <span class="badge ok">${esc(CONFIG.VERIFICATION.BADGE_TEXT)}</span>
+    </div>
+    <div class="tiny muted" style="margin-top:3px">المفتش: ${esc(r.inspector || '—')} · ${fmtDateShort(isoDate(r.visitAt || r.requestedAt))}</div>
+    ${rep.summary ? `<p class="small" style="margin-top:8px">${esc(rep.summary)}</p>` : ''}
+    ${photos.length ? `<div class="rep-grid">${photos.map((ph) => ph.dataUrl
+      ? `<img src="${ph.dataUrl}" alt="صورة من الزيارة">`
+      : `<div class="rep-ph">${sceneSVG(ph.scene || 'beach')}</div>`).join('')}</div>` : ''}
+    ${video ? `<video class="rep-video" controls playsinline src="${video.dataUrl}"></video>` : ''}
+    ${video ? `<button class="btn block" style="margin-top:10px" data-act="send-visit-video" data-id="${p.id}">أرسل فيديو الزيارة على واتساب</button>
+      <p class="tiny muted" style="margin-top:6px;text-align:center">بيفتح واتساب برسالة جاهزة، وتبعت الفيديو بنفسك — مفيش إرسال تلقائي.</p>`
+      : `<p class="tiny muted" style="margin-top:8px">مفيش فيديو مرفق بزيارة العقار دي.</p>`}
+  </div>`;
+}
+
+ACTIONS['send-visit-video'] = function (t, d) {
+  const p = prop(d.id);
+  const u = me();
+  if (!p) return;
+  const rawPhone = (u && u.phone ? u.phone : '').replace(/\D/g, '');
+  const intl = rawPhone.startsWith('0') ? '20' + rawPhone.slice(1) : rawPhone;
+  const text = 'تقرير زيارة الفحص — ' + p.title + ' (' + p.city + ')';
+  if (!intl) { toast('مفيش رقم موبايل على حسابك'); return; }
+  window.open('https://wa.me/' + intl + '?text=' + encodeURIComponent(text), '_blank');
+  toast('اتفتح واتساب — ابعت الفيديو بنفسك');
+};
