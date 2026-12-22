@@ -181,9 +181,13 @@ VIEWS.home = function () {
     </div>
 
     <div class="section-title"><h2>مدن ساحلية</h2><a class="link" href="#/search">كل العروض</a></div>
-    <div class="chips">
-      ${LOCATIONS.slice(0, 6).map((l) => `<button class="chip" data-act="loc" data-loc="${l.id}">${esc(l.ar)}</button>`).join('')}
+    <div class="city-row">
+      ${CITY_CARDS.map((c) => `<button class="city-card" data-act="city" data-region="${c.region}">
+        <img src="img/${c.img}" alt="${esc(c.ar)}" loading="lazy" width="640" height="426">
+        <span class="cc-body"><b>${esc(c.ar)}</b><span>${esc(c.sub)} · ${cityCount(c.region) === 1 ? 'وحدة واحدة' : cityCount(c.region) + ' وحدات'}</span></span>
+      </button>`).join('')}
     </div>
+    <p class="tiny muted" style="margin:2px 2px 0">صور المدن من ويكيميديا كومنز — <a href="#/about" style="font-weight:700">المصادر والرخص</a></p>
 
     <div class="section-title"><h2>عروض مميزة</h2></div>
     <div class="stack">${featured.map(propCard).join('')}</div>
@@ -204,6 +208,14 @@ VIEWS.home = function () {
   `, { active: 'home' });
   return { html, title: 'الرئيسية', mount: () => { const b = document.getElementById('install-banner'); if (b && installPrompt) b.style.display = 'flex'; } };
 };
+
+/* ---------- كروت المدن الساحلية (صور حقيقية من ويكيميديا كومنز) ---------- */
+const CITY_CARDS = [
+  { region: 'north-coast', img: 'city-alamein.jpg', ar: 'الساحل الشمالي', sub: 'العلمين · مراسي · سيدي عبد الرحمن' },
+  { region: 'matrouh',     img: 'city-matrouh.jpg', ar: 'مرسى مطروح',     sub: 'شواطئ مطروح والعلمين' },
+  { region: 'red-sea',     img: 'city-gouna.jpg',   ar: 'البحر الأحمر',   sub: 'الجونة · الغردقة · شرم الشيخ' }
+];
+function cityCount(region) { return DB.properties.filter((p) => p.active && p.region === region && !unitLocked(p)).length; }
 
 /* ---------- حالة البحث ---------- */
 const REGIONS = [
@@ -573,6 +585,13 @@ ACTIONS.gal = function (t, d) {
 };
 ACTIONS.loc = function (t, d) {
   FILTERS.locations = d.loc ? [d.loc] : [];
+  go('#/search');
+};
+ACTIONS.city = function (t, d) {
+  FILTERS.region = d.region || '';
+  FILTERS.locations = []; FILTERS.type = ''; FILTERS.amenities = []; FILTERS.bedrooms = 0;
+  FILTERS.minPrice = 0; FILTERS.maxPrice = 10000; FILTERS.minArea = 0; FILTERS.maxDistance = 3000;
+  FILTERS.from = ''; FILTERS.to = '';
   go('#/search');
 };
 ACTIONS.filters = function () { filtersSheet(); };
