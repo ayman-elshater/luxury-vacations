@@ -565,7 +565,7 @@ VIEWS.property = function (parts) {
       <p class="small" style="margin-top:4px">ضمانها ناقص ${money(unitGuarantee(p.id).shortfall)}. مش متاحة للحجز لحد ما الضمان يرجع كامل.</p>
     </div>` : `<div class="card pad" style="margin-top:12px">
       <h3 style="font-size:16px;margin-bottom:10px">احجز إقامتك</h3>
-      <div class="grid2">
+      <div style="display:grid;gap:10px">
         <label class="field"><span>تاريخ الوصول</span>
           ${dateField('qFrom', '', 'data-quote')}
         </label>
