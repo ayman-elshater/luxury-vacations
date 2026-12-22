@@ -24,7 +24,7 @@ function propCard(p) {
     <div class="shot">
       ${sceneSVG(p.scenes[0])}
       <span class="city-badge">${I.pin}${esc(locName(p.location))}</span>
-      <span class="fav">${I.star}</span>
+      <button class="fav ${isFav(p.id) ? 'on' : ''}" data-act="toggle-fav" data-id="${p.id}" aria-label="أضف للمفضلة">${I.heart}<span>${fmt(p.likes || 0)}</span></button>
     </div>
     <div class="body">
       <h3>${esc(p.title)}</h3>
@@ -37,12 +37,110 @@ function propCard(p) {
         <span>${I.star}${p.rating}</span>
       </div>
       <div class="foot">
-        <div class="price">${money(p.nightly)} <small>/ الليلة</small></div>
+        ${activeOffer(p) ? `<div class="price">${money(activeOffer(p).price)} <small>/ الليلة</small>
+            <span class="old-price">${money(p.nightly)}</span>
+            <span class="badge danger" style="font-size:10px;padding:2px 6px">−${Math.round((1 - activeOffer(p).price / p.nightly) * 100)}%</span></div>`
+          : `<div class="price">${money(p.nightly)} <small>/ الليلة</small></div>`}
         <span class="rule-tag">${rule}</span>
       </div>
     </div>
   </a>`;
 }
+
+
+/* ---------- العروض والخصومات ---------- */
+function activeOffer(p) {
+  const o = p && p.offer;
+  if (!o || !o.price || !o.from || !o.to) return null;
+  const t = today();
+  if (t < o.from || t > o.to) return null;          // بيقف لوحده بعد آخر تاريخ
+  if (o.price >= p.nightly) return null;
+  return o;
+}
+const effectiveNightly = (p) => { const o = activeOffer(p); return o ? o.price : p.nightly; };
+
+ACTIONS['offer-open'] = function (t, d) {
+  const p2 = prop(d.id);
+  if (!p2) return;
+  const o = p2.offer || { price: Math.round(p2.nightly * 0.8), from: today(), to: addDays(today(), 14), minNights: 1 };
+  openSheet(`${sheetHead('عرض خاص على الوحدة', p2.title)}
+    <label class="field"><span>السعر المخفّض لليلة (ج.م) — السعر الحالي ${money(p2.nightly)}</span>
+      <input type="number" id="ofPrice" inputmode="numeric" value="${o.price}"></label>
+    <div class="grid2">
+      <label class="field"><span>من تاريخ</span><input type="date" id="ofFrom" value="${o.from}" min="${today()}"></label>
+      <label class="field"><span>إلى تاريخ</span><input type="date" id="ofTo" value="${o.to}" min="${today()}"></label>
+    </div>
+    <label class="field"><span>أقل مدة إقامة (ليالي)</span><input type="number" id="ofMin" inputmode="numeric" value="${o.minNights || 1}"></label>
+    <div class="note info small">العرض بيقف لوحده بعد آخر تاريخ. الكارت بيوري السعر القديم مشطوب والجديد وبادج نسبة الخصم.</div>
+    <div class="row" style="gap:8px;margin-top:10px">
+      ${p2.offer ? '<button class="btn ghost" style="flex:1" data-act="offer-clear" data-id="' + p2.id + '">امسح العرض</button>' : ''}
+      <button class="btn" style="flex:1.4" data-act="offer-save" data-id="${p2.id}">حفظ العرض</button>
+    </div>`);
+};
+
+ACTIONS['offer-save'] = function (t, d) {
+  const p2 = prop(d.id);
+  const price = Number(document.getElementById('ofPrice').value);
+  const from = document.getElementById('ofFrom').value;
+  const to = document.getElementById('ofTo').value;
+  const minNights = Number(document.getElementById('ofMin').value || 1);
+  if (!price || price <= 0) { toast('اكتب سعر صحيح'); return; }
+  if (price >= p2.nightly) { toast('السعر المخفّض لازم يكون أقل من سعر الليلة'); return; }
+  if (!from || !to || to < from) { toast('اختار تواريخ صحيحة'); return; }
+  p2.offer = { price: price, from: from, to: to, minNights: Math.max(1, minNights), at: new Date().toISOString() };
+  saveDB();
+  closeSheet();
+  toast('تم حفظ العرض');
+  render();
+};
+
+ACTIONS['offer-clear'] = function (t, d) {
+  const p2 = prop(d.id);
+  p2.offer = null;
+  saveDB();
+  closeSheet();
+  toast('تم مسح العرض');
+  render();
+};
+
+/* ---------- المفضلة ---------- */
+function favs() { return (DB.favorites || []).filter((f) => f.userId === (me() ? me().id : '')); }
+function isFav(pid) { return favs().some((f) => f.propertyId === pid); }
+
+ACTIONS['toggle-fav'] = function (t, d) {
+  const u = me();
+  if (!u) { toast('سجّل دخول الأول'); go('#/login'); return; }
+  const pid = d.id;
+  DB.favorites = DB.favorites || [];
+  const i = DB.favorites.findIndex((f) => f.userId === u.id && f.propertyId === pid);
+  const pr = prop(pid);
+  if (i > -1) {
+    DB.favorites.splice(i, 1);
+    if (pr) pr.likes = Math.max(0, (pr.likes || 0) - 1);
+  } else {
+    DB.favorites.push({ userId: u.id, propertyId: pid, at: new Date().toISOString() });
+    if (pr) pr.likes = (pr.likes || 0) + 1;
+  }
+  saveDB();
+  render();
+};
+
+VIEWS.favorites = function () {
+  const u = me();
+  if (!u) return { html: shell(loginPrompt('المفضلة'), { active: 'account' }), title: 'المفضلة' };
+  const ids = favs().map((f) => f.propertyId);
+  const list = ids.map((id) => prop(id)).filter(Boolean);
+  const html = shell(`
+    <div class="row between" style="margin-bottom:10px">
+      <h2 style="font-size:19px">المفضلة</h2>
+      <span class="badge info">${list.length} وحدة</span>
+    </div>
+    ${list.length ? `<div class="stack">${list.map(propCard).join('')}</div>`
+      : `<div class="empty">${I.heart}<p>لسه مضفتش حاجة. دوس القلب على أي وحدة تعجبك وهتلاقيها هنا.</p>
+         <a class="btn sm" href="#/search" style="margin-top:10px">اتفرج على العروض</a></div>`}
+  `, { active: 'account', back: true, title: 'المفضلة' });
+  return { html: html, title: 'المفضلة' };
+};
 
 /* ---------- الرئيسية ---------- */
 VIEWS.home = function () {
@@ -293,6 +391,146 @@ function filtersSheet() {
     }
   });
 }
+
+/* ---------- حساب السعر ---------- */
+function quote(p, from, to) {
+  if (!from || !to) return { error: 'اختار تاريخ الوصول والخروج' };
+  const nights = nightsBetween(from, to);
+  if (nights <= 0) return { error: 'تاريخ الخروج لازم يكون بعد الوصول' };
+  if (p.mode === 'weeks') {
+    if (weekdayOf(from) !== p.weekStart) return { error: `الحجز هنا بأسابيع كاملة تبدأ ${WEEKDAYS[p.weekStart]} فقط` };
+    if (nights % 7 !== 0) return { error: 'عدد الليالي لازم يكون أسابيع كاملة (٧، ١٤، ٢١…)' };
+    if (nights / 7 > p.maxWeeks) return { error: `أقصى مدة ${p.maxWeeks} أسبوع` };
+  } else {
+    if (nights < p.minNights) return { error: `أقل مدة ${p.minNights} ليلة` };
+    if (nights > p.maxNights) return { error: `أقصى مدة ${p.maxNights} ليلة` };
+  }
+  const nightly = effectiveNightly(p);          // سعر العرض لو فيه عرض ساري
+  const rent = nights * nightly;
+  const deposit = nightly;                      // جدية حجز الليلة الأولى
+  const fee = Math.round(nightly * 0.1);        // مصاريف إدارية ١٠٪ — للتطبيق، لا تُسترد
+  const total = deposit + fee;                  // المطلوب دفعه الآن
+  const guarantee = nightly;                    // ضمان المالك: قيمة يوم
+  if (!isAvailable(p, from, to)) return { error: 'التواريخ دي محجوزة بالفعل، جرّب تواريخ تانية' };
+  return { nights, rent, nightly, deposit, fee, total, guarantee };
+}
+
+/* ---------- صفحة العقار ---------- */
+VIEWS.property = function (parts) {
+  const p = prop(parts[0]);
+  if (!p) return { html: shell('<div class="empty">العقار غير موجود</div>', { active: 'search' }), title: 'عقار' };
+  const owner = user(p.ownerId);
+  const idx = Number(sessionStorage.getItem('gal_' + p.id) || 0) % p.scenes.length;
+
+  const ruleText = p.mode === 'weeks'
+    ? `الحجز بأسابيع كاملة من <b>${WEEKDAYS[p.weekStart]}</b> إلى ${WEEKDAYS[p.weekStart]}، من أسبوع وحتى ${p.maxWeeks} أسبوع.`
+    : `الحجز بأي عدد أيام من ${p.minNights} ليلة وحتى ${p.maxNights} ليلة.`;
+
+  const html = shell(`
+    <div class="gal">
+      ${sceneSVG(p.scenes[idx])}
+      <span class="tag">صورة توضيحية</span>
+    </div>
+    <div class="thumbs">
+      ${p.scenes.map((s, i) => `<button class="${i === idx ? 'on' : ''}" data-act="gal" data-id="${p.id}" data-i="${i}">${sceneSVG(s)}</button>`).join('')}
+    </div>
+
+    <div class="card pad" style="margin-top:12px">
+      <div class="row between">
+        <span class="badge info">${I.pin}${esc(locName(p.location))}</span>
+        <span class="badge ok">${I.star} ${p.rating} · ${p.reviews} تقييم</span>
+      </div>
+      ${p.verification === 'inspected'
+        ? `<div class="note ok small" style="margin-top:9px"><b>${esc(CONFIG.VERIFICATION.BADGE_TEXT)}:</b> ${esc(CONFIG.VERIFICATION.MEANING)}${p.inspectedAt ? ' — ' + fmtDateShort(isoDate(p.inspectedAt)) : ''}</div>`
+        : `<div class="note small" style="margin-top:9px;background:#f1efe8;color:#5e7378;border:1px solid var(--line)">${esc(CONFIG.VERIFICATION.UNVERIFIED_TEXT)}</div>`}
+      <h2 style="font-size:20px;margin:9px 0 4px">${esc(p.title)}</h2>
+      <p class="small muted">${esc(p.desc)}</p>
+
+      <div class="grid3" style="margin-top:12px">
+        <div class="stat"><b>${fmt(p.area)}</b><span>متر مربع</span></div>
+        <div class="stat"><b>${fmt(p.distance)}</b><span>متر من البحر</span></div>
+        <div class="stat"><b>${p.guests}</b><span>أفراد</span></div>
+      </div>
+      <div class="row" style="gap:14px;margin-top:10px;color:var(--muted);font-size:13px">
+        <span>${p.bedrooms} غرفة نوم</span><span>${p.bathrooms} حمام</span>
+      </div>
+
+      <div id="reportBox"></div>
+
+      <div class="hr"></div>
+      <div class="pill-row">${p.amenities.map((a) => `<span class="amen">${esc(a)}</span>`).join('')}</div>
+
+      <div class="hr"></div>
+      <div class="note info small">${ruleText}</div>
+    </div>
+
+    <div class="card pad" style="margin-top:12px">
+      <div class="row" style="gap:10px">
+        <div style="width:44px;height:44px;border-radius:50%;background:var(--aqua-soft);display:grid;place-items:center;color:var(--sea-500)">${I.user}</div>
+        <div style="flex:1">
+          <div style="font-weight:800">${esc(owner.name)} ${owner.verified ? '<span class="badge ok" style="font-size:10px;padding:2px 6px">موثّق</span>' : ''}</div>
+          <div class="small muted">مالك العقار · عضو منذ ${fmtDateShort(owner.since)}</div>
+        </div>
+      </div>
+    </div>
+
+    ${(me() && me().id === p.ownerId) ? ownerInspectionBlock(p) : ''}
+
+    ${unitLocked(p) ? `<div class="card pad" style="margin-top:12px;border:1px solid var(--danger);background:var(--danger-soft)">
+      <b style="color:var(--danger)">الوحدة مقفولة من العرض</b>
+      <p class="small" style="margin-top:4px">ضمانها ناقص ${money(unitGuarantee(p.id).shortfall)}. مش متاحة للحجز لحد ما الضمان يرجع كامل.</p>
+    </div>` : `<div class="card pad" style="margin-top:12px">
+      <h3 style="font-size:16px;margin-bottom:10px">احجز إقامتك</h3>
+      <div class="grid2">
+        <label class="field"><span>تاريخ الوصول</span>
+          <input type="date" id="qFrom" min="${today()}" value="" data-quote>
+        </label>
+        <label class="field"><span>تاريخ الخروج</span>
+          <input type="date" id="qTo" min="${today()}" value="" data-quote>
+        </label>
+      </div>
+      <div id="quoteBox"></div>
+    </div>`}
+
+    <div class="note warn small" style="margin-top:12px">
+      <b>الجدية:</b> قيمة الليلة الأولى + ١٠٪ مصاريف إدارية للتطبيق. المصاريف الإدارية لا تُسترد في أي حال من الأحوال.
+      جدية الليلة الأولى محتجزة لصالحك ومش بتتحوّل للمالك غير بعد ما تأكد استلام العقار، ولو ألغيت الحجز بتتحوّل له كتعويض.
+    </div>
+
+    <p class="footnote">الصور المعروضة توضيحية من إنشاء التطبيق، ويتم استبدالها بصور المالك الحقيقية عند التسجيل.</p>
+  `, { active: 'search', back: true, title: p.title });
+
+  return {
+    html, title: p.title,
+    mount: () => {
+      const box = document.getElementById('quoteBox');
+      const fromEl = document.getElementById('qFrom');
+      if (!box || !fromEl) return;
+      const paint = () => {
+        const from = document.getElementById('qFrom').value;
+        const to = document.getElementById('qTo').value;
+        const q = quote(p, from, to);
+        if (q.error) {
+          box.innerHTML = `<div class="note warn small">${esc(q.error)}</div>`;
+          return;
+        }
+        box.innerHTML = `
+          <div class="kv"><span>${q.nights} ليلة × ${money(p.nightly)}</span><b>${money(q.rent)}</b></div>
+          <div class="kv"><span>جدية حجز الليلة الأولى — تُحتجز</span><b style="color:#a8722a">${money(q.deposit)}</b></div>
+          <div class="kv"><span>مصاريف إدارية ١٠٪ — لا تُسترد</span><b style="color:#b3261e">−${money(q.fee)}</b></div>
+          <div class="kv total"><span>المطلوب دفعه الآن</span><b style="color:#a8722a">−${money(q.total)}</b></div>
+          <button class="btn block" style="margin-top:10px" data-act="start-booking" data-id="${p.id}">احجز وادفع الجدية</button>
+          <p class="tiny muted" style="text-align:center;margin-top:6px">الدفع في هذه النسخة محاكاة ولا يتم تحصيل أي مبلغ.</p>`;
+      };
+      $$('[data-quote]').forEach((el) => el.addEventListener('change', paint));
+      paint();
+      const rbox = document.getElementById('reportBox');
+      const rep = DB.inspections.filter((r) => r.propertyId === p.id && r.report && r.status === 'completed')
+        .sort((a, b) => (a.visitAt < b.visitAt ? 1 : -1))[0];
+      if (rbox && rep) rbox.innerHTML = reportHTML(p, rep);
+    }
+  };
+};
 
 ACTIONS.gal = function (t, d) {
   sessionStorage.setItem('gal_' + d.id, d.i);
