@@ -1,0 +1,157 @@
+/* ===========================================================
+   ساحلي — الشات بين المستأجر والمالك
+   قاعدة المشروع: مفيش تواصل غير بعد دفع التأمين، وممنوع تبادل
+   أرقام التليفونات أو أي وسيلة تواصل خارج التطبيق.
+   =========================================================== */
+
+/* ---------- كشف وسائل التواصل ---------- */
+const AR_DIGITS = { '٠': '0', '١': '1', '٢': '2', '٣': '3', '٤': '4', '٥': '5', '٦': '6', '٧': '7', '٨': '8', '٩': '9' };
+const normDigits = (s) => String(s || '').replace(/[٠-٩]/g, (d) => AR_DIGITS[d]);
+
+const SOCIAL_WORDS = ['whatsapp', 'whats app', 'wa.me', 'telegram', 't.me', 'facebook', 'fb.com', 'instagram', 'insta', 'signal', 'snapchat', 'twitter', 'tiktok', 'واتساب', 'واتس اب', 'واتس', 'تلجرام', 'تليجرام', 'فيسبوك', 'فيس بوك', 'انستجرام', 'إنستجرام', 'انستقرام', 'سيجنال', 'سناب', 'تويتر'];
+const CONTACT_PHRASES = ['رقمي', 'رقمى', 'نمرتي', 'نمرتى', 'كلمني', 'كلمنى', 'كلميني', 'اتصل بي', 'اتصل بى', 'اتصلبي', 'كلمني على', 'كلمنى على', 'my number', 'call me', 'phone me', 'text me'];
+
+function contactReason(text, history) {
+  const raw = normDigits(text);
+  const t = raw.toLowerCase();
+  const compact = t.replace(/[\s\-\.\(\)\[\]_،,]/g, '');
+
+  if (/[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/.test(t)) return 'email';
+  if (/https?:\/\/|www\./.test(t)) return 'link';
+  if (SOCIAL_WORDS.some((w) => t.includes(w))) return 'social';
+  if (/(^|\s)@[a-z0-9_.]{2,}/.test(t)) return 'username';
+
+  const digitsOnly = compact.replace(/\D/g, '');
+  if (/^(\+?20|0020)?1\d{9}$/.test(digitsOnly)) return 'phone';
+  if (/1\d{9}/.test(digitsOnly)) return 'phone';
+  if (/(\+20|0020)\d{8,}/.test(compact)) return 'phone';
+  if (/\d{8,}/.test(digitsOnly)) return 'phone';
+
+  if (CONTACT_PHRASES.some((w) => t.includes(w))) return 'phrase';
+
+  // رقم مقسوم على أكتر من رسالة: نجمع أرقام آخر رسالتين مع الرسالة الجديدة
+  const hist = (history || []).slice(-2).map((m) => normDigits(m.text).replace(/\D/g, '')).join('');
+  const newDigits = digitsOnly.length;
+  if (newDigits >= 2 && newDigits <= 7) {
+    const combined = hist + digitsOnly;
+    if (/\d{9,}/.test(combined)) return 'phone_split';
+  }
+  return null;
+}
+
+const BLOCK_MESSAGES = {
+  phone: 'ممنوع تبادل أرقام التليفونات. التواصل من خلال التطبيق فقط.',
+  phone_split: 'ممنوع تبادل أرقام التليفونات. التواصل من خلال التطبيق فقط.',
+  email: 'ممنوع تبادل الإيميل. التواصل من خلال التطبيق فقط.',
+  link: 'ممنوع إرسال لينكات. التواصل من خلال التطبيق فقط.',
+  social: 'ممنوع مشاركة وسيلة تواصل خارج التطبيق. التواصل من خلال التطبيق فقط.',
+  username: 'ممنوع مشاركة يوزرنيم. التواصل من خلال التطبيق فقط.',
+  phrase: 'ممنوع طلب أو إعطاء وسيلة تواصل. التواصل من خلال التطبيق فقط.'
+};
+
+/* ---------- حالة الشات ---------- */
+function guaranteePaid(b) {
+  return (b.pays || []).some((p) => p.kind === 'guarantee' && ['held', 'returned', 'deducted'].indexOf(p.status) > -1);
+}
+const chatUnlocked = (b) => guaranteePaid(b);
+
+function chatMessages(b) {
+  return (DB.messages || []).filter((m) => m.bookingId === b.id);
+}
+
+/* ---------- شاشة الشات ---------- */
+VIEWS.chat = function (parts) {
+  const b = booking(parts[0]);
+  const u = me();
+  if (!b || !u) return { html: shell(`<div class="empty">المحادثة غير متاحة</div>`, { active: '' }), title: 'المحادثة' };
+  if (b.tenantId !== u.id && b.ownerId !== u.id) return { html: shell(`<div class="empty">المحادثة غير متاحة</div>`, { active: '' }), title: 'المحادثة' };
+
+  const p = prop(b.propertyId);
+  const otherId = b.tenantId === u.id ? b.ownerId : b.tenantId;
+  const other = publicUser(user(otherId));
+  const locked = !chatUnlocked(b);
+
+  const head = `<div class="card pad" style="margin-bottom:10px">
+    <div class="row between">
+      <div>
+        <div style="font-weight:800">${esc(other.name)}</div>
+        <div class="tiny muted">${esc(p.title)} · ${esc(b.code)}</div>
+      </div>
+      <span class="badge ${locked ? 'warn' : 'ok'}">${locked ? 'مقفولة' : 'مفتوحة'}</span>
+    </div>
+  </div>`;
+
+  if (locked) {
+    return {
+      html: shell(`${head}
+        <div class="card pad" style="text-align:center;padding:26px 16px">
+          <div style="width:58px;height:58px;border-radius:50%;background:#f1efe8;display:grid;place-items:center;margin:0 auto 10px;color:var(--muted)">
+            <span style="width:26px;height:26px;display:block">${I.lock}</span>
+          </div>
+          <h3 style="font-size:17px">الشات بيفتح بعد دفع التأمين</h3>
+          <p class="small muted" style="margin-top:6px">مفيش تواصل بين المستأجر والمالك قبل ما التأمين يتدفع. أول ما يتدفع، المحادثة بتتفتح أوتوماتيك للطرفين.</p>
+        </div>
+        <div class="note info small" style="margin-top:10px">
+          السبب: منع تبادل أرقام التليفونات والاتفاق خارج التطبيق.
+        </div>`, { active: 'bookings', back: true, title: 'المحادثة' }),
+      title: 'المحادثة'
+    };
+  }
+
+  const msgs = chatMessages(b);
+  const list = msgs.length ? msgs.map((m) => {
+    const mine = m.from === u.id;
+    return `<div class="msg ${mine ? 'mine' : 'theirs'}">
+      <div class="bubble">${esc(m.text)}</div>
+      <div class="tiny muted" style="margin-top:2px">${fmtTime(m.at)}</div>
+    </div>`;
+  }).join('') : `<div class="empty" style="padding:20px">${I.check}<p class="small">مفيش رسائل بعد. ابدأ المحادثة.</p></div>`;
+
+  return {
+    html: shell(`${head}
+      <div id="chatList" class="chat-list">${list}</div>
+      <div id="chatErr"></div>
+      <div class="chat-bar">
+        <input id="chatInput" placeholder="اكتب رسالة…" autocomplete="off">
+        <button class="btn" data-act="chat-send" data-id="${b.id}">إرسال</button>
+      </div>
+      <p class="tiny muted" style="text-align:center;margin-top:8px">ممنوع تبادل أرقام التليفونات أو أي وسيلة تواصل خارج التطبيق — الرسائل بتتراجع تلقائيًا.</p>
+    `, { active: 'bookings', back: true, title: 'المحادثة' }),
+    title: 'المحادثة',
+    mount: () => {
+      const l = document.getElementById('chatList');
+      if (l) l.scrollTop = l.scrollHeight;
+      const inp = document.getElementById('chatInput');
+      if (inp) inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') ACTIONS['chat-send'](); });
+    }
+  };
+};
+
+ACTIONS['chat-send'] = function () {
+  const inp = document.getElementById('chatInput');
+  const errBox = document.getElementById('chatErr');
+  if (!inp) return;
+  const text = (inp.value || '').trim();
+  if (!text) return;
+  const raw = (location.hash || '').split('/');
+  const b = booking(raw[raw.length - 1]);
+  const u = me();
+  if (!b || !u) return;
+  if (!chatUnlocked(b)) { toast('الشات بيفتح بعد دفع التأمين'); return; }
+
+  const reason = contactReason(text, chatMessages(b));
+  if (reason) {
+    errBox.innerHTML = `<div class="note danger small" style="margin:8px 0">${esc(BLOCK_MESSAGES[reason] || BLOCK_MESSAGES.phrase)}</div>`;
+    inp.value = '';
+    return;
+  }
+  errBox.innerHTML = '';
+  DB.messages.push({
+    id: uid('m'), bookingId: b.id, from: u.id,
+    to: b.tenantId === u.id ? b.ownerId : b.tenantId,
+    text, at: new Date().toISOString()
+  });
+  saveDB();
+  inp.value = '';
+  render();
+};
