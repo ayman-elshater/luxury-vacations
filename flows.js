@@ -550,7 +550,7 @@ ACTIONS['save-property'] = function () {
   if (area < 30) { toast('اكتب مساحة صحيحة'); return; }
   if (price < 200) { toast('اكتب سعر ليلة صحيح'); return; }
   if (nid.length !== 14) { toast('الرقم القومي لازم ١٤ رقم'); return; }
-  if (!insta) { toast('اكتب رقم إنستا باي للتحويل'); return; }
+  if (!insta) { toast('اكتب رقم إنستاباي للتحويل'); return; }
   if (scenes.length < 1) { toast('اختار صورة واحدة على الأقل'); return; }
 
   const p = {
