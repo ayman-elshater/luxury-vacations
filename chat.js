@@ -4,6 +4,16 @@
    أرقام التليفونات أو أي وسيلة تواصل خارج التطبيق.
    =========================================================== */
 
+/* ---------- قرار صاحب المشروع: الأرقام ممنوعة في المحادثة من أساسها ----------
+   مكان واحد بس للقرار: لو رجع في كلامه وسمح بأرقام مفردة، يتغيّر هنا. */
+const CHAT_RULES = {
+  banAnyDigit: true,                 // أي رقم عربي أو لاتيني يرفض الرسالة
+  digitMessage: 'الأرقام ممنوعة في المحادثة. اكتب من غير أرقام، والتواصل من خلال التطبيق فقط.',
+  minPaidPercent: 100                // المحادثة تفتح بعد سداد كامل المبلغ
+};
+const ANY_DIGIT_RE = /[0-9\u0660-\u0669\u06F0-\u06F9]/;
+function hasAnyDigit(text) { return ANY_DIGIT_RE.test(String(text || '')); }
+
 /* ---------- كشف وسائل التواصل ---------- */
 const AR_DIGITS = { '٠': '0', '١': '1', '٢': '2', '٣': '3', '٤': '4', '٥': '5', '٦': '6', '٧': '7', '٨': '8', '٩': '9' };
 const normDigits = (s) => String(s || '').replace(/[٠-٩]/g, (d) => AR_DIGITS[d]);
@@ -53,7 +63,19 @@ const BLOCK_MESSAGES = {
 function guaranteePaid(b) {
   return (b.pays || []).some((p) => p.kind === 'guarantee' && ['held', 'returned', 'deducted'].indexOf(p.status) > -1);
 }
-const chatUnlocked = (b) => guaranteePaid(b) && fullyPaid(b);
+/* المحادثة تفتح بس بعد سداد ١٠٠٪ من قيمة الحجز، وفي حجز لسه قايم */
+const CHAT_CLOSED_STATES = ['cancelled', 'cancelled_owner', 'cancelled_tenant', 'cancelled_auto', 'declined', 'rejected', 'expired'];
+function chatPaidPercent(b) {
+  const total = Number(b.total || 0);
+  if (!total) return 0;
+  return Math.min(100, Math.round((paidAmount(b) / total) * 100));
+}
+function chatUnlocked(b) {
+  if (!b) return false;
+  if (CHAT_CLOSED_STATES.indexOf(b.state) > -1) return false;
+  if (CHAT_RULES.minPaidPercent >= 100) return paidAmount(b) >= (Number(b.total || 0) - 1);
+  return chatPaidPercent(b) >= CHAT_RULES.minPaidPercent;
+}
 
 function chatMessages(b) {
   return (DB.messages || []).filter((m) => m.bookingId === b.id);
@@ -88,8 +110,8 @@ VIEWS.chat = function (parts) {
           <div style="width:58px;height:58px;border-radius:50%;background:#f1efe8;display:grid;place-items:center;margin:0 auto 10px;color:var(--muted)">
             <span style="width:26px;height:26px;display:block">${I.lock}</span>
           </div>
-          <h3 style="font-size:17px">الشات بيفتح بعد دفع التأمين</h3>
-          <p class="small muted" style="margin-top:6px">مفيش تواصل بين المستأجر والمالك قبل ما التأمين يتدفع. أول ما يتدفع، المحادثة بتتفتح أوتوماتيك للطرفين.</p>
+          <h3 style="font-size:17px">المحادثة تفتح بعد سداد كامل المبلغ</h3>
+          <p class="small muted" style="margin-top:6px">مفيش تواصل بين المستأجر والمالك غير لما الحجز يتسدد ١٠٠٪. المدفوع لحد دلوقتي <b>${toAr(chatPaidPercent(b))}٪</b> من قيمة الحجز. أول ما يكتمل السداد، المحادثة بتتفتح أوتوماتيك للطرفين.</p>
         </div>
         <div class="note info small" style="margin-top:10px">
           السبب: منع تبادل أرقام التليفونات والاتفاق خارج التطبيق.
@@ -115,7 +137,7 @@ VIEWS.chat = function (parts) {
         <input id="chatInput" placeholder="اكتب رسالة…" autocomplete="off">
         <button class="btn" data-act="chat-send" data-id="${b.id}">إرسال</button>
       </div>
-      <p class="tiny muted" style="text-align:center;margin-top:8px">ممنوع تبادل أرقام التليفونات أو أي وسيلة تواصل خارج التطبيق — الرسائل بتتراجع تلقائيًا.</p>
+      <p class="tiny muted" style="text-align:center;margin-top:8px">الأرقام ممنوعة في المحادثة، وكذلك أي وسيلة تواصل خارج التطبيق — الرسائل بتتراجع تلقائيًا.</p>
     `, { active: 'bookings', back: true, title: 'المحادثة' }),
     title: 'المحادثة',
     mount: () => {
@@ -137,7 +159,13 @@ ACTIONS['chat-send'] = function () {
   const b = booking(raw[raw.length - 1]);
   const u = me();
   if (!b || !u) return;
-  if (!chatUnlocked(b)) { toast('الشات بيفتح بعد دفع التأمين'); return; }
+  if (!chatUnlocked(b)) { toast('المحادثة تفتح بعد سداد كامل المبلغ'); return; }
+
+  if (CHAT_RULES.banAnyDigit && hasAnyDigit(text)) {
+    errBox.innerHTML = `<div class="note danger small" style="margin:8px 0">${esc(CHAT_RULES.digitMessage)}</div>`;
+    inp.focus();
+    return;
+  }
 
   const reason = contactReason(text, chatMessages(b));
   if (reason) {
