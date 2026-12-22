@@ -80,7 +80,7 @@ VIEWS.admin = function (parts) {
           <div style="font-weight:800">${esc(x.name)}</div>
           <span class="badge ${st.tone}">${esc(st.label)}</span>
         </div>
-        <div class="small muted">${x.role === 'owner' ? 'مالك' : 'مستأجر'} · ${esc(x.phone)}</div>
+        <div class="small muted">${x.role === 'owner' ? 'مالك' : 'مستأجر'}</div>
         <div class="row" style="gap:8px;margin-top:8px">
           ${doc ? `<button class="btn ghost sm" data-act="admin-view-id" data-id="${x.id}">عرض الصورة</button>` : ''}
           ${doc && doc.status !== 'verified' ? `<button class="btn sm" data-act="admin-verify-id" data-id="${x.id}">توثيق الهوية</button>` : ''}
