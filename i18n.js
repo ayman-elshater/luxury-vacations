@@ -32,8 +32,19 @@ const EN_RULES = [
   [/^أسبوع كامل من (.+)$/, (m, a) => 'Full week starting ' + a],
   [/^شوف كل وحدات (.+)$/, (m, a) => 'See all units in ' + a],
   [/^حجز بأي عدد أيام$/, () => 'Any number of nights'],
-  [/^(\S+) ج\.م$/, (m, a) => 'EGP ' + a]
+  [/^(\S+) ج\.م$/, (m, a) => 'EGP ' + a],
+  [/^[\u200e\u200f]*[−-]?(\S+)٪$/, (m, a) => '-' + a + '%'],
+  [/^[✓✔]?\s*موثّق بالفحص$/, () => '✓ Verified by inspection'],
+  [/^(\S+) · (\S+) تقييم$/, (m, a, b) => a + ' · ' + b + ' reviews']
 ];
+
+function tEnDeep(str) {
+  let out = String(str);
+  Object.keys(EN_DICT).forEach((k) => {
+    if (out.indexOf(k) > -1) out = out.split(k).join(EN_DICT[k]);
+  });
+  return out;
+}
 
 function tEn(str) {
   const s = String(str);
@@ -42,7 +53,7 @@ function tEn(str) {
   if (EN_DICT[key] != null) return s.replace(key, EN_DICT[key]);
   for (let i = 0; i < EN_RULES.length; i++) {
     const m = key.match(EN_RULES[i][0]);
-    if (m) return s.replace(key, EN_RULES[i][1].apply(null, m));
+    if (m) return s.replace(key, tEnDeep(EN_RULES[i][1].apply(null, m)));
   }
   return str;
 }
