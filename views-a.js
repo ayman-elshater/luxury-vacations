@@ -69,8 +69,8 @@ ACTIONS['offer-open'] = function (t, d) {
     <label class="field"><span>السعر المخفّض لليلة (ج.م) — السعر الحالي ${money(p2.nightly)}</span>
       <input type="number" id="ofPrice" inputmode="numeric" value="${o.price}"></label>
     <div class="grid2">
-      <label class="field"><span>من تاريخ</span><input type="date" id="ofFrom" value="${o.from}" min="${today()}"></label>
-      <label class="field"><span>إلى تاريخ</span><input type="date" id="ofTo" value="${o.to}" min="${today()}"></label>
+      <label class="field"><span>من تاريخ</span>${dateField('ofFrom', o.from)}</label>
+      <label class="field"><span>إلى تاريخ</span>${dateField('ofTo', o.to)}</label>
     </div>
     <label class="field"><span>أقل مدة إقامة (ليالي)</span><input type="number" id="ofMin" inputmode="numeric" value="${o.minNights || 1}"></label>
     <div class="note info small">العرض بيقف لوحده بعد آخر تاريخ. الكارت بيوري السعر القديم مشطوب والجديد وبادج نسبة الخصم.</div>
@@ -403,8 +403,8 @@ function filtersSheet() {
     </div>
 
     <div class="grid2">
-      <label class="field"><span>من تاريخ</span><input type="date" id="fFrom" value="${FILTERS.from}" min="${today()}"></label>
-      <label class="field"><span>إلى تاريخ</span><input type="date" id="fTo" value="${FILTERS.to}" min="${today()}"></label>
+      <label class="field"><span>من تاريخ</span>${dateField('fFrom', FILTERS.from)}</label>
+      <label class="field"><span>إلى تاريخ</span>${dateField('fTo', FILTERS.to)}</label>
     </div>
 
     <div class="row" style="gap:8px;margin-top:6px">
@@ -567,10 +567,10 @@ VIEWS.property = function (parts) {
       <h3 style="font-size:16px;margin-bottom:10px">احجز إقامتك</h3>
       <div class="grid2">
         <label class="field"><span>تاريخ الوصول</span>
-          <input type="date" id="qFrom" min="${today()}" value="" data-quote>
+          ${dateField('qFrom', '', 'data-quote')}
         </label>
         <label class="field"><span>تاريخ الخروج</span>
-          <input type="date" id="qTo" min="${today()}" value="" data-quote>
+          ${dateField('qTo', '', 'data-quote')}
         </label>
       </div>
       <div id="quoteBox"></div>
