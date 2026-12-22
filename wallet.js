@@ -194,7 +194,7 @@ VIEWS.wallet = function () {
   const rowTone = { in: '#127d3f', out: '#b3261e', hold: '#a8722a', neutral: 'var(--muted)' };
   const rowHtml = (r) => `<div class="kv">
       <span style="flex:1;min-width:0">${esc(r.label)} — ${esc(r.property)}<div class="tiny muted">${fmtTime(r.at)} · ${esc(r.booking)}</div></span>
-      <b style="color:${rowTone[r.dir] || 'var(--ink)'};white-space:nowrap;margin-right:6px">${r.dir === 'in' ? '+' : r.dir === 'out' ? '−' : ''}${money(r.amount)}${r.dir === 'neutral' ? '<div class="tiny muted" style="font-weight:600">مش دخل ولا خارج</div>' : ''}</b>
+      <b style="white-space:nowrap;margin-right:6px">${amt(r.amount, r.dir)}${r.dir === 'neutral' ? '<div class="tiny muted" style="font-weight:600">مش دخل ولا خارج</div>' : ''}</b>
     </div>`;
   const inRows = w.rows.filter((r) => r.dir === 'in');
   const otherRows = w.rows.filter((r) => r.dir !== 'in');
@@ -257,7 +257,7 @@ VIEWS.wallet = function () {
       <div class="section-title"><h2>فلوس دخلت محفظتك</h2></div>
       <div class="card pad">
         ${rowsHtml}
-        <div class="kv total"><span>الإجمالي الداخل</span><b style="color:#127d3f">+${money(inTotal)}</b></div>
+        <div class="kv total"><span>الإجمالي الداخل</span><b>${amt(inTotal, 'in')}</b></div>
         <div class="kv"><span>المسحوب</span><b style="color:#b3261e">−${money(w.withdrawnTotal)}</b></div>
         <div class="kv total"><span>المتاح للسحب</span><b style="color:#127d3f">+${money(w.available)}</b></div>
       </div>
