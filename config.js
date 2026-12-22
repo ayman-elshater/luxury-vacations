@@ -19,6 +19,8 @@ const CONFIG = {
 
   CURRENCY: 'EGP',
 
+
+
   /* نصوص شارة التوثيق — مكان واحد للتعديل */
   VERIFICATION: {
     BADGE_TEXT: 'موثّق بالفحص',
