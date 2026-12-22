@@ -288,7 +288,7 @@ VIEWS.account = function () {
       <a class="card pad row between" href="#/favorites" style="color:inherit"><span style="font-weight:800">المفضلة</span><span class="muted">›</span></a>
       <a class="card pad row between" href="#/about" style="color:inherit"><span style="font-weight:800">عن النسخة التجريبية</span><span class="muted">›</span></a>
       <button class="card pad row between" data-act="switch-demo" data-role="tenant" style="width:100%;text-align:start"><span style="font-weight:800">جرّب حساب المستأجر</span><span class="muted">›</span></button>
-      <button class="card pad row between" data-act="reset-demo" style="width:100%;text-align:start"><span style="font-weight:800;color:var(--danger)">تصفير البيانات التجريبية</span><span class="muted">›</span></button>
+      <button class="card pad row between" data-act="reset-demo" style="width:100%;text-align:start;align-items:flex-start"><span><span style="font-weight:800;color:var(--danger);display:block">إعادة ضبط البيانات التجريبية</span><span class="tiny muted" style="display:block;margin-top:2px">بيمسح أي حجوزات أو عقارات عملتها بنفسك على الجهاز ده، ويرجّع الديمو الأصلي زي أول مرة.</span></span><span class="muted">›</span></button>
       <button class="card pad row between" data-act="logout" style="width:100%;text-align:start"><span style="font-weight:800">تسجيل الخروج</span><span class="muted">›</span></button>
     </div>
   `, { active: 'account' });
@@ -341,9 +341,15 @@ VIEWS.about = function () {
         <li><b>بطاقة الرقم القومي:</b> بتترفع كصورة. في النسخة دي محفوظة على جهازك فقط. في التشغيل الحقيقي: مشفرة عند التخزين (at rest)، مساحة خاصة مش public، والوصول للمالك والإدارة فقط، ومن غير تسجيل في اللوجز.</li>
         <li><b>التوقيع الإلكتروني:</b> سجل قبول بالاسم والوقت. مش توقيع موثق قانونيًا زي توقيع مصر الرقمية.</li>
         <li><b>الشارة «موثّق»:</b> مش مفتاح بتفعّله، ده مسار: طلب من المالك ← دفع رسوم الفحص (${money(CONFIG.INSPECTION_FEE_EGP)} حاليًا) ← تعيين مفتش ← تسجيل الزيارة ← الشارة تتفعّل. قبل كده العقار بيظهر عادي بدون شارة.</li>
-        <li><b>الصور:</b> رسومات توضيحية من إنشاء التطبيق، وتُستبدل بصور العقار الحقيقية.</li>
+        <li><b>الصور:</b> صور حقيقية (مقدَّمة من صاحب المشروع أو صور مرخصة)، ومكتوب عليها «صورة توضيحية» لحد ما تتحول لصور العقارات الحقيقية.</li>
         <li><b>إنستا باي:</b> رقم استلام للمالك فقط، وليس وسيلة تحصيل من المستأجر.</li>
       </ul>
+    </div>
+
+    <div class="card pad" style="margin-top:12px">
+      <h3 style="font-size:15px;margin-bottom:6px">إعادة ضبط البيانات التجريبية</h3>
+      <p class="small muted" style="margin:0 0 8px">التطبيق في النسخة دي بيحفظ البيانات على متصفحك. لو عايز ترجع الديمو الأصلي من الأول، اضغط الزر ده — هيمسح أي حجوزات أو عقارات عملتها بنفسك.</p>
+      <button class="btn danger block" data-act="reset-demo">إعادة ضبط البيانات التجريبية</button>
     </div>
 
     <div class="card pad" style="margin-top:12px">
@@ -561,8 +567,8 @@ ACTIONS['reset-demo'] = function () {
 };
 ACTIONS['reset-confirm'] = function () { closeSheet(); resetDB(); render(); };
 ACTIONS['do-login'] = function () {
-  const phone = (document.getElementById('lgPhone').value || '').trim();
-  const pin = (document.getElementById('lgPin').value || '').trim();
+  const phone = normDigits((document.getElementById('lgPhone').value || '').trim());
+  const pin = normDigits((document.getElementById('lgPin').value || '').trim());
   const u = DB.users.find((x) => x.phone === phone && x.pin === pin);
   if (!u) { toast('رقم الموبايل أو الرمز غلط'); return; }
   DB.session = { userId: u.id };
