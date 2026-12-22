@@ -47,7 +47,7 @@ function propCard(p) {
 /* ---------- الرئيسية ---------- */
 VIEWS.home = function () {
   const u = me();
-  const featured = DB.properties.filter((p) => p.active).slice(0, 3);
+  const featured = DB.properties.filter((p) => p.active && !unitLocked(p)).slice(0, 3);
   const ownerCard = u && u.role === 'owner' ? (() => {
     const props = ownerProps(u.id);
     const incoming = DB.bookings.filter((b) => b.ownerId === u.id && ['awaiting_owner', 'awaiting_guarantee', 'handed_over'].indexOf(b.state) > -1);
@@ -110,7 +110,7 @@ VIEWS.home = function () {
 const FILTERS = { location: '', maxPrice: 10000, minArea: 0, maxDistance: 3000, from: '', to: '', sort: 'top' };
 
 function filteredProps() {
-  let list = DB.properties.filter((p) => p.active);
+  let list = DB.properties.filter((p) => p.active && !unitLocked(p));
   if (FILTERS.location) list = list.filter((p) => p.location === FILTERS.location);
   list = list.filter((p) => p.nightly <= FILTERS.maxPrice && p.area >= FILTERS.minArea && p.distance <= FILTERS.maxDistance);
   if (FILTERS.from && FILTERS.to) list = list.filter((p) => isAvailable(p, FILTERS.from, FILTERS.to));
@@ -305,7 +305,10 @@ VIEWS.property = function (parts) {
 
     ${(me() && me().id === p.ownerId) ? ownerInspectionBlock(p) : ''}
 
-    <div class="card pad" style="margin-top:12px">
+    ${unitLocked(p) ? `<div class="card pad" style="margin-top:12px;border:1px solid var(--danger);background:var(--danger-soft)">
+      <b style="color:var(--danger)">الوحدة مقفولة من العرض</b>
+      <p class="small" style="margin-top:4px">ضمانها ناقص ${money(unitGuarantee(p.id).shortfall)}. مش متاحة للحجز لحد ما الضمان يرجع كامل.</p>
+    </div>` : `<div class="card pad" style="margin-top:12px">
       <h3 style="font-size:16px;margin-bottom:10px">احجز إقامتك</h3>
       <div class="grid2">
         <label class="field"><span>تاريخ الوصول</span>
@@ -316,7 +319,7 @@ VIEWS.property = function (parts) {
         </label>
       </div>
       <div id="quoteBox"></div>
-    </div>
+    </div>`}
 
     <div class="note warn small" style="margin-top:12px">
       <b>الجدية:</b> بتدفع قيمة ليلة + ١٠٪، ومحتجزة لصالحك. مش بتتحوّل للمالك غير بعد ما تأكد استلام العقار في التطبيق.
@@ -330,6 +333,8 @@ VIEWS.property = function (parts) {
     html, title: p.title,
     mount: () => {
       const box = document.getElementById('quoteBox');
+      const fromEl = document.getElementById('qFrom');
+      if (!box || !fromEl) return;
       const paint = () => {
         const from = document.getElementById('qFrom').value;
         const to = document.getElementById('qTo').value;
@@ -340,8 +345,8 @@ VIEWS.property = function (parts) {
         }
         box.innerHTML = `
           <div class="kv"><span>${q.nights} ليلة × ${money(p.nightly)}</span><b>${money(q.rent)}</b></div>
-          <div class="kv"><span>جدية الحجز (ليلة + ١٠٪) — تُحتجز</span><b>${money(q.deposit)}</b></div>
-          <div class="kv total"><span>المطلوب دفعه الآن</span><b>${money(q.deposit)}</b></div>
+          <div class="kv"><span>جدية الحجز (ليلة + ١٠٪) — تُحتجز</span><b style="color:#a8722a">${money(q.deposit)}</b></div>
+          <div class="kv total"><span>المطلوب دفعه الآن</span><b style="color:#a8722a">−${money(q.deposit)}</b></div>
           <button class="btn block" style="margin-top:10px" data-act="start-booking" data-id="${p.id}">احجز وادفع الجدية</button>
           <p class="tiny muted" style="text-align:center;margin-top:6px">الدفع في هذه النسخة محاكاة ولا يتم تحصيل أي مبلغ.</p>`;
       };
