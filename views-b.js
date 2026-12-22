@@ -567,8 +567,8 @@ ACTIONS['reset-demo'] = function () {
 };
 ACTIONS['reset-confirm'] = function () { closeSheet(); resetDB(); render(); };
 ACTIONS['do-login'] = function () {
-  const phone = normDigits((document.getElementById('lgPhone').value || '').trim());
-  const pin = normDigits((document.getElementById('lgPin').value || '').trim());
+  const phone = toLatinDigits((document.getElementById('lgPhone').value || '').trim());
+  const pin = toLatinDigits((document.getElementById('lgPin').value || '').trim());
   const u = DB.users.find((x) => x.phone === phone && x.pin === pin);
   if (!u) { toast('رقم الموبايل أو الرمز غلط'); return; }
   DB.session = { userId: u.id };
