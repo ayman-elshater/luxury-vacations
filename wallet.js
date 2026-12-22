@@ -108,7 +108,7 @@ function walletOf(userId) {
   const movedToOwner = movedParts.reduce((s, n) => s + n, 0);
 
   rows.sort((a, b) => (a.at < b.at ? 1 : -1));
-  return { isOwnerRole, rows, availParts, available, rawAvailable, heldParts, heldDeposits, movedParts, movedToOwner, guaranteeHeld, withdrawals };
+  return { isOwnerRole, rows, availParts, available, rawAvailable, heldParts, heldDeposits, movedParts, movedToOwner, guaranteeHeld, withdrawals, withdrawnTotal: withdrawn };
 }
 
 /* ---------- صياغة الحساب تحت كل رقم ---------- */
@@ -128,21 +128,30 @@ function unitsGuaranteeBlock(u) {
   if (!items.length) return '';
   const reqAll = items.reduce((s, x) => s + x.g.required, 0);
   const shortAll = items.reduce((s, x) => s + x.g.shortfall, 0);
+  const heldAll = items.reduce((s, x) => s + x.g.held, 0);
   const lockedN = items.filter((x) => x.g.locked).length;
 
-  const cards = items.map(({ p, g }) => `
-    <div class="card pad flat" style="margin-bottom:8px;border:1px solid ${g.locked ? 'var(--danger)' : 'var(--line)'};background:${g.locked ? 'var(--danger-soft)' : '#fff'}">
+  const cards = items.map(({ p, g }) => {
+    const remaining = Math.max(0, g.required - g.held);        // المتبقي = المطلوب − المحتجز
+    const state = g.shortfall > 0 ? 'locked' : (remaining === 0 ? 'funded' : 'idle');
+    const badge = state === 'locked' ? ['danger', 'مقفولة لحد السداد']
+      : state === 'funded' ? ['ok', 'متاحة للعرض — الضمان مرفوع']
+      : ['warn', 'متاحة للعرض — الضمان لسه ما اترفعش'];
+    return `
+    <div class="card pad flat" style="margin-bottom:8px;border:1px solid ${state === 'locked' ? '#b3261e' : 'var(--line)'};background:${state === 'locked' ? 'var(--danger-soft)' : '#fff'}">
       <div class="row between" style="align-items:flex-start">
         <b style="font-size:13.5px">${esc(p.title)}</b>
-        <span class="badge ${g.locked ? 'danger' : 'ok'}" style="font-size:10.5px;padding:3px 8px">${g.locked ? 'مقفولة لحد السداد' : 'متاحة للعرض'}</span>
+        <span class="badge ${badge[0]}" style="font-size:10.5px;padding:3px 8px">${badge[1]}</span>
       </div>
       <div class="kv" style="margin-top:6px"><span>الضمان المطلوب (ليلة)</span><b>${money(g.required)}</b></div>
-      <div class="kv"><span>محتجز حاليًا</span><b>${money(g.held)}</b></div>
+      <div class="kv"><span>محتجز حاليًا</span><b style="color:${g.held ? '#127d3f' : '#a8722a'}">${money(g.held)}</b></div>
+      <div class="kv"><span>المتبقي (المطلوب − المحتجز)</span>
+        <b style="color:${remaining === 0 ? '#127d3f' : (state === 'locked' ? '#b3261e' : '#a8722a')}">${money(remaining)}</b></div>
       ${g.repaid ? `<div class="kv"><span>اتسدد قبل كده</span><b>${money(g.repaid)}</b></div>` : ''}
-      <div class="kv"><span>${g.locked ? 'المتبقي للسداد' : 'حالة الضمان'}</span>
-        <b style="color:${g.locked ? '#b3261e' : '#127d3f'}">${g.locked ? money(g.shortfall) : 'كامل ✓'}</b></div>
-      ${g.locked ? `<button class="btn sand sm" style="margin-top:8px" data-act="repay-unit" data-id="${p.id}">سدّد المتبقي ${money(g.shortfall)}</button>` : ''}
-    </div>`).join('');
+      ${state === 'locked' ? `<button class="btn sand sm" style="margin-top:8px" data-act="repay-unit" data-id="${p.id}">سدّد المتبقي ${money(g.shortfall)}</button>` : ''}
+      ${state === 'idle' ? `<div class="tiny muted" style="margin-top:6px">الضمان بيترفع مع تأكيد أول حجز على الوحدة، والوحدة متاحة للعرض في الوقت ده.</div>` : ''}
+    </div>`;
+  }).join('');
 
   return `
     <div class="section-title"><h2>ضمان الوحدات</h2></div>
@@ -151,7 +160,8 @@ function unitsGuaranteeBlock(u) {
       ${cards}
       <div class="hr"></div>
       <div class="kv"><span>إجمالي الضمان المطلوب (${items.length} وحدة)</span><b>${money(reqAll)}</b></div>
-      <div class="kv"><span>الناقص المطلوب سداده</span><b style="color:${shortAll ? '#b3261e' : '#127d3f'}">${money(shortAll)}</b></div>
+      <div class="kv"><span>المحتجز فعليًا</span><b style="color:#127d3f">${money(heldAll)}</b></div>
+      <div class="kv"><span>الناقص المطلوب سداده (خصم لم يُسدد)</span><b style="color:${shortAll ? '#b3261e' : '#127d3f'}">${money(shortAll)}</b></div>
       <div class="kv"><span>وحدات مقفولة من العرض</span><b>${lockedN} من ${items.length}</b></div>
     </div>`;
 }
@@ -163,10 +173,15 @@ VIEWS.wallet = function () {
   const w = walletOf(u.id);
 
   const rowTone = { in: '#127d3f', out: '#b3261e', hold: '#a8722a', neutral: 'var(--muted)' };
-  const rowsHtml = w.rows.length ? w.rows.map((r) => `<div class="kv">
+  const rowHtml = (r) => `<div class="kv">
       <span style="flex:1;min-width:0">${esc(r.label)} — ${esc(r.property)}<div class="tiny muted">${fmtTime(r.at)} · ${esc(r.booking)}</div></span>
       <b style="color:${rowTone[r.dir] || 'var(--ink)'};white-space:nowrap;margin-right:6px">${r.dir === 'in' ? '+' : r.dir === 'out' ? '−' : ''}${money(r.amount)}${r.dir === 'neutral' ? '<div class="tiny muted" style="font-weight:600">مش دخل ولا خارج</div>' : ''}</b>
-    </div>`).join('') : '<p class="small muted">مفيش حركات بعد.</p>';
+    </div>`;
+  const inRows = w.rows.filter((r) => r.dir === 'in');
+  const otherRows = w.rows.filter((r) => r.dir !== 'in');
+  const inTotal = inRows.reduce((s, r) => s + r.amount, 0);
+  const rowsHtml = inRows.length ? inRows.map(rowHtml).join('') : '<p class="small muted">مفيش مبالغ دخلت المحفظة بعد.</p>';
+  const otherRowsHtml = otherRows.length ? otherRows.map(rowHtml).join('') : '<p class="small muted">مفيش.</p>';
 
   const wd = w.withdrawals.length ? w.withdrawals.map((x) => `<div class="kv">
       <span>طلب سحب<div class="tiny muted">${fmtTime(x.at)}</div></span>
@@ -220,8 +235,19 @@ VIEWS.wallet = function () {
       ${unitsGuaranteeBlock(w.isOwnerRole ? u : null) || ''}
       ${tenantGuarantee}
 
-      <div class="section-title"><h2>سجل الحركات</h2></div>
-      <div class="card pad">${rowsHtml}</div>
+      <div class="section-title"><h2>فلوس دخلت محفظتك</h2></div>
+      <div class="card pad">
+        ${rowsHtml}
+        <div class="kv total"><span>الإجمالي الداخل</span><b style="color:#127d3f">+${money(inTotal)}</b></div>
+        <div class="kv"><span>المسحوب</span><b style="color:#b3261e">−${money(w.withdrawnTotal)}</b></div>
+        <div class="kv total"><span>المتاح للسحب</span><b style="color:#127d3f">+${money(w.available)}</b></div>
+      </div>
+
+      <div class="section-title"><h2>محتجز أو خارج (مش في الرصيد)</h2></div>
+      <div class="card pad">
+        ${otherRowsHtml}
+        <div class="tiny muted" style="margin-top:8px">السطور دي مش بتتحسب في الرصيد المتاح: العربي محتجز لصالح الحجز، والمبالغ اللي اتحوّلت للمالك خرجت من حسابك.</div>
+      </div>
 
       <div class="section-title"><h2>طلبات السحب</h2></div>
       <div class="card pad">${wd}</div>
