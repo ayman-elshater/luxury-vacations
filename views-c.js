@@ -104,7 +104,8 @@ VIEWS.admin = function (parts) {
         والتحقق من التوقيع (HMAC) بيحصل على الخادم.
       </div>
       <div class="section-title"><h2>سجل العمليات</h2></div>
-      ${paymentsLogHTML(10)}`;
+      ${paymentsLogHTML(10)}
+`;
   }
 
   const html = shell(`
@@ -148,11 +149,36 @@ ACTIONS['inspection-complete'] = function (t, d) {
       <select id="inspResult"><option value="ok">العقار موجود ومطابق للوصف</option><option value="bad">غير مطابق / غير موجود</option></select>
     </label>
     <label class="field"><span>ملاحظات المفتش</span><input id="inspNotes" placeholder="مثال: تمت الزيارة والتأكد من الشاليه والصور"></label>
+    <label class="field"><span>صور الزيارة (حتى ٤ صور)</span>
+      <input type="file" id="inspPhotos" accept="image/*" multiple>
+      <span class="hint">بتظهر للمستأجر في تقرير الزيارة على صفحة العقار.</span>
+    </label>
+    <label class="field"><span>فيديو الزيارة (اختياري)</span>
+      <input type="file" id="inspVideo" accept="video/*">
+      <span class="hint">حجم صغير قدر الإمكان — بيتحفظ على الجهاز في النسخة التجريبية.</span>
+    </label>
     <button class="btn block" id="inspSave">حفظ نتيجة الزيارة</button>`, {
     onMount: (root) => {
-      root.querySelector('#inspSave').addEventListener('click', () => {
+      root.querySelector('#inspSave').addEventListener('click', async () => {
         const result = root.querySelector('#inspResult').value;
         const notes = root.querySelector('#inspNotes').value.trim();
+        const photoFiles = Array.from((root.querySelector('#inspPhotos').files) || []).slice(0, 4);
+        const videoFile = (root.querySelector('#inspVideo').files || [])[0] || null;
+        const photos = [];
+        for (const f of photoFiles) {
+          try { photos.push({ dataUrl: await compressImage(f, 900) }); } catch (e) {}
+        }
+        let video = null;
+        if (videoFile && videoFile.size < 12 * 1024 * 1024) {
+          try {
+            video = await new Promise((res, rej) => {
+              const fr = new FileReader();
+              fr.onload = () => res({ dataUrl: fr.result, name: videoFile.name });
+              fr.onerror = rej;
+              fr.readAsDataURL(videoFile);
+            });
+          } catch (e) {}
+        }
         r.status = result === 'ok' ? 'completed' : 'failed';
         r.visitAt = new Date().toISOString();
         r.notes = notes;
@@ -160,6 +186,7 @@ ACTIONS['inspection-complete'] = function (t, d) {
           p.verification = 'inspected';
           p.inspectedAt = r.visitAt;
         }
+        r.report = { photos, video, summary: notes };
         saveDB();
         pushNotif(r.ownerId, result === 'ok'
           ? `تم فحص «${p.title}» وتوثيقه. الشارة ظاهرة على الإعلان الآن.`
