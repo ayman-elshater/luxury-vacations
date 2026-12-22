@@ -331,6 +331,11 @@ VIEWS.about = function () {
       الهيكل الحالي متقسم بشاشات منفصلة عشان يتغلف بسهولة. مفيش أي خطوة اتعملت ناحية المتاجر ولا أي مبلغ اتصرف.</p>
     </div>
 
+    <div class="card pad" style="margin-top:12px">
+      <h3 style="font-size:15px;margin-bottom:6px">صور المدن</h3>
+      <p class="small" style="line-height:1.9;margin:0">كروت المدن في الرئيسية بصور حقيقية من ويكيميديا كومنز، برخص حرة (CC BY / CC BY-SA)، وكل صورة موثّق مصدرها ومؤلفها ورخصتها في ملف <code>IMAGE-CREDITS.md</code> في الريبو. الصور لمناظر وعمارة المدن، بدون أشخاص.</p>
+    </div>
+
     <a class="btn block" style="margin-top:14px" href="#/home">رجوع للرئيسية</a>
   `, { active: '', back: true, title: 'عن النسخة' });
   return { html, title: 'عن النسخة' };
