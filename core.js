@@ -458,6 +458,21 @@ const I = {
   logo: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><circle cx="17" cy="7" r="3" fill="#ffd77a" stroke="none"/><path d="M2 15q2.5-2.5 5 0t5 0 5 0 5 0"/><path d="M2 20q2.5-2.5 5 0t5 0 5 0 5 0"/></svg>'
 };
 
+/* ---------- القلب (المفضلة) ---------- */
+function heartSvg(on, size) {
+  const s = size || 14;
+  return '<svg width="' + s + '" height="' + s + '" viewBox="0 0 24 24" fill="' + (on ? 'currentColor' : 'none')
+    + '" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M12 20s-7-4.6-7-9.4A3.9 3.9 0 0 1 12 8a3.9 3.9 0 0 1 7 2.6C19 15.4 12 20 12 20z"/></svg>';
+}
+/* عدد المفضلة — بيتجاهل أي وحدة اتشالت من البيانات */
+function favCount() {
+  const u = me();
+  if (!u) return 0;
+  const live = {};
+  (DB.properties || []).forEach((p) => { live[p.id] = 1; });
+  return (DB.favorites || []).filter((f) => f.userId === u.id && live[f.propertyId]).length;
+}
+
 /* ---------- الغلاف ---------- */
 
 /* ---------- شريط النسخة التجريبية (ثابت لحد الإطلاق الحقيقي) ---------- */
@@ -478,6 +493,7 @@ function shell(inner, opts) {
            <div class="brand" style="font-size:15px">${esc(o.title || 'ساحلي')}</div>`
         : `<a class="brand" href="#/home"><span class="logo">${I.logo}</span><span>ساحلي</span></a>`}
       <div class="top-actions">
+        ${u ? `<button class="icon-btn" data-act="favorites" aria-label="المفضلة">${heartSvg(favCount() > 0, 20)}${favCount() ? `<span class="cnt">${fmt(favCount())}</span>` : ''}</button>` : ''}
         ${u ? `<button class="icon-btn" data-act="notifs" aria-label="التنبيهات">${I.bell}${unread ? '<span class="dot"></span>' : ''}</button>` : ''}
         ${u ? `<button class="icon-btn" data-act="account" aria-label="حسابي">${I.user}</button>`
             : `<button class="icon-btn" data-act="login" aria-label="دخول" style="width:auto;padding:0 12px;font-size:13px;font-weight:800">دخول</button>`}
@@ -607,6 +623,8 @@ document.addEventListener('click', (e) => {
   e.preventDefault();
   fn(t, t.dataset);
 });
+
+ACTIONS.favorites = function () { go('#/favorites'); };
 
 window.addEventListener('hashchange', () => { closeSheet(true); render(); });
 
