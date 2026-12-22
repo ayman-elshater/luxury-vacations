@@ -506,7 +506,7 @@ VIEWS.property = function (parts) {
   const idx = gal.length ? Number(sessionStorage.getItem('gal_' + p.id) || 0) % gal.length : 0;
 
   const ruleText = p.mode === 'weeks'
-    ? `الحجز بأسابيع كاملة من <b>${WEEKDAYS[p.weekStart]}</b> إلى ${WEEKDAYS[p.weekStart]}، من أسبوع وحتى ${toAr(p.maxWeeks)} أسبوع.`
+    ? `الحجز بأسابيع كاملة من ${WEEKDAYS[p.weekStart]} إلى ${WEEKDAYS[p.weekStart]}، من أسبوع وحتى ${toAr(p.maxWeeks)} أسبوع.`
     : `الحجز بأي عدد أيام من ${toAr(p.minNights)} ليلة وحتى ${toAr(p.maxNights)} ليلة.`;
 
   const html = shell(`
@@ -579,7 +579,7 @@ VIEWS.property = function (parts) {
     </div>`}
 
     <div class="note warn small" style="margin-top:12px">
-      <b>الجدية:</b> قيمة الليلة الأولى + ١٠٪ مصاريف إدارية للتطبيق. المصاريف الإدارية لا تُسترد في أي حال من الأحوال.
+      الجدية: قيمة الليلة الأولى + ١٠٪ مصاريف إدارية للتطبيق. المصاريف الإدارية لا تُسترد في أي حال من الأحوال.
       جدية الليلة الأولى محتجزة لصالحك ومش بتتحوّل للمالك غير بعد ما تأكد استلام العقار، ولو ألغيت الحجز بتتحوّل له كتعويض.
     </div>
 
