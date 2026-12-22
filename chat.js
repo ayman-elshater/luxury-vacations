@@ -142,7 +142,7 @@ ACTIONS['chat-send'] = function () {
   const reason = contactReason(text, chatMessages(b));
   if (reason) {
     errBox.innerHTML = `<div class="note danger small" style="margin:8px 0">${esc(BLOCK_MESSAGES[reason] || BLOCK_MESSAGES.phrase)}</div>`;
-    inp.value = '';
+    inp.focus();
     return;
   }
   errBox.innerHTML = '';
