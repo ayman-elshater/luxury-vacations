@@ -13,7 +13,7 @@ VIEWS.admin = function (parts) {
       </div>`, { active: '', back: true, title: 'الإدارة' }), title: 'الإدارة'
     };
   }
-  const tab = ['inspections', 'ids', 'gateway', 'props'].indexOf(parts[0]) > -1 ? parts[0] : 'inspections';
+  const tab = ['inspections', 'ids', 'gateway', 'props', 'revenue'].indexOf(parts[0]) > -1 ? parts[0] : 'inspections';
   const props = DB.properties;
   const requests = DB.inspections.slice().sort((a, b) => (a.requestedAt < b.requestedAt ? 1 : -1));
   const paid = requests.filter((r) => r.status === 'paid');
@@ -23,10 +23,33 @@ VIEWS.admin = function (parts) {
     <button class="${tab === 'inspections' ? 'on' : ''}" data-act="admin-tab" data-tab="inspections">الفحص (${paid.length})</button>
     <button class="${tab === 'props' ? 'on' : ''}" data-act="admin-tab" data-tab="props">العقارات</button>
     <button class="${tab === 'ids' ? 'on' : ''}" data-act="admin-tab" data-tab="ids">الهويات</button>
+    <button class="${tab === 'revenue' ? 'on' : ''}" data-act="admin-tab" data-tab="revenue">الإيرادات</button>
     <button class="${tab === 'gateway' ? 'on' : ''}" data-act="admin-tab" data-tab="gateway">البوابة</button>
   </div>`;
 
   let body = '';
+
+  if (tab === 'revenue') {
+    const feeRows = [];
+    DB.bookings.forEach((b) => (b.pays || []).forEach((x) => {
+      if (x.kind === 'fee') feeRows.push({ at: x.at, code: b.code, property: (prop(b.propertyId) || {}).title || '', amount: x.amount, status: x.status });
+    }));
+    feeRows.sort((a, b) => (a.at < b.at ? 1 : -1));
+    const feeTotal = feeRows.reduce((s2, r) => s2 + r.amount, 0);
+    body = `<div class="card pad" style="margin-bottom:12px;background:#fff">
+        <div class="small muted">إجمالي المصاريف الإدارية المحصّلة (١٠٪)</div>
+        <div style="font-size:27px;font-weight:800;color:#127d3f;margin:2px 0 6px">+${money(feeTotal)}</div>
+        <div class="tiny muted">${feeRows.length} عملية · المصاريف الإدارية إيراد التطبيق، لا تُسترد في أي حال من الأحوال، ومش بتدخل محفظة المالك.</div>
+      </div>
+      <div class="card pad">
+        ${feeRows.length ? feeRows.map((r) => `<div class="kv">
+          <span style="flex:1;min-width:0">${esc(r.property)}<div class="tiny muted">${fmtTime(r.at)} · ${esc(r.code)}</div></span>
+          <b style="color:#127d3f;white-space:nowrap">+${money(r.amount)}</b>
+        </div>`).join('') : '<p class="small muted">مفيش مصاريف محصّلة بعد.</p>'}
+        <div class="kv total"><span>الإجمالي</span><b style="color:#127d3f">+${money(feeTotal)}</b></div>
+      </div>`;
+  }
+
 
   if (tab === 'inspections') {
     body = `<div class="stats" style="margin-bottom:12px">
