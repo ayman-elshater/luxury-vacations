@@ -5,7 +5,7 @@
 /* ---------- كارت حجز ---------- */
 function bookingCard(b, asOwner) {
   const p = prop(b.propertyId);
-  const st = stateOf(b);
+  const st = stateOfBooking(b);
   const other = user(asOwner ? b.tenantId : b.ownerId);
   return `
   <div class="card pad">
@@ -17,7 +17,7 @@ function bookingCard(b, asOwner) {
       <div style="width:62px;height:48px;border-radius:10px;overflow:hidden;flex:0 0 auto">${sceneSVG(p.scenes[0])}</div>
       <div style="flex:1;min-width:0">
         <div style="font-weight:800">${esc(p.title)}</div>
-        <div class="small muted">${esc(locName(p.location))} · ${fmtDateShort(b.checkIn)} ← ${fmtDateShort(b.checkOut)} · ${b.nights} ليلة</div>
+        <div class="small muted">${esc(locName(p.location))} · ${fmtDateShort(b.checkIn)} ← ${fmtDateShort(b.checkOut)} · ${nightsWord(b.nights)}</div>
       </div>
     </div>
     <div class="hr"></div>
@@ -370,7 +370,6 @@ VIEWS.policy = function () {
   const c = CONFIG.POLICY;
   const pay = CONFIG.PAYMENT || {};
   const fullDate = (iso) => new Intl.DateTimeFormat('ar-EG', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(iso + 'T12:00:00'));
-  const seasons = (c.HIGH_SEASON || []).map((s) => s.label).filter((v, i, a) => a.indexOf(v) === i).join(' · ');
   const item = (n, title, body, extra) => `
     <div class="pol-item">
       <div class="pol-num">${toAr(n)}</div>
@@ -394,7 +393,7 @@ VIEWS.policy = function () {
     </div>
 
     ${item(1, 'الإلغاء المجاني',
-      `<p>تقدر تلغي من غير أي خصم لو ألغيت قبل الدخول بـ<b>${toAr(c.FREE_CANCEL_DAYS_NORMAL)} أيام</b> في الموسم العادي، أو <b>${toAr(c.FREE_CANCEL_DAYS_HIGH)} يوم</b> في الموسم العالي (${esc(seasons)}).</p>
+      `<p>تقدر تلغي من غير أي خصم لو ألغيت قبل الدخول بـ<b>${toAr(c.FREE_CANCEL_DAYS_NORMAL)} أيام</b> في الموسم العادي، أو <b>${toAr(c.FREE_CANCEL_DAYS_HIGH)} يوم</b> في الموسم العالي (مايو – سبتمبر أو الأعياد الرسمية).</p>
        <p style="margin-top:6px"><b>الجدية ترجع كاملة</b>، والمصاريف الإدارية ${toAr(c.ADMIN_FEE_PERCENT)}٪ لا ترجع.</p>`)}
     ${item(2, 'الإلغاء المتأخر',
       `<p>بعد الميعاد: <b>الليلة الأولى تُخصم وتتحوّل للمالك</b>، والباقي المدفوع يرجع لك، والمصاريف الإدارية ${toAr(c.ADMIN_FEE_PERCENT)}٪ لا ترجع.</p>`)}
