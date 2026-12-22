@@ -599,10 +599,12 @@ VIEWS.property = function (parts) {
           return;
         }
         box.innerHTML = `
-          <div class="kv"><span>${nightsWord(q.nights)} × ${money(p.nightly)}</span><b>${money(q.rent)}</b></div>
-          <div class="kv"><span>جدية حجز الليلة الأولى — تُحتجز</span><b style="color:#a8722a">${money(q.deposit)}</b></div>
-          <div class="kv"><span>مصاريف إدارية ١٠٪ — لا تُسترد</span><b style="color:#b3261e">−${money(q.fee)}</b></div>
-          <div class="kv total"><span>المطلوب دفعه الآن</span><b style="color:#a8722a">−${money(q.total)}</b></div>
+          <div class="kv"><span>${nightsWord(q.nights)} × ${money(p.nightly)}</span><b>${money(q.rent - q.fee)}</b></div>
+          <div class="kv"><span>مصاريف إدارية ١٠٪ — لا تُسترد</span><b style="color:#b3261e">${money(q.fee)}</b></div>
+          <div class="kv"><span>الإجمالي</span><b>${money(q.rent)}</b></div>
+          <div class="kv"><span>منه جدية الليلة الأولى — تُحتجز لصالحك</span><b style="color:#a8722a">${money(q.deposit)}</b></div>
+          <div class="kv total"><span>المطلوب دفعه الآن</span><b style="color:#a8722a">${money(q.total)}</b></div>
+          ${q.rent - q.total > 0 ? `<div class="kv"><span>الباقي حسب جدول السداد</span><b>${money(q.rent - q.total)}</b></div>` : ''}
           <button class="btn block" style="margin-top:10px" data-act="start-booking" data-id="${p.id}">احجز وادفع الجدية</button>
           <p class="tiny muted" style="text-align:center;margin-top:6px">الدفع في هذه النسخة محاكاة ولا يتم تحصيل أي مبلغ.</p>`;
       };
