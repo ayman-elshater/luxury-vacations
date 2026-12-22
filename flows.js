@@ -495,7 +495,6 @@ ACTIONS['owner-reject-cancel'] = function (t, d) {
 };
 
 ACTIONS['tenant-received'] = function (t, d) {
-ACTIONS['tenant-received'] = function (t, d) {
   const b = booking(d.id);
   const p = prop(b.propertyId);
   openSheet(`
