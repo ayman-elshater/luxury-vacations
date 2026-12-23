@@ -23,7 +23,8 @@ window.UNIT_GALLERY = {
 };
 
 function unitGallery(p) {
-  const own = (p && p.photo) ? [p.photo] : ((p && p.id && window.UNIT_IMAGES) ? [window.UNIT_IMAGES[p.id]] : []);
+  const ov = (p && p.id && window.UNIT_PHOTO) ? window.UNIT_PHOTO[p.id] : null;
+  const own = ov ? [ov] : ((p && p.photo) ? [p.photo] : ((p && p.id && window.UNIT_IMAGES) ? [window.UNIT_IMAGES[p.id]] : []));
   const extra = (p && p.id && window.UNIT_GALLERY && window.UNIT_GALLERY[p.id]) || [];
   const all = own.concat(extra).filter(Boolean);
   return all.filter(function (v, i) { return all.indexOf(v) === i; });
