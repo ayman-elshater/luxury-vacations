@@ -96,6 +96,8 @@ a{color:var(--sea-500);text-decoration:none}
 .prop .foot{display:flex;align-items:flex-end;justify-content:space-between;margin-top:9px}
 .price{font-weight:800;color:var(--sea-800);font-size:16px}
 .price small{font-weight:600;color:var(--muted);font-size:12px}
+.price .old-price{font-weight:600;color:var(--muted);font-size:13px;text-decoration:line-through;margin-inline-start:4px}
+s{color:var(--muted);font-weight:600}
 .rule-tag{font-size:11.5px;font-weight:700;color:var(--sea-500);background:var(--aqua-soft);padding:3px 8px;border-radius:8px}
 
 /* ---------- chips / filters ---------- */
