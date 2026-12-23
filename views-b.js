@@ -110,10 +110,10 @@ VIEWS.owner = function (parts) {
       <div class="row between" style="align-items:baseline">
         <b style="font-size:13.5px">إيراد التطبيق ١٠٪</b><span class="tiny muted">التفاصيل ›</span>
       </div>
-      <div class="an-mini">
-        <div><span>الإيراد المؤكد</span><b>${money(anRev.conf)}</b><span>${fmt(anRev.confN)} حجز</span></div>
-        <div><span>منتظر تأكيد المالك</span><b>${money(anRev.pend)}</b><span>${fmt(anRev.pendN)} حجز</span></div>
-        <div><span>الإجمالي</span><b>${money(anRev.total)}</b><span>${fmt(anRev.totalN)} حجز</span></div>
+      <div style="margin-top:6px">
+        <div class="kv"><span>الإيراد المؤكد<div class="tiny muted"><span>${fmt(anRev.confN)} حجز</span></div></span><b style="color:#127d3f">${money(anRev.conf)}</b></div>
+        <div class="kv"><span>منتظر تأكيد المالك<div class="tiny muted"><span>${fmt(anRev.pendN)} حجز</span></div></span><b style="color:#a8722a">${money(anRev.pend)}</b></div>
+        <div class="kv total"><span>الإجمالي<div class="tiny muted"><span>${fmt(anRev.totalN)} حجز</span></div></span><b>${money(anRev.total)}</b></div>
       </div>
     </a>` : '';
   const tabsHtml = `<div class="seg" style="margin-bottom:12px">
@@ -145,7 +145,7 @@ VIEWS.owner = function (parts) {
       </div>`
     : `<div class="stats" style="margin-bottom:12px">
         <div class="stat"><b>${needAction.length}</b><span>يحتاج إجراء</span></div>
-        <div class="stat"><b>${fmt(held)}</b><span>جديات محتجزة (ج.م)</span></div>
+        <div class="stat"><b>${money(held)}</b><span>جديات محتجزة</span></div>
         <div class="stat"><b>${bookings.length}</b><span>إجمالي الحجوزات</span></div>
       </div>
       ${bookings.length ? `<div class="stack">${bookings.map((b) => bookingCard(b, true)).join('')}</div>`
