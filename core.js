@@ -3,6 +3,17 @@
    =========================================================== */
 'use strict';
 
+/* ---------- الوضع الليلي / النهاري ---------- */
+const THEME_KEY = 'sahely_theme';
+function currentTheme() { try { return localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light'; } catch (e) { return 'light'; } }
+function applyTheme(v) {
+  const t = v === 'dark' ? 'dark' : 'light';
+  try { document.documentElement.setAttribute('data-theme', t); localStorage.setItem(THEME_KEY, t); } catch (e) {}
+  const m = document.querySelector('meta[name="theme-color"]');
+  if (m) m.setAttribute('content', t === 'dark' ? '#0a1315' : '#08333c');
+}
+applyTheme(currentTheme());
+
 const APP = document.getElementById('app');
 const DAY = 86400000;
 
@@ -30,7 +41,7 @@ const amt = (v, dir, tone) => {
   const n = Math.round(Number(v) || 0);
   const sg = n === 0 ? '' : (dir === 'in' ? '+' : dir === 'out' ? '−' : '');
   const col = n === 0 ? 'var(--muted)'
-    : (tone || (dir === 'in' ? '#127d3f' : dir === 'out' ? '#b3261e' : dir === 'hold' ? '#a8722a' : 'inherit'));
+    : (tone || (dir === 'in' ? 'var(--m-in)' : dir === 'out' ? 'var(--m-out)' : dir === 'hold' ? 'var(--m-hold)' : 'inherit'));
   return '<span style="color:' + col + ';white-space:nowrap">' + (sg ? sg + '&nbsp;' : '') + money(n) + '</span>';
 };
 const dateArrow = () => (typeof isEN === 'function' && isEN() ? '→' : '←');
