@@ -43,7 +43,7 @@ window.CITY_REMAP = {
 
   const css = document.createElement('style');
   css.textContent = '.city-row{display:flex!important;flex-direction:column;gap:12px}'
-    + '.city-card{width:100%!important;display:block!important;text-align:right;overflow:hidden}'
+    + '.city-card{width:100%!important;display:block!important;text-align:start;overflow:hidden}'
     + '.city-card img{width:100%!important;height:150px!important;object-fit:cover;display:block!important}'
     + '.city-card .cc-ph{display:none!important}'
     + '.city-card{background:#fff!important}'
