@@ -97,6 +97,6 @@ const CONFIG = {
   VERIFICATION: {
     BADGE_TEXT: 'موثّق بالفحص',
     UNVERIFIED_TEXT: 'لم يتم الفحص من قبل إدارة التطبيق',
-    MEANING: 'مفتش من ساحلي زار العقار وتأكد إنه موجود ومطابق للوصف.'
+    MEANING: 'مفتش من Luxury Vacations زار العقار وتأكد إنه موجود ومطابق للوصف.'
   }
 };
