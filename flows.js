@@ -32,10 +32,14 @@ ACTIONS['start-booking'] = function () {
       <div class="kv"><span>مصاريف إدارية ${toAr(CONFIG.POLICY.ADMIN_FEE_PERCENT)}٪ من إجمالي الإقامة — لا تُسترد</span><b>${money(q.fee)}</b></div>
       <div class="kv total"><span>إجمالي الحجز</span><b>${money(q.rent)}</b></div>
       <div class="kv"><span>المطلوب الآن</span><b style="color:#a8722a">${money(q.total)}</b></div>
-      <div class="kv"><span>الباقي حسب جدول السداد</span><b>${money(q.rent - q.total)}</b></div>
+      ${q.rent - q.total > 0 ? `<div class="kv"><span>الباقي حسب جدول السداد</span><b>${money(q.rent - q.total)}</b></div>` : `<div class="tiny muted" style="margin:4px 0 2px">مفيش باقي — كل المبلغ مستحق مع الحجز.</div>`}
       <div class="hr"></div>
       <div class="tiny" style="font-weight:800;margin-bottom:4px">جدول السداد — ${esc(CONFIG.POLICY.TZ_LABEL)}</div>
-      ${q.schedule.map((st) => `<div class="kv" style="padding:5px 0"><span>${esc(st.label)}<div class="tiny muted">${fmtDate(st.due)}${st.due <= todayCairo() ? ' — مستحق مع الحجز' : ''}</div></span><b>${money(st.amount)}</b></div>`).join('')}
+      ${(() => {
+        const allNow = q.schedule.every((st) => st.due <= todayCairo());
+        if (allNow) return `<div class="kv" style="padding:5px 0"><span>كل المبلغ مستحق مع الحجز<div class="tiny muted">${fmtDate(todayCairo())}</div></span><b>${money(q.rent)}</b></div>`;
+        return q.schedule.map((st) => `<div class="kv" style="padding:5px 0"><span>${esc(st.label)}<div class="tiny muted">${fmtDate(st.due)}${st.due <= todayCairo() ? ' — مستحق مع الحجز' : ''}</div></span><b>${money(st.amount)}</b></div>`).join('');
+      })()}
     </div>
 
     <div class="note info small" style="margin-top:10px">
