@@ -125,7 +125,7 @@ VIEWS.owner = function (parts) {
   const otherN = anRev ? Math.max(0, anRev.totalN - anRev.confN - anRev.pendN) : 0;
   const revBox = anRev ? `<a class="card pad" href="#/analytics" style="display:block;color:inherit;margin-bottom:12px">
       <div class="row between" style="align-items:baseline">
-        <b style="font-size:13.5px">إيراد التطبيق ١٠٪</b><span class="tiny muted">التحليل الكامل</span>
+        <span><b style="font-size:13.5px">إيراد التطبيق ١٠٪</b> <span class="badge info" style="font-size:10px;padding:2px 6px">كل الفترات</span></span><span class="tiny muted">التحليل الكامل</span>
       </div>
       <div class="tiny muted" style="margin-top:3px">١٠٪ من إيراد وحداتك ${money(mineTotal)} — بيتحسب على الضيف فوق الإيجار</div>
       <div style="margin-top:6px">
