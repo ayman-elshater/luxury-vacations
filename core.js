@@ -521,7 +521,7 @@ function navBar(active) {
     ['account', 'حسابي', I.user]
   ];
   return `<nav class="nav"><div class="nav-in">${items.map(([k, label, ic]) =>
-    `<a href="#/${k}" class="${active === k ? 'on' : ''}">${ic}<span>${label}</span></a>`).join('')}</div></nav>`;
+    `<a href="#/${k}" class="${active === k ? 'on' : ''}">${ic}<span style="white-space:nowrap;letter-spacing:0">${label}</span></a>`).join('')}</div></nav>`;
 }
 
 /* ---------- النوافذ السفلية ---------- */
