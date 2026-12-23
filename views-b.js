@@ -10,7 +10,7 @@ function bookingCard(b, asOwner) {
   return `
   <div class="card pad">
     <div class="row between">
-      <span class="badge ${st.tone}" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:78%"><span class="pulse"></span>${esc(st.label)}</span>
+      <span class="badge ${st.tone}" style="max-width:80%;line-height:1.35"><span class="pulse"></span>${esc(st.label)}</span>
       <span class="tiny muted" style="white-space:nowrap">${esc(b.code)}</span>
     </div>
     <div class="row" style="gap:10px;margin-top:10px">
