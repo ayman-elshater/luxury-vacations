@@ -31,7 +31,7 @@ VIEWS.host = function (parts) {
         <div class="stat"><b>${toAr(done.length)}</b><span>حجز مكتمل</span></div>
         <div class="stat"><b>${avg ? toAr(avg.toFixed(1)) : '—'}</b><span>تقييم</span></div>
       </div>
-      <div class="note info small" style="margin-top:12px;text-align:right;line-height:1.9">
+      <div class="note info small" style="margin-top:12px;text-align:start;line-height:1.9">
         كل وحدة هنا بتتأكد بحجز حقيقي، والعربون محتجز لحد تأكيد الاستلام. لو المالك تراجع عن حجز، ترجع لك جدية الليلة الأولى كاملة + تعويض ليلة من ضمانه.
       </div>
     </div>
