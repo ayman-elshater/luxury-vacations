@@ -129,6 +129,8 @@ function walletOf(userId) {
 
 /* ---------- صياغة الحساب تحت كل رقم ---------- */
 const sumLine = (nums) => (nums.length ? nums.map((n) => money(n)).join(' + ') : '0');
+/* سطر قصير: المكوّنات بأرقام بس + العملة مرة واحدة */
+const shortSum = (nums) => (nums.length ? nums.map((n) => fmt(n)).join(' + ') + ' ' + (isEN() ? 'EGP' : 'ج.م') : '0');
 function availLine(parts) {
   if (!parts.length) return 'مفيش مبالغ';
   return parts.map((x, i) => {
@@ -217,29 +219,30 @@ VIEWS.wallet = function () {
       <div class="note info small" style="margin-top:8px">الأرقام دي <b>مش رصيد ليك ومش بتتحسب في محفظتك</b>: هي ضمان محتجز من المالك لصالحك، بيتحوّل لك تعويض لو المالك أخل بالحجز. عمرها ما بتظهر كدخل في سجل حركاتك.</div>
     </div>` : '';
 
-  const stats = w.isOwnerRole ? `
-      <div class="stat"><b style="color:#a8722a">${fmt(w.heldDeposits)}</b><span>عربون محتجز لك</span>
-        <div class="tiny muted" style="margin-top:4px">${sumLine(w.heldParts)}</div></div>
-      <div class="stat"><b style="color:#127d3f">+${fmt(w.available)}</b><span>متاح للسحب</span>
-        <div class="tiny muted" style="margin-top:4px">${availLine(w.availParts)}</div></div>
-    ` : `
-      <div class="stat"><b style="color:#a8722a">${fmt(w.heldDeposits)}</b><span>عربونك المحتجز</span>
-        <div class="tiny muted" style="margin-top:4px">${sumLine(w.heldParts)}</div></div>
-      <div class="stat"><b style="color:#b3261e">−${fmt(w.movedToOwner)}</b><span>اتحوّل للمالك</span>
-        <div class="tiny muted" style="margin-top:4px">${sumLine(w.movedParts)}</div></div>
-      <div class="stat"><b style="color:#127d3f">+${fmt(w.available)}</b><span>متاح للسحب</span>
-        <div class="tiny muted" style="margin-top:4px">${availLine(w.availParts)}</div></div>
-    `;
+  const feeN = w.availParts.filter((x) => x.neg && x.label === 'رسوم فحص').length;
+  const otherNeg = w.availParts.some((x) => x.neg && x.label !== 'رسوم فحص');
+  const availSub = (feeN && !otherNeg) ? 'بعد خصم ' + fmt(feeN) + ' رسوم فحص' : '';
+
+  const tile = (label, num, sub, wide) => `<div class="wtile${wide ? ' wtile-wide' : ''}">
+      <div class="wtile-l">${label}</div>
+      <div class="wtile-n">${num}</div>
+      ${sub ? `<div class="wtile-s">${sub}</div>` : ''}
+    </div>`;
+
+  const stats = w.isOwnerRole
+    ? tile('عربون محتجز لك', fmt(w.heldDeposits), shortSum(w.heldParts))
+      + tile('متاح للسحب', '+' + fmt(w.available), availSub)
+    : tile('عربونك المحتجز', fmt(w.heldDeposits), shortSum(w.heldParts))
+      + tile('اتحوّل للمالك', '−' + fmt(w.movedToOwner), shortSum(w.movedParts))
+      + tile('متاح للسحب', '+' + fmt(w.available), availSub, true);
 
   return {
     html: shell(`
-      <div class="row between" style="margin-bottom:10px">
-        <h2 style="font-size:19px">المحفظة</h2>
-        <span class="badge info">${w.isOwnerRole ? 'مالك' : 'مستأجر'}</span>
-      </div>
-
       <div class="card pad" style="background:#fff">
-        <div class="small muted">الرصيد المتاح للسحب</div>
+        <div class="row between" style="align-items:center">
+          <span class="small muted">الرصيد المتاح للسحب</span>
+          <span class="badge info">${w.isOwnerRole ? 'مالك' : 'مستأجر'}</span>
+        </div>
         <div style="font-size:27px;font-weight:800;margin:2px 0 8px;color:#127d3f">+${money(w.available)}</div>
         <div class="row" style="gap:8px">
           <button class="btn sand sm" data-act="withdraw" ${w.available <= 0 ? 'disabled' : ''}>اطلب سحب</button>
@@ -247,7 +250,7 @@ VIEWS.wallet = function () {
         <div class="tiny muted" style="margin-top:8px;line-height:1.8">الحساب: ${availLine(w.availParts)} = <b style="color:#127d3f">${money(w.available)}</b></div>
       </div>
 
-      <div class="stats" style="margin-top:12px;align-items:stretch">
+      <div class="wallet-tiles">
         ${stats}
       </div>
 
@@ -258,7 +261,7 @@ VIEWS.wallet = function () {
       <div class="card pad">
         ${rowsHtml}
         <div class="kv total"><span>الإجمالي الداخل</span><b>${amt(inTotal, 'in')}</b></div>
-        <div class="kv"><span>المسحوب</span><b style="color:#b3261e">−${money(w.withdrawnTotal)}</b></div>
+        <div class="kv"><span>المسحوب</span><b style="color:${w.withdrawnTotal ? '#b3261e' : 'var(--muted)'}">${w.withdrawnTotal ? '−' + money(w.withdrawnTotal) : money(0)}</b></div>
         <div class="kv total"><span>المتاح للسحب</span><b style="color:#127d3f">+${money(w.available)}</b></div>
       </div>
 
