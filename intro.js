@@ -3,29 +3,20 @@
    بيشتغل أول ما حد يفتح التطبيق، والتطبيق بيحمّل تحته في نفس الوقت.
    فيه زرار «تخطي» ظاهر من أول لحظة، والصوت مقفول في الأول
    (قواعد المتصفح على الموبايل) وفيه زرار لتشغيل الصوت.
-   بيتعرض مرة واحدة بس لكل جهاز، ويرجع تاني لو الملف نفسه اتغيّر
-   (يعني لو رفعت نسخة جديدة ورقّيت النسخة في CONFIG.INTRO.VERSION).
+   بيتعرض في كل مرة التطبيق يتفتح أو الصفحة تتعمل لها reload — مش بين الصفحات
+   الداخلية، لأن التنقل جوّه التطبيق مش بيعيد تحميل الصفحة.
    =========================================================== */
 
 (function () {
-  const KEY = 'lv_intro_v';
-
   function cfg() {
     const c = (typeof CONFIG !== 'undefined' && CONFIG.INTRO) || {};
     return {
       SRC: c.SRC || 'media/intro.mp4',
       POSTER: c.POSTER || 'media/intro-poster.jpg',
-      VERSION: String(c.VERSION || '1'),
       ENABLED: c.ENABLED !== false
     };
   }
 
-  function seen() {
-    try { return localStorage.getItem(KEY) === cfg().VERSION; } catch (e) { return true; }
-  }
-  function markSeen() {
-    try { localStorage.setItem(KEY, cfg().VERSION); } catch (e) {}
-  }
 
   let el = null;
   let closing = false;
@@ -33,9 +24,6 @@
   function close(reason) {
     if (!el || closing) return;
     closing = true;
-    /* «شوفه» بيتسجل لما حد يتخطاه أو الفيديو يخلص — مش لو الملف نفسه بايظ،
-       عشان لو رفعت نسخة سليمة يشتغل من أول زيارة */
-    if (reason !== 'error') markSeen();
     const node = el;
     el = null;
     node.classList.add('intro-out');
@@ -51,7 +39,7 @@
     wrap.className = 'intro';
     wrap.id = 'intro';
     wrap.innerHTML =
-      '<video id="introVideo" playsinline webkit-playsinline muted autoplay preload="auto" poster="' + c.POSTER + '" src="' + c.SRC + '"></video>' +
+      '<video id="introVideo" playsinline webkit-playsinline autoplay preload="auto" poster="' + c.POSTER + '" src="' + c.SRC + '"></video>' +
       '<div class="intro-veil"></div>' +
       '<button class="intro-skip" data-act="intro-skip" aria-label="' + (en ? 'Skip' : 'تخطي') + '">' +
         '<span>' + (en ? 'Skip' : 'تخطي') + '</span>' +
@@ -76,14 +64,29 @@
     const prog = node.querySelector('.intro-prog');
     let started = false;
 
+    /* الصوت مفتوح من أول لحظة لو المتصفح سمح. لو رفض (سياسة التشغيل التلقائي
+       بالصوت في سفاري والموبايل)، بنكمّل بنفس الفيلم مكتوم من غير ما نوقف أو نعيد،
+       وزرار الصوت يفضل ظاهر عشان لمسة واحدة تشغّله. لو حتى المكتوم اترفض،
+       بنعرض زرار تشغيل كبير — ومش بنسيب شاشة سودة ولا فريم واقف. */
     const begin = () => {
-      const p = v.play();
-      if (p && typeof p.catch === 'function') {
-        p.then(() => { started = true; }).catch(() => { showPlay(); });
-      } else {
-        started = true;
-        markSeen();
-      }
+      v.muted = false;
+      const first = v.play();
+      if (!first || typeof first.catch !== 'function') { started = true; soundBtn(true); return; }
+      first.then(() => { started = true; soundBtn(true); }).catch(() => {
+        v.muted = true;
+        soundBtn(false);
+        const second = v.play();
+        if (!second || typeof second.catch !== 'function') { started = true; return; }
+        second.then(() => { started = true; }).catch(() => { showPlay(); });
+      });
+    };
+    const soundBtn = (on) => {
+      const b = node.querySelector('.intro-sound');
+      if (!b) return;
+      b.classList.toggle('on', on);
+      const lbl = b.querySelector('span');
+      const en = (typeof isEN === 'function') && isEN();
+      if (lbl) lbl.textContent = on ? (en ? 'Mute' : 'كتم الصوت') : (en ? 'Sound on' : 'تشغيل الصوت');
     };
     const showPlay = () => { if (playBtn && !closing) playBtn.hidden = false; };
 
@@ -130,10 +133,9 @@
   };
 
   window.Intro = {
-    show: function (force) {
+    show: function () {
       const c = cfg();
       if (!c.ENABLED) return;
-      if (!force && seen()) return;
       if (el) return;
       closing = false;
       el = build();
@@ -157,7 +159,7 @@
     try {
       if (typeof Intro === 'undefined') return;
       if (document.getElementById('intro')) return;
-      Intro.show(false);
+      Intro.show();
     } catch (e) {}
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(boot, 60));
