@@ -670,7 +670,9 @@ function seedData() {
     const state = BOOKING_STATE[r[4]];
     const month = Number(checkIn.slice(5, 7));
     const summer = month >= 6 && month <= 8;
-    const createdAt = iso(now + Math.min(r[2] - 30, -1) * day);
+    /* حجز لسه بانتظار المالك = اتعمل النهاردة (مهلة الـ٢٤ ساعة لسه شغالة) */
+    const createdOff = r[4] === 2 ? -0.2 : Math.min(r[2] - 30, -1);
+    const createdAt = iso(now + createdOff * day);
     const createdDay = createdAt.slice(0, 10);
     /* ميعاد كل مرحلة: مفيش ميعاد فات إلا في حجز خلص خلاص (عشان مايتلغيش تلقائيًا) */
     const due = (v) => (r[4] === 0 ? v : (v < todayISO ? todayISO : v));
@@ -689,14 +691,14 @@ function seedData() {
       amount: s.amount,
       status: s.key === 'dep' ? (r[4] === 0 ? 'released' : 'held') : 'paid',
       ref: 'SIM-' + String(100000 + i * 37).slice(0, 6),
-      at: iso(now + Math.min(r[2] - 30, -1) * day)
+      at: iso(now + createdOff * day)
     }));
     if (r[4] !== 2) {
       pays.push({ kind: 'guarantee', amount: nightly, status: r[4] === 0 ? 'returned' : 'held',
-        ref: 'SIM-' + String(700000 + i * 53).slice(0, 6), at: iso(now + Math.min(r[2] - 29, -1) * day) });
+        ref: 'SIM-' + String(700000 + i * 53).slice(0, 6), at: iso(now + createdOff * day) });
     }
     const dueNow = steps.filter((s) => s.due <= todayISO).reduce((s2, s) => s2 + s.amount, 0);
-    const logs = BOOKING_LOG[state].map((text, k) => ({ at: iso(now + Math.min(r[2] - 30 + k, -1) * day), text }));
+    const logs = BOOKING_LOG[state].map((text, k) => ({ at: iso(now + Math.min(createdOff + k, -0.05) * day), text }));
     return {
       id: 'b' + (i + 1), code: 'BK-' + (1001 + i), propertyId: p.id, tenantId: r[1], ownerId: p.ownerId,
       checkIn, checkOut, nights, nightly, rent: total, base, deposit: rate, fee, rate, total, dueNow,
@@ -755,5 +757,5 @@ function seedData() {
       text: 'أهلًا، أيوه مسبح خاص وحديقة، والمفتاح هيتسلم من الأمن.', at: iso(now - 5 * day + 900000) }
   ];
 
-  return { version: 13, users, properties, bookings, notifs, inspections, payments, messages, withdrawals: [], guaranteeRepays: [], session: null, favorites: [] };
+  return { version: 14, users, properties, bookings, notifs, inspections, payments, messages, withdrawals: [], guaranteeRepays: [], session: null, favorites: [] };
 }
