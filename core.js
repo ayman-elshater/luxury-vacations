@@ -231,8 +231,9 @@ function sweepOwnerTimeouts() {
 function deadlineText(b) {
   const ms = ownerDeadline(b).getTime() - Date.now();
   if (ms <= 0) return 'انتهت المهلة';
-  const h = Math.floor(ms / 3600000), m = Math.round((ms % 3600000) / 60000);
-  if (h >= 1) return 'فاضل ' + toAr(h) + ' ساعة و' + toAr(m) + ' دقيقة';
+  let h = Math.floor(ms / 3600000), m = Math.round((ms % 3600000) / 60000);
+  if (m === 60) { h += 1; m = 0; }
+  if (h >= 1) return 'فاضل ' + toAr(h) + ' ساعة' + (m ? ' و' + toAr(m) + ' دقيقة' : '');
   return 'فاضل ' + toAr(m) + ' دقيقة';
 }
 function unlockUnit(propertyId) {
