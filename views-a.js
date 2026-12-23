@@ -343,7 +343,7 @@ VIEWS.search = function () {
 
     <div class="row between" style="margin:10px 2px 10px">
       <span class="small muted">${toAr(list.length)} نتيجة</span>
-      <select id="sortSel" style="border:1.5px solid var(--line);border-radius:10px;padding:6px 8px;font-size:13px;font-weight:700;background:#fff">
+      <select id="sortSel" style="border:1.5px solid var(--line);border-radius:10px;padding:6px 8px;font-size:13px;font-weight:700;background:var(--card)">
         <option value="default" ${FILTERS.sort === 'default' ? 'selected' : ''}>افتراضي (الأعلى تقييمًا)</option>
         <option value="cheap" ${FILTERS.sort === 'cheap' ? 'selected' : ''}>الأرخص الأول</option>
         <option value="expensive" ${FILTERS.sort === 'expensive' ? 'selected' : ''}>الأغلى الأول</option>
