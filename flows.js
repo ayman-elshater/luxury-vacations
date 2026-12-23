@@ -305,7 +305,7 @@ ACTIONS['owner-cancel'] = function (t, d) {
     ${sheetHead('إلغاء من المالك', b.code)}
     <div class="note danger small">
       إلغاء الحجز بعد التأكيد معناه إن المستأجر مش هستلم العقار. حسب قواعد التطبيق:
-      <br>• يترد له كل اللي دفعه ما عدا المصاريف الإدارية ١٠٪: <b>${money(oc.refund)}</b> (دفع ${money(oc.paid)}).
+      <br>• يترد له كل اللي دفعه ما عدا ١٠٪ من الإيجار (${money(oc.fee)} من أصل ${money(oc.paid)} مدفوعة): <b>${money(oc.refund)}</b>.
       <br>• ويتعوّض ليلة واحدة من ضمان المالك: <b>${money(oc.compensation)}</b>.
       <br>• الوحدة تتقفل من العرض لحد ما تغطّي النقص في ضمانها.
     </div>
