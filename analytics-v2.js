@@ -158,17 +158,18 @@ function anInner(u, isOwner) {
   inWin.forEach((b) => {
     const p = prop(b.propertyId) || {};
     const k = p.id || b.propertyId;
-    byUnit[k] = byUnit[k] || { v: 0, n: 0, name: p.title || k };
+    byUnit[k] = byUnit[k] || { v: 0, n: 0, cnt: 0, name: p.title || k };
     byUnit[k].v += (b.fee || 0);
     byUnit[k].n += (b.nights || 0);
+    byUnit[k].cnt += 1;
   });
-  const unitRows = Object.keys(byUnit).map((k) => ({ name: byUnit[k].name, v: byUnit[k].v, n: byUnit[k].n }))
+  const unitRows = Object.keys(byUnit).map((k) => ({ name: byUnit[k].name, v: byUnit[k].v, n: byUnit[k].n, cnt: byUnit[k].cnt }))
     .sort((a, b) => b.v - a.v);
   const unitSum = unitRows.reduce((s, r) => s + r.v, 0) || 1;
   unitRows.forEach((r) => { r.share = (r.v / unitSum) * 100; });
 
   const topArea = areaRows[0], topUnit = unitRows[0];
-  const bestSold = unitRows.slice().sort((a, b) => b.n - a.n)[0];
+  const bestSold = unitRows.slice().sort((a, b) => b.cnt - a.cnt)[0];
 
   const periodBtns = AN_PERIODS.map((p) => `<button class="an-p${p.id === AN_PERIOD ? ' on' : ''}" data-act="an-period" data-p="${p.id}">${p.label}</button>`).join('');
 
@@ -207,13 +208,13 @@ function anInner(u, isOwner) {
     <div class="card pad" style="margin-top:12px">
       <div class="row between" style="align-items:baseline"><b style="font-size:13.5px">أكثر شاليه مبيعًا</b><span class="tiny muted">بعدد الحجوزات</span></div>
       ${bestSold ? `<div style="margin-top:6px"><b style="font-size:15px">${esc(bestSold.name)}</b>
-        <div class="tiny muted" style="margin-top:2px">${fmt(bestSold.n)} حجز · ${fmt(bestSold.nights)} ليلة · ${money(bestSold.v)} إيراد تطبيق</div></div>`
+        <div class="tiny muted" style="margin-top:2px">${fmt(bestSold.cnt)} حجز · ${fmt(bestSold.n)} ليلة · ${money(bestSold.v)} إيراد تطبيق</div></div>`
         : `<p class="small muted" style="margin-top:6px">مفيش حجوزات في الفترة دي.</p>`}
     </div>
     <div class="card pad" style="margin-top:8px">
       <div class="row between" style="align-items:baseline"><b style="font-size:13.5px">أعلى شاليه إيرادًا</b><span class="tiny muted">بإيراد التطبيق</span></div>
       ${topUnit ? `<div style="margin-top:6px"><b style="font-size:15px">${esc(topUnit.name)}</b>
-        <div class="tiny muted" style="margin-top:2px">${money(topUnit.v)} · ${fmt(topUnit.n)} ليلة · ${toArSafe(Math.round(topUnit.share))}٪ من إيراد الفترة</div></div>`
+        <div class="tiny muted" style="margin-top:2px">${money(topUnit.v)} · ${fmt(topUnit.cnt)} حجز · ${fmt(topUnit.n)} ليلة · ${toArSafe(Math.round(topUnit.share))}٪ من إيراد الفترة</div></div>`
         : `<p class="small muted" style="margin-top:6px">مفيش حجوزات في الفترة دي.</p>`}
     </div>
 
