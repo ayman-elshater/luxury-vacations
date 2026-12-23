@@ -92,6 +92,10 @@ function anYearOpts(sel, y0, y1) {
   return out;
 }
 
+const AN_M_SHORT_AR = ['ينا', 'فبر', 'مار', 'أبر', 'ماي', 'يون', 'يول', 'أغس', 'سبت', 'أكت', 'نوف', 'دس'];
+const AN_M_SHORT_EN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const anMonthShort = () => (EN_ON() ? AN_M_SHORT_EN : AN_M_SHORT_AR);
+
 const isoOf = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 
 function anBucketsIn(period, from, to) {
@@ -108,7 +112,7 @@ function anBucketsIn(period, from, to) {
     while (y < d1.getFullYear() || (y === d1.getFullYear() && m <= d1.getMonth())) {
       const last = new Date(y, m + 1, 0).getDate();
       const mm = String(m + 1).padStart(2, '0');
-      out.push({ key: y + '-' + mm, label: monthNames()[m], from: y + '-' + mm + '-01', to: y + '-' + mm + '-' + String(last).padStart(2, '0') });
+      out.push({ key: y + '-' + mm, label: anMonthShort()[m], from: y + '-' + mm + '-01', to: y + '-' + mm + '-' + String(last).padStart(2, '0') });
       m += 1;
       if (m > 11) { m = 0; y += 1; }
     }
@@ -140,14 +144,18 @@ function anShort(n) {
   return fmt(Math.round(v));
 }
 
-function anChart(buckets, valueOf, fmtVal, title, subLabel, totalLabel) {
+function anChart(buckets, valueOf, fmtVal, title, subLabel, totalLabel, valOf) {
   const vals = buckets.map((x) => valueOf(x));
   const max = Math.max.apply(null, vals.concat([1]));
-  const sum = vals.reduce((s, v) => s + v, 0);
+  const sum = vals.reduce((s2, v) => s2 + v, 0);
+  const n = buckets.length;
+  const dense = n > 13;
+  const every = Math.ceil(n / 12);
+  const val = valOf || ((v) => anShort(v));
   const bars = buckets.map((b, i) => `<div class="an-col">
-      <div class="an-val">${vals[i] ? anShort(vals[i]) : '—'}</div>
-      <div class="an-bar" style="height:${Math.max(vals[i] ? 6 : 2, Math.round((vals[i] / max) * 72))}px;${vals[i] ? '' : 'opacity:.22'}"></div>
-      <div class="an-lab">${esc(b.label)}</div>
+      <div class="an-val" style="font-size:${dense ? 7 : 8}px">${vals[i] ? val(vals[i]) : '·'}</div>
+      <div class="an-bar" style="height:${Math.max(vals[i] ? 5 : 2, Math.round((vals[i] / max) * 78))}px;${vals[i] ? '' : 'opacity:.22'}"></div>
+      <div class="an-lab" style="font-size:${dense ? 7 : 8.5}px">${i % every === 0 ? esc(b.label) : ''}</div>
     </div>`).join('');
   return `<div class="card pad">
       <div class="row between" style="align-items:baseline"><b style="font-size:13.5px">${title}</b>
@@ -193,10 +201,10 @@ function anInner(u, isOwner) {
 
   const feeChart = anChart(buckets,
     (b) => inWin.filter((x) => anIn(x, b.from, b.to)).reduce((s, x) => s + (x.fee || 0), 0),
-    (v) => money(v), 'إيراد التطبيق ١٠٪ لكل ' + anUnitWord(AN_PERIOD), 'نفس رقم البطاقة', 'مطابق لسطر «إيراد التطبيق ١٠٪» في البطاقة');
+    (v) => money(v), 'إيراد التطبيق ١٠٪ لكل ' + anUnitWord(AN_PERIOD), 'الأرقام بالألف', 'مطابق لسطر «إيراد التطبيق ١٠٪» في البطاقة', (v) => fmt(Math.round(v / 1000)));
   const nightChart = anChart(buckets,
     (b) => inWin.filter((x) => anIn(x, b.from, b.to)).reduce((s, x) => s + (x.nights || 0), 0),
-    (v) => fmt(v) + ' ليلة', 'الليالي المبيعة لكل ' + anUnitWord(AN_PERIOD), 'من البطاقة', 'مطابق لعدد الليالي في البطاقة');
+    (v) => fmt(v) + ' ليلة', 'الليالي المبيعة لكل ' + anUnitWord(AN_PERIOD), 'بالليالي', 'مطابق لعدد الليالي في البطاقة', (v) => fmt(v));
 
   // تقسيم بالمنطقة
   const byArea = {};
