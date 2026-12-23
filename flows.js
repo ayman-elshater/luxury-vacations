@@ -234,7 +234,7 @@ ACTIONS['owner-confirm'] = function (t, d) {
     ${sheetHead('تأكيد الحجز ودفع الضمان', b.code)}
     <div class="card pad flat">
       <div class="kv"><span>العقار</span><b>${esc(p.title)}</b></div>
-      <div class="kv"><span>التواريخ</span><b>${fmtDateShort(b.checkIn)} ← ${fmtDateShort(b.checkOut)}</b></div>
+      <div class="kv"><span>التواريخ</span><b>${fmtDateShort(b.checkIn)} ${dateArrow()} ${fmtDateShort(b.checkOut)}</b></div>
       <div class="kv"><span>جدية المستأجر (محتجزة ومضمونة لك)</span><b>${money(b.deposit)}</b></div>
       <div class="kv total"><span>ضمان المالك المطلوب الآن</span><b>${money(b.guarantee)}</b></div>
     </div>
