@@ -342,5 +342,14 @@ const EN_DICT = {
   "أكدت منى إبراهيم استلام «فيلا لؤلؤة هاسيندا». تم تحويل الجدية لك وإرجاع الضمان.": "Mona Ibrahim confirmed handover of «Hacienda Pearl Villa». The deposit was transferred to you and your guarantee returned.",
   "حجز جديد BK-1044 على «شاليه بانوراما البحر» بانتظار تأكيدك خلال ٢٤ ساعة.": "New booking BK-1044 for «Panorama Sea Chalet» — awaiting your confirmation within 24 hours.",
   "حجز جديد BK-1043 على «شاليه رملة بيضاء» بانتظار تأكيدك خلال ٢٤ ساعة.": "New booking BK-1043 for «White Sands Chalet» — awaiting your confirmation within 24 hours.",
-  "حجز BK-1043 اتلغى تلقائيًا لأن ضمان الوحدة ما اتدفعش خلال ٢٤ ساعة. الوحدة «شاليه رملة بيضاء» اتقفلت من العرض لحد ما ترفع ضمانها.": "Booking BK-1043 was cancelled automatically because the unit guarantee was not paid within 24 hours. The unit «White Sands Chalet» is closed until its guarantee is topped up."
+  "حجز BK-1043 اتلغى تلقائيًا لأن ضمان الوحدة ما اتدفعش خلال ٢٤ ساعة. الوحدة «شاليه رملة بيضاء» اتقفلت من العرض لحد ما ترفع ضمانها.": "Booking BK-1043 was cancelled automatically because the unit guarantee was not paid within 24 hours. The unit «White Sands Chalet» is closed until its guarantee is topped up.",
+  "آخر التحديثات": "Latest updates",
+  "تم التسليم": "Handover",
+  "مفتوحة": "Open",
+  "مقفولة": "Closed",
+  "إرسال": "Send",
+  "مفيش رسائل بعد. ابدأ المحادثة.": "No messages yet. Start the conversation.",
+  "الأرقام ممنوعة في المحادثة، وكذلك أي وسيلة تواصل خارج التطبيق — الرسائل بتتراجع تلقائيًا.": "Numbers are not allowed in chat, and neither is any contact method outside the app. Messages are checked automatically.",
+  "صورة البطاقة محفوظة على جهازك في هذه النسخة. في التشغيل الحقيقي: مشفرة عند التخزين، ومتاحة لك والإدارة فقط، ومش بتتسجل في أي لوج.": "The card image is stored on your device in this version. In production it is encrypted at rest, visible only to you and the admin team, and never written to logs.",
+  "مستأجر · 01000000001": "Tenant · 01000000001"
 };
