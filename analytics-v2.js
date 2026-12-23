@@ -152,11 +152,14 @@ function anChart(buckets, valueOf, fmtVal, title, subLabel, totalLabel, valOf) {
   const dense = n > 13;
   const every = Math.ceil(n / 12);
   const val = valOf || ((v) => anShort(v));
-  const bars = buckets.map((b, i) => `<div class="an-col">
-      <div class="an-val" style="font-size:${dense ? 7 : 8}px">${vals[i] ? val(vals[i]) : '·'}</div>
+  const bars = buckets.map((b, i) => {
+    const vt = vals[i] ? String(val(vals[i])) : '·';
+    const vert = dense && vt.length > 4;
+    return `<div class="an-col">
+      <div class="an-val${vert ? ' vert' : ''}" style="font-size:${dense ? 8 : 8.5}px">${esc(vt)}</div>
       <div class="an-bar" style="height:${Math.max(vals[i] ? 5 : 2, Math.round((vals[i] / max) * 78))}px;${vals[i] ? '' : 'opacity:.22'}"></div>
       <div class="an-lab" style="font-size:${dense ? 7 : 8.5}px">${i % every === 0 ? esc(b.label) : ''}</div>
-    </div>`).join('');
+    </div>`; }).join('');
   return `<div class="card pad">
       <div class="row between" style="align-items:baseline"><b style="font-size:13.5px">${title}</b>
         <span class="tiny muted">${subLabel}</span></div>
