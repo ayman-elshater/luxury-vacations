@@ -244,7 +244,7 @@ EN_RULES.unshift(
   [/^(.+) — مستحق مع الحجز$/, (m, a) => tEnDeep(a) + ' — due at booking'],
   [/^بعد خصم (\S+) رسوم فحص$/, (m, a) => 'after ' + a + ' inspection fees'],
   [/^(.+) — Luxury Vacations$/, (m, a) => tEnDeep(a) + ' — Luxury Vacations'],
-  [/^Luxury Vacations — حجز شاليهات وفيلات السواحل$/, () => 'Luxury Vacations — Chalet and villa booking on the coast'],
+  [/^Luxury Vacations — حجز شاليهات وفيلات$/, () => 'Luxury Vacations — Chalet and villa booking'],
   [/^مصاريف إدارية (\S+) مرتجعة \((.+)\) — (.+)$/, (m, a, b, c) => 'Admin fee ' + pct(a) + ' refunded (' + tEnDeep(b) + ') — ' + tEnDeep(c)],
   [/^مصاريف إدارية (\S+) — لا تُسترد — (.+)$/, (m, a, b) => 'Admin fee ' + pct(a) + ' — not refunded — ' + tEnDeep(b)],
   [/^جدية حجز مرتجعة — (.+)$/, (m, a) => 'Booking deposit refunded — ' + tEnDeep(a)],

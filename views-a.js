@@ -169,7 +169,7 @@ VIEWS.home = function () {
     <div class="hero">
       <div class="art"><img class="ph-img hero-owner" src="img/hero-owner%20(2).jpg" alt="" onerror="this.remove()"></div>
       <div class="overlay">
-        <h1>شاليهات وفيلات السواحل</h1>
+        <h1>شاليهات وفيلات</h1>
         <p>احجز بثقة: جدية حجزك محتجزة، وضمان المالك يحميك.</p>
         <div class="cta">
           <a class="btn sand" href="#/search">${I.search} ابحث الآن</a>

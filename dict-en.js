@@ -62,7 +62,7 @@ const EN_DICT = {
     'Demo version — sample data only, no real payments. Please do not use your real details or photos.',
 
   /* الرئيسية */
-  'شاليهات وفيلات السواحل': 'Chalets and villas on the coast',
+  'شاليهات وفيلات': 'Chalets and villas',
   'احجز بثقة: جدية حجزك محتجزة، وضمان المالك يحميك.': 'Book with confidence: your deposit is held, and the owner guarantee protects you.',
   'ابحث الآن': 'Search now',
   'سجّل عقارك': 'List your property',
