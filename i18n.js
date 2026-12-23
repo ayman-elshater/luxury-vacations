@@ -15,6 +15,12 @@ const isEN = () => LANG === 'en';
 const EN_RULES = [
   [/^(\S+) حجز$/, (m, a) => a + (a === '1' ? ' booking' : ' bookings')],
   [/^تكملة لحد (\S+)٪ من الإجمالي$/, (m, a) => 'Top up to ' + a + '% of the total'],
+  [/^فاضل (\S+) ساعة و(\S+) دقيقة$/, (m, a, b) => a + 'h ' + b + 'm left'],
+  [/^فاضل (\S+) ساعة$/, (m, a) => a + 'h left'],
+  [/^فاضل (\S+) دقيقة$/, (m, a) => a + 'm left'],
+  [/^(\S+) م²$/, (m, a) => a + ' m²'],
+  [/^أقل مدة (\S+) ليلة$/, (m, a) => 'Minimum ' + a + (a === '1' ? ' night' : ' nights')],
+  [/^عرض ساري لحد (.+)$/, (m, a) => 'Offer valid until ' + tEnDeep(a)],
   [/^(\S+) ليالي$/, (m, a) => a + ' nights'],
   [/^(\S+) ليلة$/, (m, a) => a + (a === '1' ? ' night' : ' nights')],
   [/^(\S+) وحدة$/, (m, a) => a + ' units'],
