@@ -35,8 +35,10 @@ function anBuckets(period) {
   const out = [];
   const now = new Date();
   if (period === 'year') {
-    for (let i = p.n - 1; i >= 0; i--) {
-      const y = now.getFullYear() - i;
+    const cur = now.getFullYear();
+    const ys = (DB.bookings || []).map((b) => Number(String(b.checkIn || '').slice(0, 4))).filter((y) => y > 2000);
+    const first = ys.length ? Math.min.apply(null, ys.concat([cur])) : cur;
+    for (let y = Math.max(first, cur - 5); y <= cur; y++) {
       out.push({ key: String(y), label: EN_ON() ? String(y) : toAr(String(y)), from: y + '-01-01', to: y + '-12-31' });
     }
     return out;
@@ -73,6 +75,12 @@ function anBuckets(period) {
 }
 
 const anIn = (b, from, to) => (b.checkIn || '') >= from && (b.checkIn || '') <= to;
+/* تاريخ بالسنة على الطرفين دايمًا — من غير فاصل آلاف في السنة */
+const anDay = (iso) => {
+  const q = String(iso || '').split('-').map(Number);
+  if (!q[0]) return '';
+  return fmt(q[2]) + ' ' + monthNames()[q[1] - 1] + ' ' + (EN_ON() ? String(q[0]) : toAr(String(q[0])));
+};
 
 function anChart(buckets, valueOf, fmtVal, title, peakLabel) {
   const vals = buckets.map((x) => valueOf(x));
@@ -120,6 +128,9 @@ VIEWS.analytics = function () {
   const from = buckets[0].from, to = buckets[buckets.length - 1].to;
 
   const inWin = mine.filter((b) => anIn(b, from, to));
+  const winDates = mine.map((b) => b.checkIn).filter(Boolean).sort();
+  const winFrom = winDates.filter((x) => x >= from)[0] || from;
+  const winTo = winDates.filter((x) => x <= to).slice(-1)[0] || to;
   const winRev = anRevenue(inWin);
   const winNights = inWin.reduce((s, b) => s + (b.nights || 0), 0);
 
@@ -165,17 +176,18 @@ VIEWS.analytics = function () {
   const html = shell(`
     <div class="card pad" style="background:#fff">
       <div class="row between" style="align-items:center;margin-bottom:2px">
-        <b style="font-size:13.5px">ملخص الإيراد</b>
+        <b style="font-size:13.5px">إيراد التطبيق</b>
         <span class="badge info">${isOwner ? 'مالك' : 'إدارة'}</span>
       </div>
-      <div class="kv"><span>قيمة الإقامة المبيعة<div class="tiny muted">${fmt(rev.totalN)} حجز · ${fmt(rev.nights)} ليلة</div></span><b>${money(rev.accom)}</b></div>
-      <div class="kv total"><span>إيراد التطبيق ١٠٪<div class="tiny muted">${fmt(rev.totalN)} حجز</div></span><b>${money(rev.total)}</b></div>
-      <div class="kv"><span>الإيراد المؤكد<div class="tiny muted">${fmt(rev.confN)} حجز</div></span><b style="color:#127d3f">${money(rev.conf)}</b></div>
-      <div class="kv"><span>منتظر تأكيد المالك<div class="tiny muted">${fmt(rev.pendN)} حجز · خلال ٢٤ ساعة</div></span><b style="color:#a8722a">${money(rev.pend)}</b></div>
+      <div class="tiny muted" style="margin-bottom:6px">${anDay(winFrom)} — ${anDay(winTo)}</div>
+      <div class="kv"><span>قيمة الإقامة المبيعة<div class="tiny muted"><span>${fmt(winRev.totalN)} حجز</span> · <span>${fmt(winRev.nights)} ليلة</span></div></span><b>${money(winRev.accom)}</b></div>
+      <div class="kv total"><span>إيراد التطبيق ١٠٪<div class="tiny muted"><span>${fmt(winRev.totalN)} حجز</span></div></span><b>${money(winRev.total)}</b></div>
+      <div class="kv"><span>الإيراد المؤكد<div class="tiny muted"><span>${fmt(winRev.confN)} حجز</span></div></span><b style="color:#127d3f">${money(winRev.conf)}</b></div>
+      <div class="kv"><span>منتظر تأكيد المالك<div class="tiny muted"><span>${fmt(winRev.pendN)} حجز</span> · خلال ٢٤ ساعة</div></span><b style="color:#a8722a">${money(winRev.pend)}</b></div>
     </div>
 
     <div class="an-periods">${periodBtns}</div>
-    <div class="tiny muted" style="margin:2px 2px 10px">${fmtDateShort(from)} — ${fmtDateShort(to)} · ${fmt(winNights)} ليلة · ${money(winRev.total)} إيراد الفترة</div>
+    <div class="tiny muted" style="margin:2px 2px 10px">${anDay(winFrom)} — ${anDay(winTo)} · <span>${fmt(winNights)} ليلة</span></div>
 
     <div class="stack">
       ${feeChart}
