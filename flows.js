@@ -210,7 +210,9 @@ ACTIONS['booking-details'] = function (t, d) {
     </div>
 
     <div class="card pad flat" style="margin-top:10px">
-      <div class="kv"><span>إيجار ${nightsWord(b.nights)}</span><b>${money(b.rent)}</b></div>
+      <div class="kv"><span>إيجار ${nightsWord(b.nights)}</span><b>${money(b.base != null ? b.base : b.rent - b.fee)}</b></div>
+      <div class="kv"><span>مصاريف إدارية ١٠٪</span><b>${money(b.fee)}</b></div>
+      <div class="kv"><span>إجمالي الحجز</span><b>${money(b.total)}</b></div>
       <div class="kv"><span>جدية الحجز (ليلة + ١٠٪)</span><b>${money(b.deposit)}</b></div>
       <div class="kv"><span>ضمان المالك (قيمة يوم)</span><b>${money(b.guarantee)}</b></div>
       <div class="hr"></div>
