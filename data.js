@@ -225,7 +225,7 @@ function seedData() {
     { id: 'u-tenant8', role: 'tenant', name: 'ياسمين الشريف', phone: '01000000012', pin: '1234',
       nationalId: '29602101207788', since: '2026-02-27', verified: true,
       idDoc: { at: '2026-02-27T10:00:00.000Z', status: 'verified', ref: 'ID-Y44KD' } },
-    { id: 'u-admin', role: 'admin', name: 'إدارة ساحلي', phone: '01000000009', pin: '1234',
+    { id: 'u-admin', role: 'admin', name: 'إدارة Luxury Vacations', phone: '01000000009', pin: '1234',
       nationalId: '', since: '2024-01-01', verified: true, idDoc: null }
   ];
 
