@@ -613,7 +613,8 @@ function render() {
   const fn = VIEWS[name] || VIEWS.home;
   const v = fn ? fn(parts.slice(1)) : { html: '<p>غير موجود</p>' };
   APP.innerHTML = v.html;
-  document.title = (v.title ? v.title + ' — ' : '') + 'ساحلي';
+  const _title = (v.title ? v.title + ' — ' : '') + 'ساحلي';
+  document.title = (typeof isEN === 'function' && isEN() && typeof tEn === 'function') ? tEn(_title) : _title;
   if (v.mount) v.mount();
   if (!v.keepScroll) window.scrollTo(0, 0);
   try { sweepNumbers(document.body); } catch (e) {}
