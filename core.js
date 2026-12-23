@@ -547,7 +547,7 @@ function shell(inner, opts) {
       ${o.back
         ? `<button class="icon-btn" data-act="back" aria-label="رجوع">${I.back}</button>
            <div class="brand" style="font-size:15px">${esc(o.title || 'Luxury Vacations')}</div>`
-        : `<a class="brand" href="#/home"><span class="logo">${I.logo}</span><span>Luxury Vacations</span></a>`}
+        : `<a class="brand" href="#/home"><span class="logo">${I.logo}</span><span style="white-space:nowrap;font-size:15px;letter-spacing:0">Luxury Vacations</span></a>`}
       <div class="top-actions">
         ${typeof langBtn === 'function' ? langBtn() : ''}
         ${u ? `<button class="icon-btn" data-act="favorites" aria-label="المفضلة">${heartSvg(favCount() > 0, 20)}${favCount() ? `<span class="cnt">${fmt(favCount())}</span>` : ''}</button>` : ''}
