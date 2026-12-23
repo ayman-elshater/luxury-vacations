@@ -37,12 +37,12 @@ const money = (n) => fmtNum(n) + (EN_ON() ? ' EGP' : ' ج.م');
 
 /* مبلغ بإشارة: الإشارة قبل الرقم وبمسافة (عشان تطلع على يمينه في العربي)،
    والناقص بعلامة − الحقيقية. الصفر رمادي من غير إشارة. */
-const amt = (v, dir, tone) => {
+const amt = (v, dir, tone, bare) => {
   const n = Math.round(Number(v) || 0);
   const sg = n === 0 ? '' : (dir === 'in' ? '+' : dir === 'out' ? '−' : '');
   const col = n === 0 ? 'var(--muted)'
     : (tone || (dir === 'in' ? 'var(--m-in)' : dir === 'out' ? 'var(--m-out)' : dir === 'hold' ? 'var(--m-hold)' : 'inherit'));
-  return '<span style="color:' + col + ';white-space:nowrap">' + (sg ? sg + '&nbsp;' : '') + money(n) + '</span>';
+  return '<span style="color:' + col + ';white-space:nowrap">' + (sg ? sg + '&nbsp;' : '') + (bare ? fmtNum(n) : money(n)) + '</span>';
 };
 const dateArrow = () => (typeof isEN === 'function' && isEN() ? '→' : '←');
 const uid = (p) => (p || 'id') + '-' + Math.random().toString(36).slice(2, 8);
