@@ -181,8 +181,8 @@ VIEWS.analytics = function () {
       </div>
       <div class="kv"><span>قيمة الإقامة المبيعة<div class="tiny muted"><span>${fmt(winRev.totalN)} حجز</span> · <span>${fmt(winRev.nights)} ليلة</span></div></span><b>${money(winRev.accom)}</b></div>
       <div class="kv total"><span>إيراد التطبيق ١٠٪<div class="tiny muted"><span>${fmt(winRev.totalN)} حجز</span></div></span><b>${money(winRev.total)}</b></div>
-      <div class="kv"><span>الإيراد المؤكد<div class="tiny muted"><span>${fmt(winRev.confN)} حجز</span></div></span><b style="color:#127d3f">${money(winRev.conf)}</b></div>
-      <div class="kv"><span>منتظر تأكيد المالك<div class="tiny muted"><span>${fmt(winRev.pendN)} حجز · خلال ٢٤ ساعة</span></div></span><b style="color:#a8722a">${money(winRev.pend)}</b></div>
+      <div class="kv"><span>الإيراد المؤكد<div class="tiny muted"><span>${fmt(winRev.confN)} حجز</span></div></span><b style="color:var(--m-in)">${money(winRev.conf)}</b></div>
+      <div class="kv"><span>منتظر تأكيد المالك<div class="tiny muted"><span>${fmt(winRev.pendN)} حجز · خلال ٢٤ ساعة</span></div></span><b style="color:var(--m-hold)">${money(winRev.pend)}</b></div>
     </div>
 
     <div class="an-periods">${periodBtns}</div>
