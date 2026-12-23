@@ -262,7 +262,7 @@ VIEWS.account = function () {
     <div class="card pad" style="text-align:center">
       <div style="width:66px;height:66px;border-radius:50%;background:var(--aqua-soft);display:grid;place-items:center;margin:0 auto 8px;color:var(--sea-500)">${I.user}</div>
       <h2 style="font-size:18px">${esc(u.name)}</h2>
-      <div class="small muted">${u.role === 'owner' ? 'مالك عقار' : u.role === 'admin' ? 'إدارة ساحلي' : 'مستأجر'} · ${esc(u.phone)}</div>
+      <div class="small muted">${u.role === 'owner' ? 'مالك عقار' : u.role === 'admin' ? 'إدارة Luxury Vacations' : 'مستأجر'} · ${esc(u.phone)}</div>
       <div class="row" style="justify-content:center;gap:6px;margin-top:8px">
         ${u.verified ? `<span class="badge ok">${I.check} هوية موثقة</span>` : ''}
         <span class="badge muted">نسخة تجريبية</span>
@@ -516,7 +516,7 @@ VIEWS.login = function () {
       <div style="width:64px;height:64px;border-radius:18px;background:linear-gradient(160deg,#19b0ab,#0d5560);display:grid;place-items:center;margin:0 auto 10px">
         <span style="width:34px;height:34px;display:block">${I.logo}</span>
       </div>
-      <h2 style="font-size:20px">أهلًا بيك في ساحلي</h2>
+      <h2 style="font-size:20px">أهلًا بيك في Luxury Vacations</h2>
       <p class="small muted">سجّل دخول أو اعمل حساب جديد</p>
     </div>
 
