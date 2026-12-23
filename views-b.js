@@ -97,7 +97,7 @@ VIEWS.owner = function (parts) {
       <button class="btn sm" data-act="switch-demo" data-role="owner" style="margin-top:10px">دخول تجريبي كمالك</button></div>`, { active: 'account' }), title: 'لوحة المالك' };
   }
 
-  const tab = parts[0] === 'props' ? 'props' : (parts[0] === 'new' ? 'new' : (parts[0] === 'bookings' ? 'bookings' : 'mine'));
+  const tab = parts[0] === 'props' ? 'props' : (parts[0] === 'new' ? 'new' : (parts[0] === 'bookings' ? 'bookings' : (parts[0] === 'analytics' ? 'analytics' : 'mine')));
   if (tab === 'new') return viewAddProperty();
 
   const props = ownerProps(u.id);
@@ -158,13 +158,14 @@ VIEWS.owner = function (parts) {
       </a>`).join('')}
     </div>`;
 
-  const tabsHtml = `<div class="seg" style="margin-bottom:12px">
+  const tabsHtml = `<div class="seg tight" style="margin-bottom:12px">
     <button class="${tab === 'mine' ? 'on' : ''}" data-act="owner-tab" data-tab="mine">شاليهاتي</button>
     <button class="${tab === 'bookings' ? 'on' : ''}" data-act="owner-tab" data-tab="bookings">الحجوزات</button>
     <button class="${tab === 'props' ? 'on' : ''}" data-act="owner-tab" data-tab="props">عقاراتي</button>
+    <button class="${tab === 'analytics' ? 'on' : ''}" data-act="owner-tab" data-tab="analytics">التحليلات</button>
   </div>`;
 
-  const body = tab === 'mine' ? mineHtml : tab === 'props' 
+  const body = tab === 'analytics' ? (typeof anInner === 'function' ? anInner(u, true) : '<p class="small muted">التحليلات مش متاحة.</p>') : tab === 'mine' ? mineHtml : tab === 'props' 
     ? `<div class="stack">
         ${props.map((p) => `<div class="card pad">
           <div class="row" style="gap:10px">
@@ -609,7 +610,7 @@ ACTIONS.notifs = function () {
 };
 
 ACTIONS['set-theme'] = function (el) { applyTheme(el.dataset.t); render(); };
-ACTIONS['owner-tab'] = function (t, d) { go(d.tab === 'props' ? '#/owner/props' : (d.tab === 'bookings' ? '#/owner/bookings' : '#/owner')); };
+ACTIONS['owner-tab'] = function (t, d) { go(d.tab === 'props' ? '#/owner/props' : (d.tab === 'bookings' ? '#/owner/bookings' : (d.tab === 'analytics' ? '#/owner/analytics' : '#/owner'))); };
 ACTIONS['switch-demo'] = function (t, d) {
   const role = d.role || 'tenant';
   const u = DB.users.find((x) => x.role === role);
