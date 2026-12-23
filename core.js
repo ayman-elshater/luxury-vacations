@@ -38,6 +38,11 @@ const DF = { format: (d) => (EN_ON() ? DFen : DFar).format(d) };
 const DFshortAr = new Intl.DateTimeFormat('ar-EG', { day: 'numeric', month: 'short' });
 const DFshortEn = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' });
 const DFshort = { format: (d) => (EN_ON() ? DFshortEn : DFshortAr).format(d) };
+const fmtMonthYear = (iso) => {
+  if (!iso) return '—';
+  const d = new Date(iso + 'T12:00:00');
+  try { return new Intl.DateTimeFormat(EN_ON() ? 'en-GB' : 'ar-EG', { day: 'numeric', month: 'short', year: 'numeric' }).format(d); } catch (e) { return isoDate(d); }
+};
 const fmtDate = (iso) => (iso ? DF.format(new Date(iso + 'T12:00:00')) : '—');
 const fmtDateShort = (iso) => (iso ? DFshort.format(new Date(iso + 'T12:00:00')) : '—');
 const fmtTime = (iso) => {
