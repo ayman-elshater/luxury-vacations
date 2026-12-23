@@ -37,7 +37,7 @@ function anBuckets(period) {
   if (period === 'year') {
     for (let i = p.n - 1; i >= 0; i--) {
       const y = now.getFullYear() - i;
-      out.push({ key: String(y), label: fmt(y), from: y + '-01-01', to: y + '-12-31' });
+      out.push({ key: String(y), label: EN_ON() ? String(y) : toAr(String(y)), from: y + '-01-01', to: y + '-12-31' });
     }
     return out;
   }
