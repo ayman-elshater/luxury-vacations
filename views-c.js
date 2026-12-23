@@ -207,9 +207,9 @@ VIEWS.admin = function (parts) {
   if (!u || u.role !== 'admin') {
     return {
       html: shell(`<div class="empty">${I.lock}
-        <h2 style="font-size:18px;color:var(--ink);margin:6px 0 4px">لوحة الإدارة</h2>
-        <p class="small">محتاجة حساب إدارة.</p>
-        <button class="btn block" style="margin-top:14px" data-act="switch-demo" data-role="admin">دخول تجريبي كإدارة</button>
+        <h2 style="font-size:18px;color:var(--ink);margin:6px 0 4px">الصفحة دي للإدارة بس</h2>
+        <p class="small">حسابك مش حساب إدارة، فمفيش بيانات إيرادات أو تحليلات تظهر هنا.</p>
+        <button class="btn block" style="margin-top:14px" data-act="go-account">رجوع لحسابي</button>
       </div>`, { active: '', back: true, title: 'الإدارة' }), title: 'الإدارة'
     };
   }
@@ -324,6 +324,7 @@ VIEWS.admin = function (parts) {
 };
 
 ACTIONS['admin-tab'] = function (t, d) { go('#/admin/' + d.tab); };
+ACTIONS['go-account'] = function () { go('#/account'); };
 ACTIONS['adm-level'] = function (el) { const f = admRange(); admSetRange(el.dataset.p, f.from, f.to); render(); };
 ACTIONS['adm-preset'] = function (el) {
   const f = admRange(); const to = today(); const p = el.dataset.p;
