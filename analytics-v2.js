@@ -92,6 +92,43 @@ function anYearOpts(sel, y0, y1) {
   return out;
 }
 
+const isoOf = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+
+function anBucketsIn(period, from, to) {
+  const out = [];
+  const d0 = new Date(from + 'T12:00:00'), d1 = new Date(to + 'T12:00:00');
+  if (period === 'year') {
+    for (let y = d0.getFullYear(); y <= d1.getFullYear(); y++) {
+      out.push({ key: 'y' + y, label: EN_ON() ? String(y) : toAr(String(y)), from: y + '-01-01', to: y + '-12-31' });
+    }
+    return out;
+  }
+  if (period === 'month') {
+    let y = d0.getFullYear(), m = d0.getMonth();
+    while (y < d1.getFullYear() || (y === d1.getFullYear() && m <= d1.getMonth())) {
+      const last = new Date(y, m + 1, 0).getDate();
+      const mm = String(m + 1).padStart(2, '0');
+      out.push({ key: y + '-' + mm, label: monthNames()[m], from: y + '-' + mm + '-01', to: y + '-' + mm + '-' + String(last).padStart(2, '0') });
+      m += 1;
+      if (m > 11) { m = 0; y += 1; }
+    }
+    return out;
+  }
+  const step = period === 'week' ? 7 : 1;
+  let cur = new Date(d0);
+  while (cur <= d1) {
+    const end = new Date(cur);
+    end.setDate(end.getDate() + step - 1);
+    const f = isoOf(cur);
+    const t2 = isoOf(end > d1 ? d1 : end);
+    const dd = new Date(f + 'T12:00:00');
+    out.push({ key: f + '..' + t2, label: fmt(dd.getDate()) + '/' + fmt(dd.getMonth() + 1), from: f, to: t2 });
+    cur = new Date(end);
+    cur.setDate(cur.getDate() + 1);
+  }
+  return out;
+}
+
 function anUnitWord(period) {
   return ({ day: 'يوم', week: 'أسبوع', month: 'شهر', year: 'سنة' })[period] || 'شهر';
 }
@@ -138,17 +175,11 @@ function anInner(u, isOwner) {
   const mine = anLive().filter((b) => pids.indexOf(b.propertyId) > -1);
 
   const rev = anRevenue(mine);
-  const bucketsAll = anBuckets(AN_PERIOD);
-  const from = AN_FROM || bucketsAll[0].from;
-  const to = AN_TO || bucketsAll[bucketsAll.length - 1].to;
-  const clipped = bucketsAll
-    .map((b) => ({ key: b.key, label: b.label, from: b.from < from ? from : b.from, to: b.to > to ? to : b.to }))
-    .filter((b) => b.from <= b.to);
-  const buckets = clipped.length ? clipped : [{ key: 'range', label: anDay(from) + ' — ' + anDay(to), from, to }];
-
-  const years = mine.map((b) => Number(String(b.checkIn || '').slice(0, 4))).filter((y) => y > 2000);
-  const y1 = Math.max.apply(null, years.concat([Number(String(to).slice(0, 4))]));
-  const y0 = Math.min.apply(null, years.concat([Number(String(from).slice(0, 4))]));
+  const nowD = new Date(today() + 'T12:00:00');
+  const defFrom = isoOf(new Date(nowD.getFullYear(), nowD.getMonth() - 11, 1));
+  const from = AN_FROM || defFrom;
+  const to = AN_TO || today();
+  const buckets = anBucketsIn(AN_PERIOD, from, to);
 
   const inWin = mine.filter((b) => anIn(b, from, to));
   const winDates = mine.map((b) => b.checkIn).filter(Boolean).sort();
@@ -226,7 +257,7 @@ function anInner(u, isOwner) {
           </div>
         </label>
       </div>
-      <div class="small" style="margin-top:6px">الفترة المختارة: <b>${anDay(winFrom)} — ${anDay(winTo)}</b> · ${fmt(winNights)} ليلة</div>
+      <div class="small" style="margin-top:6px">الفترة المختارة: <b>${anDay(from)} — ${anDay(to)}</b> · ${fmt(winNights)} ليلة</div>
       <div class="row" style="gap:8px;margin-top:8px">
         <button class="btn sand sm" data-act="an-apply">طبّق الفلتر</button>
         <button class="btn ghost sm" data-act="an-reset">آخر ١٢ شهر</button>
