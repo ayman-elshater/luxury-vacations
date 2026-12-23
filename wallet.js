@@ -44,7 +44,7 @@ function walletOf(userId) {
 
   const rows = [];            // سجل الحركات: فلوس بس
   const availParts = [];      // مكوّنات «متاح للسحب»
-  const heldParts = [];       // مكوّنات «عربون محتجز»
+  const heldParts = [];       // مكوّنات «جدية الحجز محتجزة»
   const movedParts = [];      // مكوّنات «اتحوّل للمالك» (للمستأجر)
   const guaranteeHeld = [];   // للمستأجر: ضمان محتجز لصالحه (مش رصيد ليه)
 
@@ -289,9 +289,9 @@ VIEWS.wallet = function () {
     </div>`;
 
   const stats = w.isOwnerRole
-    ? tile('عربون محتجز لك', fmtNum(w.heldDeposits), fmt(w.heldParts.length) + ' حجز')
+    ? tile('جدية حجزك محتجزة لك', fmtNum(w.heldDeposits), fmt(w.heldParts.length) + ' حجز')
       + tile('متاح للسحب', amt(w.available, 'in', null, true), fmt(w.availParts.length) + ' حركة')
-    : tile('عربونك المحتجز', fmtNum(w.heldDeposits), fmt(w.heldParts.length) + ' حجز')
+    : tile('جدية حجزك المحتجزة', fmtNum(w.heldDeposits), fmt(w.heldParts.length) + ' حجز')
       + tile('اتحوّل للمالك', amt(w.movedToOwner, 'out', null, true), fmt(w.movedParts.length) + ' حجز')
       + tile('متاح للسحب', amt(w.available, 'in', null, true), fmt(w.availParts.length) + ' حركة', true);
 

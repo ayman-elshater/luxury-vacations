@@ -170,7 +170,7 @@ VIEWS.home = function () {
       <div class="art"><img class="ph-img hero-owner" src="img/hero-owner%20(2).jpg" alt="" onerror="this.remove()"></div>
       <div class="overlay">
         <h1>شاليهات وفيلات السواحل</h1>
-        <p>احجز بثقة: عربونك محتجز، وضمان المالك يحميك.</p>
+        <p>احجز بثقة: جدية حجزك محتجزة، وضمان المالك يحميك.</p>
         <div class="cta">
           <a class="btn sand" href="#/search">${I.search} ابحث الآن</a>
           <a class="btn aqua" href="#/owner/new">${I.plus} سجّل عقارك</a>
@@ -185,7 +185,7 @@ VIEWS.home = function () {
     </div>
 
     <div class="stats" style="margin-top:12px">
-      <div class="stat"><b>${I.lock}</b><span>عربون محتجز</span></div>
+      <div class="stat"><b>${I.lock}</b><span>جدية الحجز محتجزة</span></div>
       <div class="stat"><b>${I.check}</b><span>تأكيد استلام</span></div>
       <div class="stat"><b>${I.shield}</b><span>توثيق بالفحص</span></div>
     </div>
