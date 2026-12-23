@@ -177,7 +177,9 @@ VIEWS.home = function () {
     </div>
 
     <div class="note info" style="margin-top:10px;line-height:1.95">
-      قاعدة الحجز: لو صاحب الشاليه تراجع عن الحجز، ترجع لك جدية الليلة الأولى كاملة، وتستحق تعويضًا بقيمة ليلة واحدة يُخصم من ضمانه. والـ١٠٪ مصاريف إدارية للتطبيق لا تُسترد في أي حال من الأحوال، إلا لو المالك ما أكدش الحجز خلال ٢٤ ساعة فيرجع لك المبلغ كامل.
+      <b>قاعدة الحجز — الحماية على الطرفين:</b>
+      <br>• المالك ما أكدش الحجز خلال ٢٤ ساعة: يرجع لك المبلغ كامل، من غير مصاريف ومن غير تعويض.
+      <br>• المالك أكد الحجز وبعدها لغاه: يرجع لك كل اللي دفعته ما عدا المصاريف الإدارية ١٠٪، وتعويض ليلة واحدة من ضمان المالك.
     </div>
 
     <div class="stats" style="margin-top:12px">
@@ -753,11 +755,11 @@ function reportHTML(p, r) {
     ${rep.summary ? `<p class="small" style="margin-top:8px">${esc(rep.summary)}</p>` : ''}
     ${photos.length ? `<div class="rep-grid">${photos.map((ph) => ph.dataUrl
       ? `<img src="${ph.dataUrl}" alt="صورة من الزيارة">`
-      : `<div class="rep-ph">${propPhoto(null)}</div>`).join('')}</div>` : ''}
+      : `<div class="rep-ph">${propPhoto(p)}</div>`).join('')}</div>` : ''}
     ${video ? `<video class="rep-video" controls playsinline src="${video.dataUrl}"></video>` : ''}
     ${video ? `<button class="btn block" style="margin-top:10px" data-act="send-visit-video" data-id="${p.id}">أرسل فيديو الزيارة على واتساب</button>
       <p class="tiny muted" style="margin-top:6px;text-align:center">بيفتح واتساب برسالة جاهزة، وتبعت الفيديو بنفسك — مفيش إرسال تلقائي.</p>`
-      : `<p class="tiny muted" style="margin-top:8px">مفيش فيديو مرفق بزيارة العقار دي.</p>`}
+      : `<p class="tiny muted" style="margin-top:8px">مفيش فيديو للزيارة دي.</p>`}
   </div>`;
 }
 
