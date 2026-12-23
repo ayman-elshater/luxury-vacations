@@ -658,9 +658,23 @@ function seedData() {
     ['p11','u-tenant5',4,4,2,135000],
     ['p1','u-tenant6',5,3,1,4700],
     ['p4','u-tenant7',5,3,1,88000],
-    ['p8','u-tenant8',5,3,1,115000]
+    ['p8','u-tenant8',5,3,1,115000],
+    ['p2','u-tenant3',-320,7,4,20000],
+    ['p11','u-tenant5',-280,5,5,100000],
+    ['p4','u-tenant2',-250,7,4,65000],
+    ['p1','u-tenant7',-210,6,6,3500],
+    ['p13','u-tenant4',-180,7,5,18000],
+    ['p8','u-tenant6',-150,5,4,85000],
+    ['p3','u-tenant8',-120,4,6,3000],
+    ['p6','u-tenant1',-100,7,5,15000],
+    ['p11','u-tenant2',-80,6,4,100000],
+    ['p5','u-tenant3',-70,5,6,3000],
+    ['p9','u-tenant4',-55,3,4,3500],
+    ['p12','u-tenant5',-40,4,5,3000],
+    ['p7','u-tenant6',-30,5,6,4000],
+    ['p10','u-tenant7',-20,4,4,3500]
   ];
-  const BOOKING_STATE = ['completed', 'confirmed', 'awaiting_owner', 'handed_over'];
+  const BOOKING_STATE = ['completed', 'confirmed', 'awaiting_owner', 'handed_over', 'cancelled_tenant', 'cancelled_owner', 'cancelled_timeout'];
   const BOOKING_LOG = {
     completed: ['تم حجز العقار ودفع جدية الحجز (محاكاة).', 'أكد المالك الحجز ودفع ضمان الحجز (محاكاة).',
       'أبلغ المالك بتسليم العقار.', 'أكد المستأجر الاستلام: تم تحويل الجدية للمالك وإرجاع الضمان.'],
@@ -775,5 +789,5 @@ function seedData() {
       text: 'أهلًا، أيوه مسبح خاص وحديقة، والمفتاح هيتسلم من الأمن.', at: iso(now - 5 * day + 900000) }
   ];
 
-  return { version: 17, users, properties, bookings, notifs, inspections, payments, messages, withdrawals: [], guaranteeRepays: [], session: null, favorites: [] };
+  return { version: 18, users, properties, bookings, notifs, inspections, payments, messages, withdrawals: [], guaranteeRepays: [], session: null, favorites: [] };
 }
