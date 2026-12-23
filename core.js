@@ -104,7 +104,7 @@ function loadDB() {
     const raw = localStorage.getItem(KEY);
     if (raw) {
       const d = JSON.parse(raw);
-      if (d && d.version === 18) return d;
+      if (d && d.version === 19) return d;
     }
   } catch (e) { /* ignore */ }
   return seedData();
@@ -131,7 +131,7 @@ function dateField(id, iso, extraAttr) {
   const years = [nowY, nowY + 1, nowY + 2];
   const opt = (val, sel, label) => '<option value="' + val + '"' + (String(val) === String(sel) ? ' selected' : '') + '>' + label + '</option>';
   const days = Array.from({ length: 31 }, (_, i) => i + 1);
-  const selBase = 'min-width:0;padding:9px 2px;border:1px solid var(--line);border-radius:10px;background:#fff;font:inherit;font-size:13px;text-align:center;text-align-last:center';
+  const selBase = 'min-width:0;padding:9px 2px;border:1px solid var(--line);border-radius:10px;background:var(--card);font:inherit;font-size:13px;text-align:center;text-align-last:center';
   const selD = selBase + ';flex:0 0 62px';
   const selM = selBase + ';flex:1 1 auto;min-width:104px';
   const selY = selBase + ';flex:0 0 92px';
