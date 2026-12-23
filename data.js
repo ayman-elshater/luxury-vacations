@@ -250,7 +250,6 @@ function seedData() {
       mode: 'weeks', minNights: 7, maxNights: 28, weekStart: 5, maxWeeks: 4,
       desc: 'فيلا مستقلة بمسبح خاص وحديقة، الحجز بأسابيع كاملة من الجمعة إلى الجمعة. قريبة من المارينا والمطاعم.',
       rating: 4.9, reviews: 21, active: true,
-      offer: { price: 5200, from: new Date(now - 2 * day).toISOString().slice(0, 10), to: new Date(now + 20 * day).toISOString().slice(0, 10), minNights: 7, at: new Date(now - 2 * day).toISOString() },
       verification: 'inspected', inspectedAt: '2026-10-18T09:00:00.000Z'
     },
     {
@@ -776,5 +775,5 @@ function seedData() {
       text: 'أهلًا، أيوه مسبح خاص وحديقة، والمفتاح هيتسلم من الأمن.', at: iso(now - 5 * day + 900000) }
   ];
 
-  return { version: 15, users, properties, bookings, notifs, inspections, payments, messages, withdrawals: [], guaranteeRepays: [], session: null, favorites: [] };
+  return { version: 16, users, properties, bookings, notifs, inspections, payments, messages, withdrawals: [], guaranteeRepays: [], session: null, favorites: [] };
 }
