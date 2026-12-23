@@ -263,7 +263,7 @@ const EN_DICT = {
   "🔒 المحادثة": "🔒 Chat",
   "إلغاء الحجز": "Cancel booking",
   "التفاصيل": "Details",
-  "ملغي — المالك ما أكدش خلال 24 ساعة": "Cancelled — owner did not confirm in 24h",
+  "ملغي — المالك ما أكدش خلال 24 ساعة": "Cancelled — not confirmed in 24h",
   "جدول السداد": "Payment schedule",
   "سدّد المرحلة المستحقة": "Pay the amount due",
   "الدفع": "Payment",
