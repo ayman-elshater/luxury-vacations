@@ -17,14 +17,16 @@ const anLive = () => (DB.bookings || []).filter((b) => ['cancelled_tenant', 'can
 
 /* الإيراد: المصاريف الإدارية المتخزنة على الحجز نفسه (محسوبة بـ adminFee وقت الحجز) */
 function anRevenue(list) {
-  let conf = 0, confN = 0, pend = 0, pendN = 0, total = 0, totalN = 0;
+  let conf = 0, confN = 0, pend = 0, pendN = 0, total = 0, totalN = 0, accom = 0, nights = 0;
   list.forEach((b) => {
     const f = b.fee || 0;
+    accom += (b.base != null ? b.base : (b.rent || 0) - f);
+    nights += (b.nights || 0);
     total += f; totalN += 1;
     if (AN_CONFIRMED.indexOf(b.state) > -1) { conf += f; confN += 1; }
     else if (b.state === 'awaiting_owner') { pend += f; pendN += 1; }
   });
-  return { conf, confN, pend, pendN, total, totalN };
+  return { conf, confN, pend, pendN, total, totalN, accom, nights };
 }
 
 /* دلاء الفترة */
@@ -35,7 +37,7 @@ function anBuckets(period) {
   if (period === 'year') {
     for (let i = p.n - 1; i >= 0; i--) {
       const y = now.getFullYear() - i;
-      out.push({ key: String(y), label: String(y), from: y + '-01-01', to: y + '-12-31' });
+      out.push({ key: String(y), label: fmt(y), from: y + '-01-01', to: y + '-12-31' });
     }
     return out;
   }
@@ -44,9 +46,10 @@ function anBuckets(period) {
       const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
       const y = d.getFullYear(), m = d.getMonth() + 1;
       const last = new Date(y, m, 0).getDate();
+      const mn = monthNames()[m - 1];
       out.push({
         key: y + '-' + String(m).padStart(2, '0'),
-        label: monthNames()[m - 1].slice(0, 3),
+        label: isEN() ? mn.slice(0, 3) : mn,
         from: y + '-' + String(m).padStart(2, '0') + '-01',
         to: y + '-' + String(m).padStart(2, '0') + '-' + String(last).padStart(2, '0')
       });
@@ -74,13 +77,16 @@ const anIn = (b, from, to) => (b.checkIn || '') >= from && (b.checkIn || '') <= 
 function anChart(buckets, valueOf, fmtVal, title, peakLabel) {
   const vals = buckets.map((x) => valueOf(x));
   const max = Math.max.apply(null, vals.concat([1]));
+  const has = vals.some((v) => v > 0);
+  const peakName = has ? esc(buckets[vals.indexOf(max)].label) : '—';
+  const peakVal = fmtVal(has ? max : 0);
   const bars = buckets.map((b, i) => `<div class="an-col">
       <div class="an-bar" style="height:${Math.max(vals[i] ? 6 : 2, Math.round((vals[i] / max) * 82))}px;${vals[i] ? '' : 'opacity:.22'}"></div>
       <div class="an-lab">${esc(b.label)}</div>
     </div>`).join('');
   return `<div class="card pad">
       <div class="row between" style="align-items:baseline"><b style="font-size:13.5px">${title}</b>
-        <span class="tiny muted">${peakLabel} ${fmtVal(max === 1 && !vals.some((v) => v) ? 0 : max)}</span></div>
+        <span class="tiny muted">${peakLabel} ${peakName} · ${peakVal}</span></div>
       <div class="an-chart">${bars}</div>
     </div>`;
 }
@@ -128,7 +134,7 @@ VIEWS.analytics = function () {
   const byArea = {};
   inWin.forEach((b) => {
     const p = prop(b.propertyId) || {};
-    const k = p.region || 'north-coast';
+    const k = p.city || p.region || 'north-coast';
     byArea[k] = byArea[k] || { v: 0, n: 0 };
     byArea[k].v += (b.fee || 0);
     byArea[k].n += (b.nights || 0);
@@ -157,15 +163,15 @@ VIEWS.analytics = function () {
   const periodBtns = AN_PERIODS.map((p) => `<button class="an-p${p.id === AN_PERIOD ? ' on' : ''}" data-act="an-period" data-p="${p.id}">${p.label}</button>`).join('');
 
   const html = shell(`
-    <div class="row between" style="margin-bottom:8px;align-items:center">
-      <h2 style="font-size:19px">إيراد التطبيق ١٠٪</h2>
-      <span class="badge info">${isOwner ? 'مالك' : 'إدارة'}</span>
-    </div>
-
     <div class="card pad" style="background:#fff">
+      <div class="row between" style="align-items:center;margin-bottom:2px">
+        <b style="font-size:13.5px">ملخص الإيراد</b>
+        <span class="badge info">${isOwner ? 'مالك' : 'إدارة'}</span>
+      </div>
+      <div class="kv"><span>قيمة الإقامة المبيعة<div class="tiny muted">${fmt(rev.totalN)} حجز · ${fmt(rev.nights)} ليلة</div></span><b>${money(rev.accom)}</b></div>
+      <div class="kv total"><span>إيراد التطبيق ١٠٪<div class="tiny muted">${fmt(rev.totalN)} حجز</div></span><b>${money(rev.total)}</b></div>
       <div class="kv"><span>الإيراد المؤكد<div class="tiny muted">${fmt(rev.confN)} حجز</div></span><b style="color:#127d3f">${money(rev.conf)}</b></div>
       <div class="kv"><span>منتظر تأكيد المالك<div class="tiny muted">${fmt(rev.pendN)} حجز · خلال ٢٤ ساعة</div></span><b style="color:#a8722a">${money(rev.pend)}</b></div>
-      <div class="kv total"><span>الإجمالي<div class="tiny muted">${fmt(rev.totalN)} حجز</div></span><b>${money(rev.total)}</b></div>
     </div>
 
     <div class="an-periods">${periodBtns}</div>
