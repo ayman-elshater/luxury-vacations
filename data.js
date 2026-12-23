@@ -681,7 +681,10 @@ function seedData() {
     handed_over: ['تم حجز العقار ودفع جدية الحجز (محاكاة).', 'أكد المالك الحجز ودفع ضمان الحجز (محاكاة).',
       'أبلغ المالك بتسليم العقار.'],
     confirmed: ['تم حجز العقار ودفع جدية الحجز (محاكاة).', 'أكد المالك الحجز ودفع ضمان الحجز (محاكاة).'],
-    awaiting_owner: ['تم حجز العقار ودفع جدية الحجز (محاكاة). بانتظار تأكيد المالك.']
+    awaiting_owner: ['تم حجز العقار ودفع جدية الحجز (محاكاة). بانتظار تأكيد المالك.'],
+    cancelled_tenant: ['تم حجز العقار ودفع جدية الحجز (محاكاة).', 'ألغى المستأجر الحجز قبل ميعاد الدخول.'],
+    cancelled_owner: ['تم حجز العقار ودفع جدية الحجز (محاكاة).', 'أكد المالك الحجز ودفع ضمانه.', 'ألغى المالك الحجز: رجع للمستأجر المدفوع بعد المصاريف الإدارية، وتعويض ليلة من ضمان المالك.'],
+    cancelled_timeout: ['تم حجز العقار ودفع جدية الحجز (محاكاة). بانتظار تأكيد المالك.', 'انتهت مهلة الـ٢٤ ساعة من غير تأكيد: رجع المبلغ كامل بدون مصاريف وبدون تعويض.']
   };
   const FEE_PCT = (CONFIG.POLICY && CONFIG.POLICY.ADMIN_FEE_PERCENT) || 10;
   const feeOfRent = (base) => Math.round(base * FEE_PCT) / 100;          /* ١٠٪ من قيمة الإقامة */
@@ -730,7 +733,7 @@ function seedData() {
         ref: 'SIM-' + String(700000 + i * 53).slice(0, 6), at: iso(now + createdOff * day) });
     }
     const dueNow = steps.filter((s) => s.due <= todayISO).reduce((s2, s) => s2 + s.amount, 0);
-    const logs = BOOKING_LOG[state].map((text, k) => ({ at: iso(now + Math.min(createdOff + k, -0.05) * day), text }));
+    const logs = (BOOKING_LOG[state] || BOOKING_LOG.completed).map((text, k) => ({ at: iso(now + Math.min(createdOff + k, -0.05) * day), text }));
     return {
       id: 'b' + (i + 1), code: 'BK-' + (1001 + i), propertyId: p.id, tenantId: r[1], ownerId: p.ownerId,
       checkIn, checkOut, nights, nightly, rent: total, base, deposit: rate, fee, rate, total, dueNow,
