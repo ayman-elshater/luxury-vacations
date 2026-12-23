@@ -554,7 +554,7 @@ VIEWS.property = function (parts) {
         <div style="width:44px;height:44px;border-radius:50%;background:var(--aqua-soft);display:grid;place-items:center;color:var(--sea-500)">${I.user}</div>
         <div style="flex:1">
           <div style="font-weight:800">${esc(owner.name)} ${owner.verified ? '<span class="badge ok" style="font-size:10px;padding:2px 6px">موثّق</span>' : ''}</div>
-          <div class="small muted">مالك العقار · عضو منذ ${fmtDateShort(owner.since)}</div>
+          <div class="small muted">مالك العقار · عضو منذ ${fmtMonthYear(owner.since)}</div>
         </div>
         <div class="small" style="color:var(--sea-500);font-weight:800;align-self:center">البروفايل ‹</div>
       </div>
