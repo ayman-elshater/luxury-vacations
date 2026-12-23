@@ -218,9 +218,10 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;heigh
 /* ---------- stat ---------- */
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;align-items:stretch}
 .stat{background:#fff;border-radius:14px;padding:10px 6px;text-align:center;box-shadow:var(--shadow-sm);display:flex;flex-direction:column;justify-content:center;gap:2px;min-height:72px}
-.stat b{display:block;font-size:15px;color:var(--sea-800);line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stat b{display:block;font-size:14.5px;color:var(--sea-800);line-height:1.25;white-space:nowrap;overflow:visible}
 .stat b svg{width:20px;height:20px;margin:0 auto;display:block;stroke:var(--sea-500)}
-.stat span{font-size:11px;color:var(--muted);line-height:1.35;display:block}
+.stat span{font-size:11px;color:var(--muted);line-height:1.3;display:block;white-space:normal}
+.stat .tiny{font-size:10px;line-height:1.2}
 
 /* بطاقات أرقام المحفظة: مربّعة، بنفس البنية، وبتنزل تحت بعضها على الشاشات الضيقة */
 .wallet-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:12px;align-items:stretch}
