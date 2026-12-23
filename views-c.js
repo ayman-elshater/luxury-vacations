@@ -52,8 +52,8 @@ function admBuckets(level, from, to) {
   return out;
 }
 
-const admState = (st) => AN_CONFIRMED.indexOf(st) > -1 ? ['مؤكد', '#127d3f']
-  : st === 'awaiting_owner' ? ['بانتظار المالك', '#a8722a'] : ['ملغي', '#b3261e'];
+const admState = (st) => AN_CONFIRMED.indexOf(st) > -1 ? ['مؤكد', 'var(--m-in)']
+  : st === 'awaiting_owner' ? ['بانتظار المالك', 'var(--m-hold)'] : ['ملغي', 'var(--m-out)'];
 
 function adminRevenueTab() {
   const f = admRange();
@@ -138,7 +138,7 @@ function adminRevenueTab() {
         <div class="tiny" style="color:${st[1]};font-weight:700;margin-top:2px">${st[0]}</div>
       </div>
       <div style="text-align:end;white-space:nowrap">
-        <b style="font-size:13px;color:#127d3f">${money(b.fee || 0)}</b>
+        <b style="font-size:13px;color:var(--m-in)">${money(b.fee || 0)}</b>
         <div class="tiny muted" style="line-height:1.6">إقامة ${money(base)}</div>
       </div>
     </div>`;
