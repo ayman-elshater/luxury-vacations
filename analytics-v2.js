@@ -89,7 +89,7 @@ function anRank(rows, emptyText) {
   if (!rows.length) return `<p class="small muted">${emptyText}</p>`;
   const max = Math.max.apply(null, rows.map((r) => r.v).concat([1]));
   return rows.map((r) => `<div class="an-rank">
-      <div class="an-rank-h"><b>${esc(r.name)}</b><span>${fmt(r.v)} · ${toArSafe(Math.round(r.share))}٪</span></div>
+      <div class="an-rank-h"><b>${esc(r.name)}</b><span>${fmtNum(r.v)} · ${toArSafe(Math.round(r.share))}٪</span></div>
       <div class="an-track"><span style="width:${Math.max(3, Math.round((r.v / max) * 100))}%"></div>
     </div>`).join('');
 }
@@ -119,7 +119,7 @@ VIEWS.analytics = function () {
 
   const feeChart = anChart(buckets,
     (b) => inWin.filter((x) => anIn(x, b.from, b.to)).reduce((s, x) => s + (x.fee || 0), 0),
-    (v) => fmt(v), 'الإيراد على الفترة', 'الذروة');
+    (v) => fmtNum(v), 'الإيراد على الفترة', 'الذروة');
   const nightChart = anChart(buckets,
     (b) => inWin.filter((x) => anIn(x, b.from, b.to)).reduce((s, x) => s + (x.nights || 0), 0),
     (v) => fmt(v), 'الليالي المبيعة', 'الذروة');
