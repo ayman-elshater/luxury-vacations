@@ -18,7 +18,7 @@ window.UNIT_IMAGES = {
 /* جاليري الوحدات: صور حقيقية بس — مفيش رسومات في مكان صورة */
 window.UNIT_GALLERY = {
   p1: ['marassi-marina-1', 'marassi-beach', 'marassi-marina-2'],
-  p13: ['unit-marina-panorama', 'unit-terrace', 'unit-balcony-pergola'],
+  p13: ['city-alamein', 'alamein-umbrellas', 'city-north-coast'],
   p5: ['alamein-umbrellas', 'alamein-hexa', 'alamein-beach']
 };
 
@@ -31,9 +31,9 @@ function unitGallery(p) {
 }
 
 window.UNIT_PHOTO = {
-  p2: 'unit-villa-minimal',
-  p6: 'unit-lagoon-pool',
-  p13: 'unit-marina-panorama'
+  p2: 'alamein-beach',
+  p6: 'city-north-coast',
+  p13: 'city-alamein'
 };
 
 function propPhoto(p, cls) {
