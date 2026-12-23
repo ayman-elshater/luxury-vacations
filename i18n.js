@@ -200,6 +200,7 @@ applyLangAttrs();
 /* ---- قواعد الصفحات: المحفظة · أضف عقار · سياسة الحجز ---- */
 const pct = (v) => String(v).replace(/\u066A/g, '%');
 EN_RULES.unshift(
+  [/^بعد خصم (\S+) رسوم فحص$/, (m, a) => 'after ' + a + ' inspection fees'],
   [/^(.+) — ساحلي$/, (m, a) => tEnDeep(a) + ' — Sahely'],
   [/^ساحلي — حجز شاليهات وفيلات السواحل$/, () => 'Sahely — Chalet and villa booking on the coast'],
   [/^مصاريف إدارية (\S+) مرتجعة \((.+)\) — (.+)$/, (m, a, b, c) => 'Admin fee ' + pct(a) + ' refunded (' + tEnDeep(b) + ') — ' + tEnDeep(c)],
