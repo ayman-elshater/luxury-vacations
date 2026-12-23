@@ -146,7 +146,7 @@ function adminRevenueTab() {
   }).join('');
 
   return `
-    <div class="card pad" style="background:#fff">
+    <div class="card pad" style="background:var(--card)">
       <div class="row between" style="align-items:center">
         <b style="font-size:13.5px">إيراد التطبيق</b>
         <span class="badge info">إدارة</span>
