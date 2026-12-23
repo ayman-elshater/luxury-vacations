@@ -88,7 +88,7 @@ function anMonthOpts(sel) {
 }
 function anYearOpts(sel, y0, y1) {
   let out = '';
-  for (let y = y0; y <= y1; y++) out += `<option value="${y}"${y === sel ? ' selected' : ''}>${fmt(y)}</option>`;
+  for (let y = y0; y <= y1; y++) out += `<option value="${y}"${y === sel ? ' selected' : ''}>${EN_ON() ? String(y) : toAr(String(y))}</option>`;
   return out;
 }
 
