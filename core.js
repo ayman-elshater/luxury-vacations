@@ -546,8 +546,8 @@ function shell(inner, opts) {
     <div class="topbar-in">
       ${o.back
         ? `<button class="icon-btn" data-act="back" aria-label="رجوع">${I.back}</button>
-           <div class="brand" style="font-size:15px">${esc(o.title || 'ساحلي')}</div>`
-        : `<a class="brand" href="#/home"><span class="logo">${I.logo}</span><span>ساحلي</span></a>`}
+           <div class="brand" style="font-size:15px">${esc(o.title || 'Luxury Vacations')}</div>`
+        : `<a class="brand" href="#/home"><span class="logo">${I.logo}</span><span>Luxury Vacations</span></a>`}
       <div class="top-actions">
         ${typeof langBtn === 'function' ? langBtn() : ''}
         ${u ? `<button class="icon-btn" data-act="favorites" aria-label="المفضلة">${heartSvg(favCount() > 0, 20)}${favCount() ? `<span class="cnt">${fmt(favCount())}</span>` : ''}</button>` : ''}
@@ -653,7 +653,7 @@ function render() {
   const fn = VIEWS[name] || VIEWS.home;
   const v = fn ? fn(parts.slice(1)) : { html: '<p>غير موجود</p>' };
   APP.innerHTML = v.html;
-  const _title = (v.title ? v.title + ' — ' : '') + 'ساحلي';
+  const _title = (v.title ? v.title + ' — ' : '') + 'Luxury Vacations';
   document.title = (typeof isEN === 'function' && isEN() && typeof tEn === 'function') ? tEn(_title) : _title;
   if (v.mount) v.mount();
   if (!v.keepScroll) window.scrollTo(0, 0);
