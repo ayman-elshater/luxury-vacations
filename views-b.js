@@ -97,7 +97,7 @@ VIEWS.owner = function (parts) {
       <button class="btn sm" data-act="switch-demo" data-role="owner" style="margin-top:10px">دخول تجريبي كمالك</button></div>`, { active: 'account' }), title: 'لوحة المالك' };
   }
 
-  const tab = parts[0] === 'props' ? 'props' : (parts[0] === 'new' ? 'new' : 'bookings');
+  const tab = parts[0] === 'props' ? 'props' : (parts[0] === 'new' ? 'new' : (parts[0] === 'bookings' ? 'bookings' : 'mine'));
   if (tab === 'new') return viewAddProperty();
 
   const props = ownerProps(u.id);
@@ -106,22 +106,62 @@ VIEWS.owner = function (parts) {
   const held = bookings.filter((b) => b.pays.some((p2) => p2.status === 'held')).reduce((s, b) => s + b.deposit, 0);
 
   const anRev = (typeof anRevenue === 'function') ? anRevenue((DB.bookings || []).filter((b) => b.ownerId === u.id && ['cancelled_tenant', 'cancelled_owner', 'cancelled_timeout', 'declined'].indexOf(b.state) === -1)) : null;
+  const other = anRev ? Math.max(0, anRev.total - anRev.conf - anRev.pend) : 0;
+  const otherN = anRev ? Math.max(0, anRev.totalN - anRev.confN - anRev.pendN) : 0;
   const revBox = anRev ? `<a class="card pad" href="#/analytics" style="display:block;color:inherit;margin-bottom:12px">
       <div class="row between" style="align-items:baseline">
-        <b style="font-size:13.5px">إيراد التطبيق ١٠٪</b><span class="tiny muted">التفاصيل ›</span>
+        <b style="font-size:13.5px">إيراد التطبيق ١٠٪</b><span class="tiny muted">التحليل الكامل</span>
       </div>
       <div style="margin-top:6px">
-        <div class="kv"><span>الإيراد المؤكد<div class="tiny muted"><span>${fmt(anRev.confN)} حجز</span></div></span><b style="color:var(--m-in)">${money(anRev.conf)}</b></div>
-        <div class="kv"><span>منتظر تأكيد المالك<div class="tiny muted"><span>${fmt(anRev.pendN)} حجز</span></div></span><b style="color:var(--m-hold)">${money(anRev.pend)}</b></div>
-        <div class="kv total"><span>الإجمالي<div class="tiny muted"><span>${fmt(anRev.totalN)} حجز</span></div></span><b>${money(anRev.total)}</b></div>
+        <div class="kv"><span>الإيراد المؤكد<div class="tiny muted"><span>${fmt(anRev.confN)} حجز</span></div></span><b style="color:var(--m-in);font-size:16px">${money(anRev.conf)}</b></div>
+        <div class="kv"><span>منتظر تأكيد المالك<div class="tiny muted"><span>${fmt(anRev.pendN)} حجز</span></div></span><b style="color:var(--m-hold);font-size:16px">${money(anRev.pend)}</b></div>
+        ${other ? `<div class="kv"><span>بانتظار إجراءات<div class="tiny muted"><span>${fmt(otherN)} حجز</span></div></span><b style="font-size:16px">${money(other)}</b></div>` : ''}
+        <div class="kv total"><span>الإجمالي<div class="tiny muted"><span>${fmt(anRev.totalN)} حجز</span></div></span><b style="font-size:17px">${money(anRev.total)}</b></div>
+        <div class="tiny muted" style="margin-top:4px">الإجمالي = المؤكد + المنتظر${other ? ' + بانتظار إجراءات' : ''}</div>
       </div>
     </a>` : '';
   const tabsHtml = `<div class="seg" style="margin-bottom:12px">
-    <button class="${tab === 'bookings' ? 'on' : ''}" data-act="owner-tab" data-tab="bookings">الحجوزات (${bookings.length})</button>
-    <button class="${tab === 'props' ? 'on' : ''}" data-act="owner-tab" data-tab="props">عقاراتي (${props.length})</button>
+    <button class="${tab === 'mine' ? 'on' : ''}" data-act="owner-tab" data-tab="mine">شاليهاتي</button>
+    <button class="${tab === 'bookings' ? 'on' : ''}" data-act="owner-tab" data-tab="bookings">الحجوزات</button>
+    <button class="${tab === 'props' ? 'on' : ''}" data-act="owner-tab" data-tab="props">عقاراتي</button>
   </div>`;
 
-  const body = tab === 'props'
+  const mineRows = (function () {
+    const live = DB.bookings.filter((b) => b.ownerId === u.id && ['cancelled_tenant', 'cancelled_owner', 'cancelled_timeout', 'declined'].indexOf(b.state) === -1);
+    return props.map((p) => {
+      const bs = live.filter((b) => b.propertyId === p.id);
+      const rev = bs.reduce((s2, b) => s2 + (b.base != null ? b.base : (b.rent || 0) - (b.fee || 0)), 0);
+      const nights = bs.reduce((s2, b) => s2 + (b.nights || 0), 0);
+      return { p, n: bs.length, rev, nights };
+    }).sort((a, b) => b.rev - a.rev);
+  })();
+  const mineTotal = mineRows.reduce((s2, r) => s2 + r.rev, 0);
+  const mineN = mineRows.reduce((s2, r) => s2 + r.n, 0);
+  const mineNights = mineRows.reduce((s2, r) => s2 + r.nights, 0);
+  const mineMax = Math.max.apply(null, mineRows.map((r) => r.rev).concat([1]));
+  const mineHtml = `<div class="card pad" style="margin-bottom:12px">
+      <div class="tiny muted">إجمالي إيراد وحداتك</div>
+      <div style="font-size:27px;font-weight:800;margin-top:2px">${money(mineTotal)}</div>
+      <div class="tiny muted" style="margin-top:2px">${fmt(props.length)} وحدة · ${fmt(mineN)} حجز · ${fmt(mineNights)} ليلة</div>
+      <div class="tiny muted" style="margin-top:4px">قبل خصم إيراد التطبيق ١٠٪</div>
+    </div>
+    <div class="card pad">
+      <div class="row between" style="align-items:baseline;margin-bottom:6px">
+        <b style="font-size:14px">إيراد كل وحدة</b><span class="tiny muted">الأعلى أولًا</span>
+      </div>
+      ${mineRows.map((r) => `<a href="#/property/${r.p.id}" style="display:block;color:inherit;padding:9px 0;border-top:1px solid var(--line)">
+        <div class="row between" style="align-items:baseline;gap:8px">
+          <span style="font-weight:700;font-size:13.5px">${esc(r.p.title)}</span>
+          <b style="font-size:15px">${money(r.rev)}</b>
+        </div>
+        <div class="tiny muted" style="margin-top:2px">${esc(locName(r.p.location))} · ${fmt(r.n)} حجز · ${fmt(r.nights)} ليلة · ${money(r.p.nightly)} / الليلة</div>
+        <div style="height:6px;border-radius:99px;background:var(--line);margin-top:5px;overflow:hidden">
+          <div style="height:100%;width:${Math.max(2, Math.round(r.rev / mineMax * 100))}%;background:var(--sea-700)"></div>
+        </div>
+      </a>`).join('')}
+    </div>`;
+
+  const body = tab === 'mine' ? mineHtml : tab === 'props' 
     ? `<div class="stack">
         ${props.map((p) => `<div class="card pad">
           <div class="row" style="gap:10px">
@@ -566,7 +606,7 @@ ACTIONS.notifs = function () {
 };
 
 ACTIONS['set-theme'] = function (el) { applyTheme(el.dataset.t); render(); };
-ACTIONS['owner-tab'] = function (t, d) { go(d.tab === 'props' ? '#/owner/props' : '#/owner'); };
+ACTIONS['owner-tab'] = function (t, d) { go(d.tab === 'props' ? '#/owner/props' : (d.tab === 'bookings' ? '#/owner/bookings' : '#/owner')); };
 ACTIONS['switch-demo'] = function (t, d) {
   const role = d.role || 'tenant';
   const u = DB.users.find((x) => x.role === role);
