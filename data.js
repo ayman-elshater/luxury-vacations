@@ -246,7 +246,7 @@ function seedData() {
       id: 'p2', ownerId: 'u-owner1', title: 'فيلا لؤلؤة هاسيندا', location: 'hacienda-bay', city: 'north-coast', type: 'villa', region: 'north-coast', likes: 52,
       area: 220, distance: 300, nightly: 20000, bedrooms: 3, bathrooms: 3, guests: 7,
       scenes: ['pool', 'villa', 'sunset'], amenities: ['مسبح خاص', 'تكييف', 'واي فاي', 'مطبخ مجهز', 'موقف سيارات', 'شواية'],
-      photo: 'city-sokhna',
+      photo: 'marassi-beach',
       mode: 'weeks', minNights: 7, maxNights: 28, weekStart: 5, maxWeeks: 4,
       desc: 'فيلا مستقلة بمسبح خاص وحديقة، الحجز بأسابيع كاملة من الجمعة إلى الجمعة. قريبة من المارينا والمطاعم.',
       rating: 4.9, reviews: 21, active: true,
@@ -256,24 +256,24 @@ function seedData() {
       id: 'p3', ownerId: 'u-owner1', title: 'شاليه رملة بيضاء', location: 'amwaj', city: 'north-coast', type: 'chalet', region: 'north-coast', likes: 21,
       area: 95, distance: 60, nightly: 3000, bedrooms: 2, bathrooms: 1, guests: 4,
       scenes: ['beach', 'dunes', 'night'], amenities: ['شاطئ خاص', 'تكييف', 'مطبخ مجهز', 'ألعاب أطفال'],
-      photo: 'city-alamein',
+      photo: 'alamein-beach',
       mode: 'days', minNights: 2, maxNights: 21, weekStart: 5, maxWeeks: 0,
       desc: 'شاليه على الشاطئ مباشرة، هادي ومناسب للأطفال، على بعد خطوات من الماء.',
       rating: 4.6, reviews: 47, active: true,
       verification: 'unverified', inspectedAt: null
     },
     {
-      id: 'p4', ownerId: 'u-owner2', title: 'فيلا سيدي عبد الرحمن', location: 'sidi-abdelrahman', city: 'north-coast', type: 'villa', region: 'north-coast', likes: 18,
+      id: 'p4', ownerId: 'u-owner1', title: 'فيلا سيدي عبد الرحمن', location: 'sidi-abdelrahman', city: 'north-coast', type: 'villa', region: 'north-coast', likes: 18,
       area: 300, distance: 450, nightly: 65000, bedrooms: 4, bathrooms: 4, guests: 9,
       scenes: ['villa', 'pool', 'beach'], amenities: ['مسبح خاص', 'شاطئ خاص', 'تكييف', 'واي فاي', 'موقف سيارات', 'شواية', 'غسالة'],
-      photo: 'city-marsa-alam',
+      photo: 'city-matrouh-corniche',
       mode: 'weeks', minNights: 7, maxNights: 91, weekStart: 6, maxWeeks: 13,
       desc: 'فيلا كبيرة على البحر، الحجز بأسابيع كاملة من السبت إلى السبت، وتقبل حجز الموسم الصيفي كامل (١٣ أسبوع).',
       rating: 4.7, reviews: 12, active: true,
       verification: 'inspected', inspectedAt: '2026-09-30T09:00:00.000Z'
     },
     {
-      id: 'p5', ownerId: 'u-owner2', title: 'شاليه العلمين بلو', location: 'alamein', city: 'alamein', type: 'chalet', region: 'north-coast', likes: 9,
+      id: 'p5', ownerId: 'u-owner1', title: 'شاليه العلمين بلو', location: 'alamein', city: 'alamein', type: 'chalet', region: 'north-coast', likes: 9,
       area: 110, distance: 900, nightly: 3000, bedrooms: 2, bathrooms: 1, guests: 4,
       scenes: ['dunes', 'beach', 'sunset'], amenities: ['تكييف', 'مطبخ مجهز', 'واي فاي', 'موقف سيارات'],
       photo: 'alamein-umbrellas',
@@ -283,10 +283,10 @@ function seedData() {
       verification: 'unverified', inspectedAt: null
     },
     {
-      id: 'p6', ownerId: 'u-owner2', title: 'شاليه الساحل الشمالي', location: 'hacienda-white', city: 'north-coast', type: 'chalet', region: 'north-coast', likes: 12,
+      id: 'p6', ownerId: 'u-owner1', title: 'شاليه الساحل الشمالي', location: 'ras-elhekma', city: 'north-coast', type: 'chalet', region: 'north-coast', likes: 12,
       area: 140, distance: 150, nightly: 15000, bedrooms: 3, bathrooms: 2, guests: 6,
       scenes: ['beach', 'night', 'pool'], amenities: ['مسبح', 'شاطئ خاص', 'تكييف', 'واي فاي', 'شرفة بحرية'],
-      photo: 'city-dahab',
+      photo: 'alamein-hexa',
       mode: 'weeks', minNights: 7, maxNights: 14, weekStart: 5, maxWeeks: 2,
       desc: 'شاليه بإطلالة على البحر في قرية سياحية، الحجز أسبوع كامل من الجمعة للجمعة.',
       rating: 4.5, reviews: 18, active: true,
@@ -296,7 +296,7 @@ function seedData() {
       id: 'p7', ownerId: 'u-owner1', title: 'شاليه الغردقة', location: 'lavista', city: 'hurghada', type: 'chalet', region: 'red-sea', likes: 26,
       area: 100, distance: 40, nightly: 4000, bedrooms: 1, bathrooms: 1, guests: 3,
       scenes: ['beach', 'sunset', 'pool'], amenities: ['شاطئ خاص', 'تكييف', 'واي فاي', 'مطبخ مجهز'],
-      photo: 'city-safaga',
+      photo: 'city-north-coast',
       mode: 'days', minNights: 1, maxNights: 30, weekStart: 5, maxWeeks: 0,
       desc: 'شاليه قريب من الشعب المرجانية، مناسب للغوص والأزواج.',
       rating: 4.7, reviews: 63, active: true,
@@ -306,7 +306,7 @@ function seedData() {
       id: 'p8', ownerId: 'u-owner2', title: 'فيلا شرم الشيخ', location: 'zoya', city: 'sharm', type: 'villa', region: 'red-sea', likes: 31,
       area: 260, distance: 700, nightly: 85000, bedrooms: 4, bathrooms: 3, guests: 8,
       scenes: ['villa', 'night', 'sunset'], amenities: ['مسبح خاص', 'تكييف', 'واي فاي', 'مطبخ مجهز', 'موقف سيارات', 'ألعاب أطفال'],
-      photo: 'city-sharm',
+      photo: 'gouna-redsea',
       mode: 'days', minNights: 2, maxNights: 45, weekStart: 5, maxWeeks: 0,
       desc: 'فيلا عائلية بمسبح وحديقة، قريبة من نبق والمنطقة السياحية.',
       rating: 4.6, reviews: 9, active: true,
@@ -316,7 +316,7 @@ function seedData() {
       id: 'p9', ownerId: 'u-owner2', title: 'شقة ستانلي بإطلالة بحر', location: 'alex-stanley', city: 'alex', type: 'chalet', region: 'north-coast', likes: 44,
       area: 120, distance: 60, nightly: 3500, bedrooms: 2, bathrooms: 1, guests: 4,
       scenes: ['beach', 'night', 'sunset'], amenities: ['تكييف', 'واي فاي', 'مطبخ مجهز', 'شرفة بحرية', 'أسانسير'],
-      photo: 'city-raselbar',
+      photo: 'city-alex',
       mode: 'days', minNights: 2, maxNights: 21, weekStart: 5, maxWeeks: 0,
       desc: 'شقة على كورنيش الإسكندرية بفيو بحر مباشر، قريبة من المطاعم والترام.',
       rating: 4.6, reviews: 63, active: true,
@@ -326,7 +326,7 @@ function seedData() {
       id: 'p10', ownerId: 'u-owner2', title: 'شاليه بورتو السخنة', location: 'sokhna-porto', city: 'sokhna', type: 'chalet', region: 'red-sea', likes: 33,
       area: 95, distance: 120, nightly: 3500, bedrooms: 2, bathrooms: 1, guests: 4,
       scenes: ['pool', 'beach', 'sunset'], amenities: ['مسبح', 'شاطئ خاص', 'تكييف', 'واي فاي', 'ألعاب أطفال'],
-      photo: 'city-ismailia',
+      photo: 'city-portsaid',
       mode: 'days', minNights: 1, maxNights: 14, weekStart: 5, maxWeeks: 0,
       desc: 'شاليه في قرية على خليج السويس، مسبح وشاطئ خاص وقريب من القاهرة.',
       rating: 4.2, reviews: 41, active: true,
@@ -336,7 +336,7 @@ function seedData() {
       id: 'p11', ownerId: 'u-owner1', title: 'فيلا بحيرات الجونة', location: 'gouna-lagoon', city: 'gouna', type: 'villa', region: 'red-sea', likes: 58,
       area: 180, distance: 90, nightly: 100000, bedrooms: 3, bathrooms: 2, guests: 6,
       scenes: ['pool', 'night', 'beach'], amenities: ['مسبح خاص', 'واي فاي', 'تكييف', 'مطبخ مجهز', 'موقف سيارات'],
-      photo: 'city-alex',
+      photo: 'city-sharm',
       mode: 'days', minNights: 2, maxNights: 30, weekStart: 5, maxWeeks: 0,
       desc: 'فيلا على بحيرات الجونة بمسبح خاص، هادية وقريبة من المارينا.',
       rating: 4.8, reviews: 37, active: true,
@@ -770,7 +770,7 @@ function seedData() {
     { id: 'ins-3', propertyId: 'p3', ownerId: 'u-owner1', status: 'paid', fee: CONFIG.INSPECTION_FEE_EGP,
       intentId: 'pi_seed03', inspector: 'طارق منصور', requestedAt: iso(now - 3 * day),
       paidAt: iso(now - 3 * day), visitAt: null, notes: '' },
-    { id: 'ins-4', propertyId: 'p5', ownerId: 'u-owner2', status: 'unpaid', fee: CONFIG.INSPECTION_FEE_EGP,
+    { id: 'ins-4', propertyId: 'p5', ownerId: 'u-owner1', status: 'unpaid', fee: CONFIG.INSPECTION_FEE_EGP,
       intentId: null, inspector: '', requestedAt: iso(now - 1 * day), paidAt: null, visitAt: null, notes: '' }
   ];
 
@@ -792,5 +792,5 @@ function seedData() {
       text: 'أهلًا، أيوه مسبح خاص وحديقة، والمفتاح هيتسلم من الأمن.', at: iso(now - 5 * day + 900000) }
   ];
 
-  return { version: 19, users, properties, bookings, notifs, inspections, payments, messages, withdrawals: [], guaranteeRepays: [], session: null, favorites: [] };
+  return { version: 20, users, properties, bookings, notifs, inspections, payments, messages, withdrawals: [], guaranteeRepays: [], session: null, favorites: [] };
 }
