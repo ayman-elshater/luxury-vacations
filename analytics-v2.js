@@ -179,7 +179,6 @@ VIEWS.analytics = function () {
         <b style="font-size:13.5px">إيراد التطبيق</b>
         <span class="badge info">${isOwner ? 'مالك' : 'إدارة'}</span>
       </div>
-      <div class="tiny muted" style="margin-bottom:6px">${anDay(winFrom)} — ${anDay(winTo)}</div>
       <div class="kv"><span>قيمة الإقامة المبيعة<div class="tiny muted"><span>${fmt(winRev.totalN)} حجز</span> · <span>${fmt(winRev.nights)} ليلة</span></div></span><b>${money(winRev.accom)}</b></div>
       <div class="kv total"><span>إيراد التطبيق ١٠٪<div class="tiny muted"><span>${fmt(winRev.totalN)} حجز</span></div></span><b>${money(winRev.total)}</b></div>
       <div class="kv"><span>الإيراد المؤكد<div class="tiny muted"><span>${fmt(winRev.confN)} حجز</span></div></span><b style="color:#127d3f">${money(winRev.conf)}</b></div>
