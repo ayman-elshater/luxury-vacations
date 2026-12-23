@@ -43,8 +43,24 @@ const fmtMonthYear = (iso) => {
   const d = new Date(iso + 'T12:00:00');
   try { return new Intl.DateTimeFormat(EN_ON() ? 'en-GB' : 'ar-EG', { day: 'numeric', month: 'short', year: 'numeric' }).format(d); } catch (e) { return isoDate(d); }
 };
-const fmtDate = (iso) => (iso ? DF.format(new Date(iso + 'T12:00:00')) : '—');
-const fmtDateShort = (iso) => (iso ? DFshort.format(new Date(iso + 'T12:00:00')) : '—');
+const DFyAr = new Intl.DateTimeFormat('ar-EG', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+const DFyEn = new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+const DFysAr = new Intl.DateTimeFormat('ar-EG', { day: 'numeric', month: 'short', year: 'numeric' });
+const DFysEn = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+const sameYear = (d) => d.getFullYear() === new Date().getFullYear();
+/* السنة بتظهر بس لما التاريخ مش في السنة الحالية */
+const fmtDate = (iso) => {
+  if (!iso) return '—';
+  const d = new Date(iso + 'T12:00:00');
+  if (sameYear(d)) return DF.format(d);
+  return (EN_ON() ? DFyEn : DFyAr).format(d);
+};
+const fmtDateShort = (iso) => {
+  if (!iso) return '—';
+  const d = new Date(iso + 'T12:00:00');
+  if (sameYear(d)) return DFshort.format(d);
+  return (EN_ON() ? DFysEn : DFysAr).format(d);
+};
 const fmtTime = (iso) => {
   if (!iso) return '';
   const d = new Date(iso);
