@@ -250,9 +250,10 @@ VIEWS.wallet = function () {
       </summary>
       <div style="padding:2px 4px 0">
         ${rs.map(rowHtml).join('')}
-        <div class="kv total" style="margin-top:6px"><span>إجمالي الشهر</span><b style="color:#127d3f">${amt(mIn, 'in')}</b></div>
+        ${mIn ? `<div class="kv total" style="margin-top:6px"><span>داخل في الشهر</span><b style="color:#127d3f">${amt(mIn, 'in')}</b></div>` : ''}
         ${mOut ? `<div class="kv"><span>مخصوم في الشهر</span><b>${amt(mOut, 'out')}</b></div>` : ''}
         ${mHold ? `<div class="kv"><span>محتجز في الشهر</span><b>${amt(mHold, 'hold')}</b></div>` : ''}
+        ${(!mIn && !mOut && !mHold) ? `<div class="kv"><span>الشهر ده مفيهوش مبالغ داخلة الرصيد</span><b style="color:var(--muted)">${money(0)}</b></div>` : ''}
       </div>
     </details>`;
   }).join('') : '<p class="small muted">مفيش حركات على المحفظة بعد.</p>';
