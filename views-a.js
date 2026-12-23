@@ -467,9 +467,11 @@ function quote(p, from, to) {
     if (nights < p.minNights) return { error: `أقل مدة ${p.minNights} ليلة` };
     if (nights > p.maxNights) return { error: `أقصى مدة ${p.maxNights} ليلة` };
   }
-  const nightly = effectiveNightly(p);          // سعر العرض لو فيه عرض ساري
+  const baseStay = (typeof stayBase === 'function') ? stayBase(p, from, nights) : effectiveNightly(p) * nights;
+  const nightly = Math.round((baseStay / nights) * 100) / 100;   // متوسط سعر الليلة بعد أسعار الأيام
   const sched = paySchedule(from, nights, nightly);
   const fee = sched.fee;                           // مصاريف إدارية ١٠٪ من إجمالي الإقامة — من نفس الحساب
+  const stay = sched.base;                          // إجمالي الليالي بأسعارها اليومية
   const guarantee = nightly;                       // ضمان المالك: قيمة يوم
   const dueNow = sched.steps.filter((s2) => s2.due <= todayCairo()).reduce((a, s2) => a + s2.amount, 0);
   if (!isAvailable(p, from, to)) return { error: 'التواريخ دي محجوزة بالفعل، جرّب تواريخ تانية' };
@@ -574,12 +576,16 @@ VIEWS.property = function (parts) {
     </a>
 
     ${(me() && me().id === p.ownerId) ? ownerInspectionBlock(p) : ''}
+    ${(me() && me().id === p.ownerId) ? `<button class="card pad row between" data-act="unit-settings" data-id="${p.id}" style="width:100%;text-align:start;margin-top:10px;align-items:flex-start">
+      <span><span style="font-weight:800;display:block">التقويم والأسعار</span><span class="tiny muted" style="display:block;margin-top:2px">أسعار الويك إند والمواسم والأعياد، وربط تقويم Airbnb و Booking</span></span>
+      <span class="muted">›</span></button>` : ''}
 
     ${unitLocked(p) ? `<div class="card pad" style="margin-top:12px;border:1px solid var(--danger);background:var(--danger-soft)">
       <b style="color:var(--danger)">الوحدة مقفولة من العرض</b>
       <p class="small" style="margin-top:4px">ضمانها ناقص ${money(unitGuarantee(p.id).shortfall)}. مش متاحة للحجز لحد ما الضمان يرجع كامل.</p>
     </div>` : `<div class="card pad" style="margin-top:12px">
       <h3 style="font-size:16px;margin-bottom:10px">احجز إقامتك</h3>
+      <div id="calBox" class="cal-card"></div>
       <div style="display:grid;gap:10px">
         <label class="field"><span>تاريخ الوصول</span>
           ${dateField('qFrom', '', 'data-quote')}
@@ -614,7 +620,7 @@ VIEWS.property = function (parts) {
           return;
         }
         box.innerHTML = `
-          <div class="kv"><span>${nightsWord(q.nights)} × ${money(p.nightly)}</span><b>${money(q.base)}</b></div>
+          <div class="kv"><span>${nightsWord(q.nights)} (بأسعار أيامها)</span><b>${money(q.base)}</b></div>
           <div class="kv"><span>مصاريف إدارية ١٠٪ — لا تُسترد</span><b style="color:var(--m-out)">${money(q.fee)}</b></div>
           <div class="kv"><span>الإجمالي</span><b>${money(q.rent)}</b></div>
           <div class="kv"><span>منه جدية الليلة الأولى — تُحتجز لصالحك</span><b style="color:var(--m-hold)">${money(q.deposit)}</b></div>
@@ -625,6 +631,7 @@ VIEWS.property = function (parts) {
       };
       $$('[data-quote]').forEach((el) => el.addEventListener('change', paint));
       paint();
+      if (typeof mountCalendar === 'function') { CAL.propId = p.id; CAL.from = null; CAL.to = null; CAL.offset = 0; mountCalendar(p); }
       const rbox = document.getElementById('reportBox');
       const rep = DB.inspections.filter((r) => r.propertyId === p.id && r.report && r.status === 'completed')
         .sort((a, b) => (a.visitAt < b.visitAt ? 1 : -1))[0];

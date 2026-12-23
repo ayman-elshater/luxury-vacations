@@ -108,6 +108,7 @@ ACTIONS['start-booking'] = function () {
           if (!agreed) { toast('لازم توافق على شرط عدم الاسترداد'); return; }
           const sig = { name, at: new Date().toISOString(), ref: 'SIG-' + Math.random().toString(36).slice(2, 8).toUpperCase() };
           closeSheet();
+          if (typeof saveCart === 'function') saveCart(p, from, to, q);
           const it = payIntent({ kind: 'deposit', amount: q.total, label: 'جدية حجز + مصاريف إدارية — ' + p.title });
           checkoutSheet({ intent: it, onDone: () => createBooking(p, from, to, q, sig, it) });
         });
@@ -160,6 +161,7 @@ async function createBooking(p, from, to, q, sig, it) {
   const code = b.code;
   DB.bookings.unshift(b);
   saveDB();
+  if (typeof clearCart === 'function') clearCart();
 
   openSheet(`<div class="center" style="padding:8px 0 4px">
       <div style="width:70px;height:70px;border-radius:50%;background:var(--ok-soft);display:grid;place-items:center;margin:0 auto 10px;color:var(--ok)">

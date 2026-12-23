@@ -20,6 +20,8 @@ const DEMO_MODE = process.env.DEMO_MODE !== '0';
 const SESSION_DAYS = 30;
 const OWNER_CONFIRM_MS = 24 * 60 * 60 * 1000;
 const ADMIN_FEE_PERCENT = 10;
+const CART_HOURS = 24;   /* مدة بقاء الحجز في سلة السداد قبل ما ينتهي */
+const ICAL_ALLOW_PRIVATE = process.env.ICAL_ALLOW_PRIVATE === '1';  /* للاختبار المحلي بس */
 const BLOCKING = ['awaiting_owner', 'awaiting_guarantee', 'confirmed', 'handed_over', 'completed'];
 
 fs.mkdirSync(DATA_DIR, { recursive: true });
@@ -67,6 +69,30 @@ CREATE TABLE IF NOT EXISTS notifs (
   user_id TEXT NOT NULL,
   data TEXT NOT NULL,
   created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS ical_sources (
+  property_id TEXT NOT NULL,
+  url TEXT NOT NULL,
+  last_status TEXT,
+  last_fetch TEXT,
+  PRIMARY KEY (property_id, url)
+);
+CREATE TABLE IF NOT EXISTS ical_blocks (
+  property_id TEXT NOT NULL,
+  source TEXT NOT NULL,
+  start_date TEXT NOT NULL,
+  end_date TEXT NOT NULL,
+  fetched_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_ical_blocks ON ical_blocks(property_id, start_date, end_date);
+CREATE TABLE IF NOT EXISTS carts (
+  account_id TEXT PRIMARY KEY,
+  property_id TEXT NOT NULL,
+  check_in TEXT NOT NULL,
+  check_out TEXT NOT NULL,
+  data TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  expires_at TEXT NOT NULL
 );
 CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT NOT NULL);
 `);
@@ -164,12 +190,158 @@ function pushNotif(userId, text) {
 
 /* ---------------- التوفر ---------------- */
 function overlaps(propertyId, from, to, ignoreId) {
+  const ext = icalBlocks(propertyId).some((b) => !(to <= b.checkIn || from >= b.checkOut));
+  if (ext) return true;
   const rows = db.prepare('SELECT id, data FROM bookings WHERE property_id=? AND check_in < ? AND check_out > ?').all(propertyId, to, from);
   return rows.some((r) => {
     if (ignoreId && r.id === ignoreId) return false;
     const b = JSON.parse(r.data);
     return BLOCKING.indexOf(b.state) > -1;
   });
+}
+
+/* ---------------- الأسعار اليومية ---------------- */
+function dayNum(iso) { return new Date(iso + 'T12:00:00Z').getUTCDay(); }  /* 0=الأحد .. 5=الجمعة 6=السبت */
+
+/* سعر الليلة لتاريخ معيّن: العيد > الموسم > الويك إند > السعر الأساسي.
+   والعرض المؤقت (offer) بيغلب الكل جوه مدته. */
+function priceForNight(p, iso) {
+  const pr = p.pricing || {};
+  const base = Number(p.nightly || 0);
+  const o = p.offer;
+  if (o && o.price && o.from && o.to && iso >= o.from && iso <= o.to && o.price < base) return Number(o.price);
+  const pick = (list) => (list || []).find((r) => r && r.price && iso >= r.from && iso <= r.to);
+  const hol = pick(pr.holidays);
+  if (hol) return Number(hol.price);
+  const sea = pick(pr.seasons);
+  if (sea) return Number(sea.price);
+  const wd = dayNum(iso);
+  if (pr.weekend && (wd === 5 || wd === 6)) return Number(pr.weekend);
+  return base;
+}
+
+function stayBase(p, from, nights) {
+  let sum = 0;
+  for (let i = 0; i < nights; i++) sum += priceForNight(p, addDaysISO(from, i));
+  return Math.round(sum * 100) / 100;
+}
+function addDaysISO(iso, n) {
+  const d = new Date(iso + 'T12:00:00Z');
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+}
+
+/* ---------------- تقويم Airbnb / Booking (iCal) ---------------- */
+const ICAL_MAX_BYTES = 1024 * 1024;
+
+function assertPublicUrl(raw) {
+  let u;
+  try { u = new URL(String(raw)); } catch (e) { return { error: 'اللينك مش صحيح' }; }
+  if (u.protocol !== 'http:' && u.protocol !== 'https:') return { error: 'اللينك لازم يبدأ بـ http أو https' };
+  const host = u.hostname.toLowerCase();
+  if (ICAL_ALLOW_PRIVATE) return { url: u.toString() };
+  if (host === 'localhost' || host.endsWith('.local') || host.endsWith('.internal')) return { error: 'اللينك مش مسموح' };
+  if (/^(127\.|10\.|192\.168\.|169\.254\.|0\.)/.test(host)) return { error: 'اللينك مش مسموح' };
+  if (/^172\.(1[6-9]|2\d|3[01])\./.test(host)) return { error: 'اللينك مش مسموح' };
+  if (host === '::1' || host.startsWith('[')) return { error: 'اللينك مش مسموح' };
+  return { url: u.toString() };
+}
+
+function icalDate(v) {
+  const s = String(v || '').trim();
+  let m = s.match(/^(\d{4})(\d{2})(\d{2})/);
+  if (m) return m[1] + '-' + m[2] + '-' + m[3];
+  m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (m) return m[1] + '-' + m[2] + '-' + m[3];
+  return null;
+}
+
+/* فك طي السطور (folding) واستخراج الأحداث */
+function parseICS(text) {
+  const unfolded = String(text || '').replace(/\r\n/g, '\n').replace(/\n[ \t]/g, '');
+  const out = [];
+  const blocks = unfolded.split('BEGIN:VEVENT').slice(1);
+  blocks.forEach((b) => {
+    const body = b.split('END:VEVENT')[0] || '';
+    const get = (name) => {
+      const re = new RegExp('^' + name + '[^:\n]*:(.*)$', 'm');
+      const m = body.match(re);
+      return m ? m[1] : null;
+    };
+    const start = icalDate(get('DTSTART'));
+    const end = icalDate(get('DTEND')) || (start ? addDaysISO(start, 1) : null);
+    if (start && end && end > start) out.push({ start, end, summary: String(get('SUMMARY') || '').slice(0, 80) });
+  });
+  return out;
+}
+
+async function refreshIcalSource(propertyId, url) {
+  const safe = assertPublicUrl(url);
+  if (safe.error) {
+    db.prepare('UPDATE ical_sources SET last_status=?, last_fetch=? WHERE property_id=? AND url=?').run('error: ' + safe.error, nowISO(), propertyId, url);
+    return { url, ok: false, error: safe.error, count: 0 };
+  }
+  try {
+    const res = await fetch(safe.url, { headers: { 'user-agent': 'LuxuryVacations/1.0 (+ical sync)' }, signal: AbortSignal.timeout(12000) });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const text = (await res.text()).slice(0, ICAL_MAX_BYTES);
+    const events = parseICS(text);
+    db.prepare('DELETE FROM ical_blocks WHERE property_id=? AND source=?').run(propertyId, url);
+    const ins = db.prepare('INSERT INTO ical_blocks(property_id,source,start_date,end_date,fetched_at) VALUES(?,?,?,?,?)');
+    events.forEach((e) => ins.run(propertyId, url, e.start, e.end, nowISO()));
+    db.prepare('UPDATE ical_sources SET last_status=?, last_fetch=? WHERE property_id=? AND url=?').run('ok:' + events.length, nowISO(), propertyId, url);
+    return { url, ok: true, count: events.length };
+  } catch (e) {
+    db.prepare('UPDATE ical_sources SET last_status=?, last_fetch=? WHERE property_id=? AND url=?').run('error: ' + (e && e.message), nowISO(), propertyId, url);
+    return { url, ok: false, error: (e && e.message) || 'تعذر القراءة', count: 0 };
+  }
+}
+
+async function refreshIcalFor(propertyId) {
+  const urls = db.prepare('SELECT url FROM ical_sources WHERE property_id=?').all(propertyId).map((r) => r.url);
+  const out = [];
+  for (const u of urls) out.push(await refreshIcalSource(propertyId, u));
+  return out;
+}
+
+function icalBlocks(propertyId) {
+  return db.prepare('SELECT start_date, end_date FROM ical_blocks WHERE property_id=?').all(propertyId)
+    .map((r) => ({ checkIn: r.start_date, checkOut: r.end_date, source: 'ical' }));
+}
+
+/* ---------------- سلة السداد ---------------- */
+function cartFor(accountId) {
+  const r = db.prepare('SELECT * FROM carts WHERE account_id=?').get(accountId);
+  if (!r) return null;
+  if (r.expires_at < nowISO()) { db.prepare('DELETE FROM carts WHERE account_id=?').run(accountId); return null; }
+  const d = JSON.parse(r.data);
+  return Object.assign({}, d, { expiresAt: r.expires_at, createdAt: r.created_at });
+}
+
+function cartSave(acc, body) {
+  const p = propertyById(String(body.propertyId || ''));
+  if (!p) return { status: 404, error: 'الوحدة غير موجودة' };
+  const from = String(body.checkIn || '');
+  const to = String(body.checkOut || '');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(from) || !/^\d{4}-\d{2}-\d{2}$/.test(to)) return { status: 400, error: 'تواريخ غير صحيحة' };
+  const nights = nightsBetween(from, to);
+  if (nights <= 0) return { status: 400, error: 'تاريخ الخروج لازم يكون بعد الوصول' };
+  const base = stayBase(p, from, nights);
+  const nightly = Math.round((base / nights) * 100) / 100;
+  const fee = Math.round(base * ADMIN_FEE_PERCENT) / 100;
+  const item = {
+    propertyId: p.id, title: p.title, location: p.location, nightly,
+    checkIn: from, checkOut: to, nights,
+    base, fee, rent: Math.round((base + fee) * 100) / 100,
+    deposit: Math.round(nightly * (1 + ADMIN_FEE_PERCENT / 100) * 100) / 100,
+    guarantee: nightly,
+    dueNow: Math.round(Number(body.dueNow || base + fee) * 100) / 100,
+    savedAt: nowISO()
+  };
+  const expires = new Date(Date.now() + CART_HOURS * 3600000).toISOString();
+  db.prepare('INSERT INTO carts(account_id,property_id,check_in,check_out,data,created_at,expires_at) VALUES(?,?,?,?,?,?,?) ON CONFLICT(account_id) DO UPDATE SET property_id=excluded.property_id, check_in=excluded.check_in, check_out=excluded.check_out, data=excluded.data, created_at=excluded.created_at, expires_at=excluded.expires_at')
+    .run(acc.id, item.propertyId, item.checkIn, item.checkOut, JSON.stringify(item), nowISO(), expires);
+  return { status: 200, cart: Object.assign({}, item, { expiresAt: expires }) };
 }
 
 /* ---------------- التهيئة التجريبية ---------------- */
@@ -246,8 +418,8 @@ function createBooking(acc, body) {
   }
   if (p.lockReason) return { status: 409, error: 'الوحدة مقفولة مؤقتًا' };
 
-  const nightly = effectiveNightly(p);
-  const base = Math.round(nightly * nights * 100) / 100;
+  const base = stayBase(p, from, nights);
+  const nightly = Math.round((base / nights) * 100) / 100;
   const fee = Math.round(base * ADMIN_FEE_PERCENT) / 100;
   const rent = Math.round((base + fee) * 100) / 100;
   const deposit = Math.round(nightly * (1 + ADMIN_FEE_PERCENT / 100) * 100) / 100;
@@ -394,6 +566,33 @@ const server = http.createServer(async (req, res) => {
 
   if (p === '/health') return sendJSON(res, 200, { ok: true, demo: DEMO_MODE, bookings: db.prepare('SELECT count(*) AS c FROM bookings').get().c });
 
+  /* التقويم المنشور للاستيراد في Airbnb / Booking */
+  if (p.startsWith('/ical/') && p.endsWith('.ics')) {
+    const id = p.slice('/ical/'.length, -'.ics'.length);
+    const prop = propertyById(id);
+    if (!prop) { res.writeHead(404, { 'content-type': 'text/plain' }); res.end('not found'); return; }
+    const rows = db.prepare("SELECT code, check_in, check_out FROM bookings WHERE property_id=? AND state IN ('awaiting_owner','awaiting_guarantee','confirmed','handed_over','completed')").all(id);
+    const fmt = (iso) => String(iso).replace(/-/g, '');
+    const lines = [
+      'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Luxury Vacations//Availability//AR',
+      'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'X-WR-CALNAME:' + String(prop.title || 'Luxury Vacations').replace(/[\r\n]/g, ' ')
+    ];
+    rows.forEach((r) => {
+      lines.push('BEGIN:VEVENT');
+      lines.push('UID:' + (r.code || r.check_in) + '-luxuryvacations@' + id);
+      lines.push('DTSTAMP:' + new Date().toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z');
+      lines.push('DTSTART;VALUE=DATE:' + fmt(r.check_in));
+      lines.push('DTEND;VALUE=DATE:' + fmt(r.check_out));
+      lines.push('SUMMARY:محجوز — Luxury Vacations');
+      lines.push('END:VEVENT');
+    });
+    lines.push('END:VCALENDAR');
+    const body = lines.join('\r\n') + '\r\n';
+    res.writeHead(200, { 'content-type': 'text/calendar; charset=utf-8', 'content-disposition': 'inline; filename="' + id + '.ics"', 'cache-control': 'no-store' });
+    res.end(body);
+    return;
+  }
+
   if (!p.startsWith('/api/')) return serveStatic(req, res, p);
 
   try {
@@ -441,9 +640,11 @@ const server = http.createServer(async (req, res) => {
         users.push({ id: r.id, name: d.name || '', role: r.role, verified: !!d.verified, since: d.since || null });
       });
       const busy = db.prepare("SELECT property_id, check_in, check_out, data FROM bookings WHERE state IN ('awaiting_owner','awaiting_guarantee','confirmed','handed_over','completed')").all()
-        .map((r) => ({ propertyId: r.property_id, checkIn: r.check_in, checkOut: r.check_out }));
-      if (!acc) return sendJSON(res, 200, { ok: true, me: null, users, properties: props, bookings: [], notifs: [], busy });
-      return sendJSON(res, 200, { ok: true, me: selfUser(acc), users, properties: props, bookings: bookingsFor(acc), notifs: notifsFor(acc.id), busy });
+        .map((r) => ({ propertyId: r.property_id, checkIn: r.check_in, checkOut: r.check_out, source: 'booking' }))
+        .concat(db.prepare('SELECT property_id, start_date, end_date FROM ical_blocks').all()
+          .map((r) => ({ propertyId: r.property_id, checkIn: r.start_date, checkOut: r.end_date, source: 'ical' })));
+      if (!acc) return sendJSON(res, 200, { ok: true, me: null, users, properties: props, bookings: [], notifs: [], busy, cart: null });
+      return sendJSON(res, 200, { ok: true, me: selfUser(acc), users, properties: props, bookings: bookingsFor(acc), notifs: notifsFor(acc.id), busy, cart: cartFor(acc.id) });
     }
 
     if (!acc) return sendJSON(res, 401, { error: 'محتاج تسجيل دخول' });
@@ -479,6 +680,86 @@ const server = http.createServer(async (req, res) => {
         if (!n.read) { n.read = true; db.prepare('UPDATE notifs SET data=? WHERE id=?').run(JSON.stringify(n), r.id); }
       });
       return sendJSON(res, 200, { ok: true });
+    }
+
+    if (p === '/api/cart' && req.method === 'GET') {
+      return sendJSON(res, 200, { ok: true, cart: cartFor(acc.id) });
+    }
+
+    if (p === '/api/cart' && req.method === 'POST') {
+      const body = await readBody(req);
+      const out = cartSave(acc, body);
+      if (out.error) return sendJSON(res, out.status, { error: out.error });
+      return sendJSON(res, 200, { ok: true, cart: out.cart });
+    }
+
+    if (p === '/api/cart' && req.method === 'DELETE') {
+      db.prepare('DELETE FROM carts WHERE account_id=?').run(acc.id);
+      return sendJSON(res, 200, { ok: true, cart: null });
+    }
+
+    /* ---------- أسعار الوحدة + تقويم iCal ---------- */
+    if (p.startsWith('/api/properties/') && p.endsWith('/settings') && req.method === 'GET') {
+      const id = p.slice('/api/properties/'.length, -'/settings'.length);
+      const prop = propertyById(id);
+      if (!prop) return sendJSON(res, 404, { error: 'الوحدة غير موجودة' });
+      if (acc.role !== 'owner' && acc.role !== 'admin') return sendJSON(res, 403, { error: 'للمالك بس' });
+      if (prop.ownerId !== acc.id && acc.role !== 'admin') return sendJSON(res, 403, { error: 'الوحدة مش بتاعتك' });
+      const sources = db.prepare('SELECT url, last_status, last_fetch FROM ical_sources WHERE property_id=?').all(id);
+      const stale = sources.filter((s2) => !s2.last_fetch || (Date.now() - new Date(s2.last_fetch).getTime()) > 15 * 60000);
+      if (stale.length) await refreshIcalFor(id);
+      const fresh = db.prepare('SELECT url, last_status, last_fetch FROM ical_sources WHERE property_id=?').all(id);
+      const proto = req.headers['x-forwarded-proto'] || 'https';
+      return sendJSON(res, 200, {
+        ok: true,
+        pricing: prop.pricing || {},
+        nightly: prop.nightly,
+        sources: fresh,
+        exportUrl: proto + '://' + (req.headers['x-forwarded-host'] || req.headers.host) + '/ical/' + id + '.ics',
+        blocks: icalBlocks(id)
+      });
+    }
+
+    if (p.startsWith('/api/properties/') && p.endsWith('/pricing') && req.method === 'POST') {
+      const id = p.slice('/api/properties/'.length, -'/pricing'.length);
+      const prop = propertyById(id);
+      if (!prop) return sendJSON(res, 404, { error: 'الوحدة غير موجودة' });
+      if (prop.ownerId !== acc.id && acc.role !== 'admin') return sendJSON(res, 403, { error: 'الوحدة مش بتاعتك' });
+      const body = await readBody(req);
+      const num = (v) => Math.max(0, Math.round(Number(v) || 0));
+      const cleanRanges = (list) => (Array.isArray(list) ? list : []).slice(0, 20).map((r) => ({
+        from: /^\d{4}-\d{2}-\d{2}$/.test(String(r.from)) ? r.from : null,
+        to: /^\d{4}-\d{2}-\d{2}$/.test(String(r.to)) ? r.to : null,
+        price: num(r.price),
+        label: String(r.label || '').slice(0, 40)
+      })).filter((r) => r.from && r.to && r.to >= r.from && r.price > 0);
+      const base = num(body.base);
+      if (base < 200) return sendJSON(res, 400, { error: 'السعر الأساسي لازم يكون ٢٠٠ ج.م على الأقل' });
+      const pricing = { weekend: num(body.weekend) || 0, seasons: cleanRanges(body.seasons), holidays: cleanRanges(body.holidays) };
+      prop.nightly = base;
+      prop.pricing = pricing;
+      db.prepare('UPDATE properties SET data=? WHERE id=?').run(JSON.stringify(prop), id);
+      return sendJSON(res, 200, { ok: true, pricing, nightly: base });
+    }
+
+    if (p.startsWith('/api/properties/') && p.endsWith('/ical') && req.method === 'POST') {
+      const id = p.slice('/api/properties/'.length, -'/ical'.length);
+      const prop = propertyById(id);
+      if (!prop) return sendJSON(res, 404, { error: 'الوحدة غير موجودة' });
+      if (prop.ownerId !== acc.id && acc.role !== 'admin') return sendJSON(res, 403, { error: 'الوحدة مش بتاعتك' });
+      const body = await readBody(req);
+      const urls = (Array.isArray(body.urls) ? body.urls : []).map((x) => String(x || '').trim()).filter(Boolean).slice(0, 4);
+      for (const u of urls) {
+        const safe = assertPublicUrl(u);
+        if (safe.error) return sendJSON(res, 400, { error: safe.error + ' — ' + u.slice(0, 60) });
+      }
+      db.prepare('DELETE FROM ical_sources WHERE property_id=?').run(id);
+      const ins = db.prepare('INSERT INTO ical_sources(property_id,url,last_status,last_fetch) VALUES(?,?,?,?)');
+      urls.forEach((u) => ins.run(id, u, 'pending', null));
+      db.prepare('DELETE FROM ical_blocks WHERE property_id=?').run(id);
+      const results = await refreshIcalFor(id);
+      const sources = db.prepare('SELECT url, last_status, last_fetch FROM ical_sources WHERE property_id=?').all(id);
+      return sendJSON(res, 200, { ok: true, results, sources, blocks: icalBlocks(id) });
     }
 
     if (p === '/api/bookings' && req.method === 'POST') {

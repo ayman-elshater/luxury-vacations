@@ -5,6 +5,7 @@
    =========================================================== */
 
 let BUSY = [];            /* أوقات محجوزة لكل وحدة (تواريخ بس، من غير أسماء) */
+let CART = null;          /* الحجز المنتظر السداد في السلة (محفوظ على السيرفر) */
 let API_DEMO = true;      /* وضع النسخة التجريبية (أزرار الدخول السريع) */
 let API_READY = false;
 
@@ -36,6 +37,7 @@ function applyServerState(s) {
   const localOnly = (DB.notifs || []).filter((n) => n && n.id && !known.has(n.id));
   DB.notifs = serverNotifs.concat(localOnly).sort((a, b) => String(b.at).localeCompare(String(a.at))).slice(0, 300);
   BUSY = s.busy || [];
+  CART = s.cart || null;
   if (s.me) {
     const i = DB.users.findIndex((x) => x.id === s.me.id);
     if (i > -1) DB.users[i] = Object.assign({}, DB.users[i], s.me);
@@ -147,3 +149,106 @@ setInterval(async function () {
     if (stateSig() !== before) render();
   } catch (e) { /* ignore */ }
 }, 90000);
+
+
+/* ---------- سلة السداد ----------
+   الحجز اللي المستخدم وقف عنده قبل الدفع بيتحفظ على السيرفر لمدة ٢٤ ساعة،
+   فلو خرج من التطبيق أو فتح من جهاز تاني يلاقيه مستنيه. */
+function cartCount() { return CART ? 1 : 0; }
+
+function cartSvg() {
+  return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+    + '<circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/>'
+    + '<path d="M2 3h2.2l2.3 11.2a2 2 0 0 0 2 1.6h8.3a2 2 0 0 0 2-1.6L21 7H6"/></svg>';
+}
+
+async function saveCart(p, from, to, q) {
+  if (!DB.session || !p) return;
+  try {
+    const res = await apiReq('POST', '/api/cart', {
+      propertyId: p.id, checkIn: from, checkOut: to, dueNow: q.total
+    });
+    CART = (res && res.cart) || null;
+  } catch (e) { /* السلة رفاهية، مش هتوقف الحجز */ }
+}
+
+async function clearCart() {
+  if (!DB.session) return;
+  CART = null;
+  try { await apiReq('DELETE', '/api/cart'); } catch (e) {}
+  try { if (typeof render === 'function') render(); } catch (e) {}
+}
+
+function cartWhen() {
+  if (!CART || !CART.expiresAt) return '';
+  const left = Math.max(0, Math.round((new Date(CART.expiresAt).getTime() - Date.now()) / 3600000));
+  if (left >= 1) return 'فاضل ' + (EN_ON() ? left + ' h' : toAr(left) + ' ساعة');
+  return EN_ON() ? 'less than an hour left' : 'فاضل أقل من ساعة';
+}
+
+function registerCartActions() {
+ACTIONS.cart = function () {
+  const u = me();
+  if (!u) { go('#/login'); return; }
+  if (!CART) {
+    openSheet(sheetHead('سلة السداد') + '<div class="empty" style="padding:22px">' + cartSvg() + '<p class="small">مفيش حجز مستني السداد.</p></div>');
+    return;
+  }
+  const c = CART;
+  openSheet(sheetHead('سلة السداد', 'الحجز اللي وقفت عنده مستنيك')
+    + '<div class="card pad flat">'
+    + '<div class="row" style="gap:10px">'
+    + '<div style="width:64px;height:50px;border-radius:10px;overflow:hidden;flex:0 0 auto">' + (typeof propPhoto === 'function' && prop(c.propertyId) ? propPhoto(prop(c.propertyId)) : '') + '</div>'
+    + '<div><div style="font-weight:800">' + esc(c.title || '') + '</div><div class="small muted">' + esc(typeof locName === 'function' ? locName(c.location) : (c.location || '')) + '</div></div>'
+    + '</div>'
+    + '<div class="hr"></div>'
+    + '<div class="kv"><span>الوصول</span><b>' + fmtDate(c.checkIn) + '</b></div>'
+    + '<div class="kv"><span>الخروج</span><b>' + fmtDate(c.checkOut) + '</b></div>'
+    + '<div class="kv"><span>المدة</span><b>' + (EN_ON() ? c.nights + ' nights' : nightsWord(c.nights)) + '</b></div>'
+    + '<div class="kv"><span>المطلوب الآن</span><b style="color:var(--m-hold)">' + money(c.dueNow || c.rent || 0) + '</b></div>'
+    + '</div>'
+    + '<div class="note info small" style="margin-top:10px">السلة محفوظة على حسابك، وتفضل مستنياك ' + cartWhen() + '، وبعدها بتتشال لوحدها.</div>'
+    + '<div class="row" style="gap:8px;margin-top:12px">'
+    + '<button class="btn ghost" style="flex:1" data-act="cart-drop">شيلها</button>'
+    + '<button class="btn" style="flex:1.4" data-act="cart-resume">أكمل السداد</button>'
+    + '</div>');
+};
+
+ACTIONS['cart-drop'] = async function () {
+  await clearCart();
+  closeSheet();
+  toast('اتشالت من السلة');
+  render();
+};
+
+ACTIONS['cart-resume'] = function () {
+  const c = CART;
+  if (!c) return;
+  const p = prop(c.propertyId);
+  if (!p) { toast('الوحدة مبقيتش موجودة'); return; }
+  closeSheet();
+  go('#/property/' + p.id);
+  const setD = (id, iso) => {
+    const box = document.querySelector('[data-dfield="' + id + '"]');
+    if (!box) return false;
+    const parts = iso.split('-');
+    box.querySelector('[data-part="d"]').value = String(Number(parts[2]));
+    box.querySelector('[data-part="m"]').value = String(Number(parts[1]));
+    box.querySelector('[data-part="y"]').value = parts[0];
+    box.querySelector('[data-part="d"]').dispatchEvent(new Event('change', { bubbles: true }));
+    return true;
+  };
+  setTimeout(() => {
+    setD('qFrom', c.checkIn);
+    setD('qTo', c.checkOut);
+    setTimeout(() => {
+      const btn = document.querySelector('[data-act="start-booking"]');
+      if (btn) btn.click();
+      else toast('التواريخ دي مبقيتش متاحة — اختار تواريخ تانية');
+    }, 500);
+  }, 350);
+};
+}
+
+/* ACTIONS بيتعرّف في core.js اللي بيتحمّل بعدنا، فنسجّل الأزرار بعد تحميل الصفحة */
+document.addEventListener('DOMContentLoaded', function () { try { registerCartActions(); } catch (e) {} });

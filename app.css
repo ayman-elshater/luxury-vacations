@@ -472,3 +472,36 @@ html[data-theme="dark"] .stat b,html[data-theme="dark"] .stat span{color:var(--i
 html[data-theme="dark"] .stat span{color:#c6d6d9}
 html[data-theme="dark"] .chip{color:var(--sea-700)}
 html[data-theme="dark"] .prop .pc-title,html[data-theme="dark"] .prop b{color:var(--ink)}
+
+/* ---------- أيقونات أطراف المحادثة ---------- */
+.msg-in{display:flex;align-items:flex-end;gap:7px}
+.msg.mine .msg-in{flex-direction:row-reverse}
+.msg-av{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;flex:0 0 auto;color:#fff;box-shadow:0 1px 3px rgba(8,51,60,.18)}
+.msg-av svg{width:15px;height:15px}
+.msg-av.av-owner{background:var(--sea-700)}
+.msg-av.av-tenant{background:#19b0ab}
+
+/* ---------- تقويم التوفر والأسعار ---------- */
+.cal-card{margin-bottom:12px}
+.cal-wrap{border:1px solid var(--line);border-radius:14px;padding:10px;background:#fbfaf7}
+.cal-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+.cal-top .cal-nav{width:30px;height:30px;font-size:16px;font-weight:800}
+.cal-month{margin-top:8px}
+.cal-mhead{font-size:13px;font-weight:800;color:var(--sea-700);margin:6px 2px}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.cal-grid.cal-wd span{font-size:10.5px;color:var(--muted);text-align:center;padding-bottom:2px}
+.cal-cell{border:1px solid var(--line);background:#fff;border-radius:9px;padding:4px 1px 3px;display:flex;flex-direction:column;align-items:center;gap:1px;min-height:42px;font:inherit;color:inherit}
+.cal-cell .cal-d{font-size:12.5px;font-weight:800;line-height:1.1}
+.cal-cell .cal-p{font-size:9px;color:var(--muted);line-height:1.1;white-space:nowrap}
+.cal-cell.cal-blocked{background:#f1eee9;color:#b3aaa0;border-color:#e6e0d7}
+.cal-cell.cal-blocked .cal-p{color:#c0392b;font-weight:700;font-size:9px}
+.cal-cell.cal-past{opacity:.45}
+.cal-cell.cal-in{background:var(--aqua-soft);border-color:#bfe3e1}
+.cal-cell.cal-edge{background:var(--sea-700);color:#fff;border-color:var(--sea-700)}
+.cal-cell.cal-edge .cal-p{color:#d9f2f0}
+.cal-cell.cal-empty{border:0;background:transparent}
+.cal-legend{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:8px;font-size:10.5px;color:var(--muted)}
+.cal-legend .lg{display:inline-block;width:10px;height:10px;border-radius:3px;margin-inline-end:4px;vertical-align:middle}
+.cal-legend .lg-free{background:#fff;border:1px solid var(--line)}
+.cal-legend .lg-blocked{background:#f1eee9;border:1px solid #e6e0d7}
+.cal-legend .lg-sel{background:var(--sea-700)}

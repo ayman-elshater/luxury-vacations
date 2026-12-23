@@ -123,9 +123,14 @@ VIEWS.chat = function (parts) {
   const msgs = chatMessages(b);
   const list = msgs.length ? msgs.map((m) => {
     const mine = m.from === u.id;
+    const sender = user(m.from) || {};
+    const isOwner = sender.role === 'owner';
     return `<div class="msg ${mine ? 'mine' : 'theirs'}">
-      <div class="bubble">${esc(m.text)}</div>
-      <div class="tiny muted" style="margin-top:2px">${fmtTime(m.at)}</div>
+      <div class="msg-in">
+        <span class="msg-av ${isOwner ? 'av-owner' : 'av-tenant'}" title="${isOwner ? 'المالك' : 'المستأجر'}">${isOwner ? I.home : I.user}</span>
+        <div class="bubble">${esc(m.text)}</div>
+      </div>
+      <div class="tiny muted" style="margin-top:2px">${isOwner ? 'المالك' : 'المستأجر'} · ${fmtTime(m.at)}</div>
     </div>`;
   }).join('') : `<div class="empty" style="padding:20px">${I.check}<p class="small">مفيش رسائل بعد. ابدأ المحادثة.</p></div>`;
 

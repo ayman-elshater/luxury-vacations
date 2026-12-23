@@ -552,6 +552,7 @@ function shell(inner, opts) {
         : `<a class="brand" href="#/home"><span class="logo">${I.logo}</span><span style="white-space:nowrap;font-size:15px;letter-spacing:0">Luxury Vacations</span></a>`}
       <div class="top-actions">
         ${typeof langBtn === 'function' ? langBtn() : ''}
+        ${u && typeof cartSvg === 'function' ? `<button class="icon-btn" data-act="cart" aria-label="سلة السداد">${cartSvg()}${cartCount() ? `<span class="cnt">${fmt(cartCount())}</span>` : ''}</button>` : ''}
         ${u ? `<button class="icon-btn" data-act="favorites" aria-label="المفضلة">${heartSvg(favCount() > 0, 20)}${favCount() ? `<span class="cnt">${fmt(favCount())}</span>` : ''}</button>` : ''}
         ${u ? `<button class="icon-btn" data-act="notifs" aria-label="التنبيهات">${I.bell}${unread ? '<span class="dot"></span>' : ''}</button>` : ''}
         ${u ? `<button class="icon-btn" data-act="account" aria-label="حسابي">${I.user}</button>`
