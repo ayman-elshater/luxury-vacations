@@ -261,7 +261,7 @@ const EN_DICT = {
   "المدفوع:": "Paid:",
   "المحادثة": "Chat",
   "🔒 المحادثة": "🔒 Chat",
-  "إلغاء الحجز": "Cancel booking",
+  "إلغاء الحجز": "Cancel",
   "التفاصيل": "Details",
   "ملغي — المالك ما أكدش خلال 24 ساعة": "Cancelled — not confirmed in 24h",
   "جدول السداد": "Payment schedule",
