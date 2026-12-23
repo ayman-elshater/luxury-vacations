@@ -36,7 +36,7 @@ a{color:var(--sea-500);text-decoration:none}
 .icon-btn{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;color:#fff;background:rgba(255,255,255,.09);position:relative}
 .icon-btn svg{width:20px;height:20px}
 .icon-btn:active{background:rgba(255,255,255,.18)}
-.dot{position:absolute;top:8px;left:9px;width:7px;height:7px;border-radius:50%;background:var(--coral);border:1.5px solid var(--sea-900)}
+.dot{position:absolute;top:8px;inset-inline-end:9px;width:7px;height:7px;border-radius:50%;background:var(--coral);border:1.5px solid var(--sea-900)}
 
 /* ---------- layout ---------- */
 .page{max-width:560px;margin:0 auto;padding:14px 14px 28px}
