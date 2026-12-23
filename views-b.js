@@ -17,7 +17,7 @@ function bookingCard(b, asOwner) {
       <div style="width:62px;height:48px;border-radius:10px;overflow:hidden;flex:0 0 auto">${propPhoto(p)}</div>
       <div style="flex:1;min-width:0">
         <div style="font-weight:800">${esc(p.title)}</div>
-        <div class="small muted">${esc(locName(p.location))} · ${fmtDateShort(b.checkIn)} ← ${fmtDateShort(b.checkOut)} · ${nightsWord(b.nights)}</div>
+        <div class="small muted">${esc(locName(p.location))} · ${fmtDateShort(b.checkIn)} ${dateArrow()} ${fmtDateShort(b.checkOut)} · ${nightsWord(b.nights)}</div>
       </div>
     </div>
     <div class="hr"></div>
@@ -529,7 +529,7 @@ ACTIONS.notifs = function () {
   const u = me();
   if (!u) { go('#/login'); return; }
   const list = notifsFor(u.id);
-  openSheet(`${sheetHead('التنبيهات')}
+  openSheet(`${sheetHead('آخر التحديثات')}
     ${list.length ? `<div class="stack">${list.map((n) => `<div class="card pad flat">
         <div class="small">${esc(n.text)}</div>
         <div class="tiny muted" style="margin-top:4px">${fmtTime(n.at)}</div>
