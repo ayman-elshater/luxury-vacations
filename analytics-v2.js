@@ -188,9 +188,10 @@ function anInner(u, isOwner) {
     <div class="card pad" style="margin-bottom:10px">
       <div class="row between" style="align-items:baseline;margin-bottom:6px"><b style="font-size:13.5px">فلتر التاريخ</b><span class="tiny muted">بيحرّك كل الأرقام تحت</span></div>
       <div class="grid2">
-        <label class="field"><span>من</span><input type="date" id="anFrom" value="${from}"></label>
-        <label class="field"><span>لـ</span><input type="date" id="anTo" value="${to}"></label>
+        <label class="field"><span>من</span><input type="date" id="anFrom" value="${from}" lang="ar"></label>
+        <label class="field"><span>لـ</span><input type="date" id="anTo" value="${to}" lang="ar"></label>
       </div>
+      <div class="small" style="margin-top:6px">الفترة المختارة: <b>${anDay(winFrom)} — ${anDay(winTo)}</b> · ${fmt(winNights)} ليلة</div>
       <div class="row" style="gap:8px;margin-top:8px">
         <button class="btn sand sm" data-act="an-apply">طبّق الفلتر</button>
         <button class="btn ghost sm" data-act="an-reset">آخر ١٢ شهر</button>
@@ -198,7 +199,6 @@ function anInner(u, isOwner) {
     </div>
 
     <div class="an-periods">${periodBtns}</div>
-    <div class="tiny muted" style="margin:2px 2px 10px">${anDay(winFrom)} — ${anDay(winTo)} · <span>${fmt(winNights)} ليلة</span></div>
 
     <div class="stack">
       ${feeChart}
