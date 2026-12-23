@@ -38,6 +38,11 @@ function applyServerState(s) {
   DB.notifs = serverNotifs.concat(localOnly).sort((a, b) => String(b.at).localeCompare(String(a.at))).slice(0, 300);
   BUSY = s.busy || [];
   CART = s.cart || null;
+  if (Array.isArray(s.messages)) {
+    const knownMsg = new Set((s.messages || []).map((m) => m.id));
+    const localMsgs = (DB.messages || []).filter((m) => m && m.id && !knownMsg.has(m.id));
+    DB.messages = s.messages.concat(localMsgs).sort((a, b) => String(a.at).localeCompare(String(b.at))).slice(-500);
+  }
   if (s.me) {
     const i = DB.users.findIndex((x) => x.id === s.me.id);
     if (i > -1) DB.users[i] = Object.assign({}, DB.users[i], s.me);
@@ -252,3 +257,12 @@ ACTIONS['cart-resume'] = function () {
 
 /* ACTIONS بيتعرّف في core.js اللي بيتحمّل بعدنا، فنسجّل الأزرار بعد تحميل الصفحة */
 document.addEventListener('DOMContentLoaded', function () { try { registerCartActions(); } catch (e) {} });
+
+/* تعليم تنبيهات محادثة معيّنة كمقروءة (محليًا وعلى السيرفر) */
+async function markChatRead(bookingId) {
+  if (!bookingId) return;
+  let touched = false;
+  (DB.notifs || []).forEach((n) => { if (n && n.bookingId === bookingId && !n.read) { n.read = true; touched = true; } });
+  if (touched) saveDB();
+  try { await apiReq('POST', '/api/notifs/read', { bookingId: bookingId }); } catch (e) {}
+}

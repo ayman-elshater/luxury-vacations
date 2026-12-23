@@ -601,15 +601,29 @@ VIEWS.login = function () {
 ACTIONS.notifs = function () {
   const u = me();
   if (!u) { go('#/login'); return; }
-  const list = notifsFor(u.id);
+  const list = notifsFor(u.id).slice().sort((a, b) => String(b.at).localeCompare(String(a.at)));
   openSheet(`${sheetHead('آخر التحديثات')}
-    ${list.length ? `<div class="stack">${list.map((n) => `<div class="card pad flat">
-        <div class="small">${esc(n.text)}</div>
-        <div class="tiny muted" style="margin-top:4px">${fmtTime(n.at)}</div>
-      </div>`).join('')}</div>` : `<div class="empty">${I.bell}<p>مفيش تنبيهات.</p></div>`}
+    ${list.length ? `<div class="stack">${list.map((n) => {
+      const clickable = n.link || n.bookingId;
+      const inner = `<div class="small">${esc(n.text)}</div>
+        <div class="tiny muted" style="margin-top:4px">${fmtTime(n.at)}${clickable ? ' · اضغط للفتح' : ''}</div>`;
+      return clickable
+        ? `<button class="card pad flat" style="width:100%;text-align:start" data-act="notif-open" data-id="${esc(n.id)}" data-link="${esc(n.link || ('#/chat/' + n.bookingId))}">${inner}</button>`
+        : `<div class="card pad flat">${inner}</div>`;
+    }).join('')}</div>` : `<div class="empty">${I.bell}<p>مفيش تنبيهات.</p></div>`}
   `);
   list.forEach((n) => { n.read = true; });
   saveDB();
+  if (typeof apiReq === 'function') { apiReq('POST', '/api/notifs/read', {}).catch(() => {}); }
+};
+
+ACTIONS['notif-open'] = function (t, d) {
+  const link = d.link || '';
+  closeSheet();
+  const n = (DB.notifs || []).find((x) => x.id === d.id);
+  if (n) { n.read = true; saveDB(); }
+  if (link) go(link);
+  render();
 };
 
 ACTIONS['set-theme'] = function (el) { applyTheme(el.dataset.t); render(); };

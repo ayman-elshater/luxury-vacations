@@ -85,6 +85,15 @@ CREATE TABLE IF NOT EXISTS ical_blocks (
   fetched_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_ical_blocks ON ical_blocks(property_id, start_date, end_date);
+CREATE TABLE IF NOT EXISTS messages (
+  id TEXT PRIMARY KEY,
+  booking_id TEXT NOT NULL,
+  from_id TEXT NOT NULL,
+  to_id TEXT NOT NULL,
+  text TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_messages_booking ON messages(booking_id, created_at);
 CREATE TABLE IF NOT EXISTS carts (
   account_id TEXT PRIMARY KEY,
   property_id TEXT NOT NULL,
@@ -182,9 +191,9 @@ function bookingsFor(acc) {
 function notifsFor(userId) {
   return db.prepare('SELECT data FROM notifs WHERE user_id=? ORDER BY created_at DESC LIMIT 200').all(userId).map((r) => JSON.parse(r.data));
 }
-function pushNotif(userId, text) {
+function pushNotif(userId, text, extra) {
   if (!userId) return;
-  const n = { id: rid('n'), to: userId, text, at: nowISO(), read: false };
+  const n = Object.assign({ id: rid('n'), to: userId, text, at: nowISO(), read: false }, extra || {});
   db.prepare('INSERT INTO notifs(id,user_id,data,created_at) VALUES(?,?,?,?)').run(n.id, userId, JSON.stringify(n), n.at);
 }
 
@@ -307,6 +316,28 @@ async function refreshIcalFor(propertyId) {
 function icalBlocks(propertyId) {
   return db.prepare('SELECT start_date, end_date FROM ical_blocks WHERE property_id=?').all(propertyId)
     .map((r) => ({ checkIn: r.start_date, checkOut: r.end_date, source: 'ical' }));
+}
+
+/* ---------------- رسائل الشات ---------------- */
+const PAY_KINDS = ['deposit', 'fee', 'm1', 'm2', 'full'];
+function paidAmountOf(b) {
+  return (b.pays || []).filter((x) => PAY_KINDS.indexOf(x.kind) > -1 && ['paid', 'held', 'released'].indexOf(x.status) > -1)
+    .reduce((s, x) => s + Number(x.amount || 0), 0);
+}
+function chatOpen(b) {
+  const closed = ['cancelled', 'cancelled_owner', 'cancelled_tenant', 'cancelled_auto', 'declined', 'rejected', 'expired', 'cancelled_timeout', 'cancelled_late_payment'];
+  if (closed.indexOf(b.state) > -1) return false;
+  return paidAmountOf(b) >= (Number(b.total || 0) - 1);
+}
+function messagesFor(bookingId) {
+  return db.prepare('SELECT id, booking_id, from_id, to_id, text, created_at FROM messages WHERE booking_id=? ORDER BY created_at').all(bookingId)
+    .map((r) => ({ id: r.id, bookingId: r.booking_id, from: r.from_id, to: r.to_id, text: r.text, at: r.created_at }));
+}
+function messagesForAccount(acc) {
+  const ids = acc.role === 'admin'
+    ? db.prepare('SELECT DISTINCT booking_id AS id FROM messages').all().map((r) => r.id)
+    : db.prepare('SELECT DISTINCT booking_id AS id FROM messages WHERE from_id=? OR to_id=?').all(acc.id, acc.id).map((r) => r.id);
+  return ids.reduce((all, id) => all.concat(messagesFor(id)), []);
 }
 
 /* ---------------- سلة السداد ---------------- */
@@ -644,7 +675,7 @@ const server = http.createServer(async (req, res) => {
         .concat(db.prepare('SELECT property_id, start_date, end_date FROM ical_blocks').all()
           .map((r) => ({ propertyId: r.property_id, checkIn: r.start_date, checkOut: r.end_date, source: 'ical' })));
       if (!acc) return sendJSON(res, 200, { ok: true, me: null, users, properties: props, bookings: [], notifs: [], busy, cart: null });
-      return sendJSON(res, 200, { ok: true, me: selfUser(acc), users, properties: props, bookings: bookingsFor(acc), notifs: notifsFor(acc.id), busy, cart: cartFor(acc.id) });
+      return sendJSON(res, 200, { ok: true, me: selfUser(acc), users, properties: props, bookings: bookingsFor(acc), notifs: notifsFor(acc.id), busy, cart: cartFor(acc.id), messages: messagesForAccount(acc) });
     }
 
     if (!acc) return sendJSON(res, 401, { error: 'محتاج تسجيل دخول' });
@@ -674,10 +705,15 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (p === '/api/notifs/read' && req.method === 'POST') {
+      const body = await readBody(req).catch(() => ({}));
+      const only = body && body.bookingId ? String(body.bookingId) : null;
       const rows = db.prepare('SELECT id,data FROM notifs WHERE user_id=?').all(acc.id);
       rows.forEach((r) => {
         const n = JSON.parse(r.data);
-        if (!n.read) { n.read = true; db.prepare('UPDATE notifs SET data=? WHERE id=?').run(JSON.stringify(n), r.id); }
+        if (n.read) return;
+        if (only && n.bookingId !== only) return;
+        n.read = true;
+        db.prepare('UPDATE notifs SET data=? WHERE id=?').run(JSON.stringify(n), r.id);
       });
       return sendJSON(res, 200, { ok: true });
     }
@@ -760,6 +796,32 @@ const server = http.createServer(async (req, res) => {
       const results = await refreshIcalFor(id);
       const sources = db.prepare('SELECT url, last_status, last_fetch FROM ical_sources WHERE property_id=?').all(id);
       return sendJSON(res, 200, { ok: true, results, sources, blocks: icalBlocks(id) });
+    }
+
+    if (/^\/api\/bookings\/[^/]+\/messages$/.test(p)) {
+      const bid = p.split('/')[3];
+      const row = db.prepare('SELECT data FROM bookings WHERE id=?').get(bid);
+      if (!row) return sendJSON(res, 404, { error: 'الحجز غير موجود' });
+      const b = JSON.parse(row.data);
+      if (acc.role !== 'admin' && b.tenantId !== acc.id && b.ownerId !== acc.id) return sendJSON(res, 403, { error: 'المحادثة مش بتاعتك' });
+      if (req.method === 'GET') return sendJSON(res, 200, { ok: true, messages: messagesFor(bid), open: chatOpen(b) });
+      if (req.method === 'POST') {
+        const body = await readBody(req);
+        if (!chatOpen(b)) return sendJSON(res, 403, { error: 'المحادثة تفتح بعد سداد كامل المبلغ' });
+        const text = String(body.text || '').trim().slice(0, 600);
+        if (!text) return sendJSON(res, 400, { error: 'الرسالة فاضية' });
+        if (/[0-9\u0660-\u0669]/.test(text)) return sendJSON(res, 400, { error: 'الأرقام ممنوعة في المحادثة' });
+        if (/https?:\/\/|www\.|@[a-z0-9_.]{2,}/i.test(text)) return sendJSON(res, 400, { error: 'اللينكات ممنوعة في المحادثة' });
+        const toId = b.tenantId === acc.id ? b.ownerId : b.tenantId;
+        const msg = { id: rid('m'), bookingId: b.id, from: acc.id, to: toId, text, at: nowISO() };
+        db.prepare('INSERT INTO messages(id,booking_id,from_id,to_id,text,created_at) VALUES(?,?,?,?,?,?)')
+          .run(msg.id, msg.bookingId, msg.from, msg.to, msg.text, msg.at);
+        const prop = propertyById(b.propertyId) || {};
+        pushNotif(toId, (acc.data.name || 'الطرف التاني') + ': رسالة جديدة على «' + (prop.title || b.code) + '»', {
+          bookingId: b.id, kind: 'chat', link: '#/chat/' + b.id
+        });
+        return sendJSON(res, 201, { ok: true, message: msg });
+      }
     }
 
     if (p === '/api/bookings' && req.method === 'POST') {

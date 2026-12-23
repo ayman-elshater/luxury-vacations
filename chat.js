@@ -146,6 +146,7 @@ VIEWS.chat = function (parts) {
     `, { active: 'bookings', back: true, title: 'المحادثة' }),
     title: 'المحادثة',
     mount: () => {
+      if (typeof markChatRead === 'function') markChatRead(b.id);
       const l = document.getElementById('chatList');
       if (l) l.scrollTop = l.scrollHeight;
       const inp = document.getElementById('chatInput');
@@ -180,12 +181,20 @@ ACTIONS['chat-send'] = function () {
     return;
   }
   errBox.innerHTML = '';
-  DB.messages.push({
-    id: uid('m'), bookingId: b.id, from: u.id,
-    to: b.tenantId === u.id ? b.ownerId : b.tenantId,
-    text, at: new Date().toISOString()
-  });
-  saveDB();
-  inp.value = '';
-  render();
+  const sendBtn = document.querySelector('[data-act="chat-send"]');
+  if (sendBtn) sendBtn.disabled = true;
+  (async () => {
+    try {
+      const res = await apiReq('POST', '/api/bookings/' + encodeURIComponent(b.id) + '/messages', { text });
+      if (res && res.message) DB.messages.push(res.message);
+      saveDB();
+      inp.value = '';
+      render();
+    } catch (e) {
+      errBox.innerHTML = `<div class="note danger small" style="margin:8px 0">${esc(e.message || 'تعذر إرسال الرسالة')}</div>`;
+    } finally {
+      const btn2 = document.querySelector('[data-act="chat-send"]');
+      if (btn2) btn2.disabled = false;
+    }
+  })();
 };

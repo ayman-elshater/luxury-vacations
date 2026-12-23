@@ -132,10 +132,19 @@ ACTIONS.notifs = function () { go('#/notifs'); };
 ACTIONS['nf-open'] = function (t, d) {
   const n = (DB.notifs || []).find((x) => x.id === d.id);
   if (n && !n.read) { n.read = true; saveDB(); }
+  /* تنبيه محادثة: يتعلّم مقروء على السيرفر كمان، عشان مايفضلش فاتح على جهاز تاني */
+  if (n && n.bookingId && typeof apiReq === 'function') {
+    apiReq('POST', '/api/notifs/read', { bookingId: n.bookingId }).catch(() => {});
+  }
+  /* الضغط على التنبيه يفتح اللي هو عنه: المحادثة لو تنبيه شات، وإلا اللينك بتاعه */
+  if (n && n.bookingId) { go('#/chat/' + n.bookingId); return; }
+  if (n && n.link) { go(n.link); return; }
+  render();
 };
 ACTIONS['nf-read-all'] = function () {
   const u = me();
   if (u) { notifsFor(u.id).forEach((n) => { n.read = true; }); saveDB(); }
+  if (typeof apiReq === 'function') { apiReq('POST', '/api/notifs/read', {}).catch(() => {}); }
   render();
   toast('اتعلّم كله مقروء');
 };
