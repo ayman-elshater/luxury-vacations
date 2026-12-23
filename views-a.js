@@ -28,7 +28,7 @@ function propCard(p) {
     </div>
     <div class="body">
       <h3>${esc(p.title)}</h3>
-      ${unitLocked(p) ? '<div class="small" style="margin-top:2px;color:#b3261e;font-weight:700">مقفولة مؤقتًا — ضمان المالك مش متسدد</div>' : ''}
+      ${unitLocked(p) ? '<div class="small" style="margin-top:2px;color:var(--m-out);font-weight:700">مقفولة مؤقتًا — ضمان المالك مش متسدد</div>' : ''}
       <div class="illus">صورة توضيحية</div>
       <div style="margin-top:4px">${p.verification === 'inspected'
         ? `<span class="badge ok" style="font-size:10.5px;padding:2px 7px">✓ ${esc(CONFIG.VERIFICATION.BADGE_TEXT)}</span>`
@@ -495,7 +495,7 @@ VIEWS.place = function (parts) {
       <p class="small" style="margin-top:8px">${esc(l.desc || '')}</p>
       <div class="pill-row" style="margin-top:8px">${(l.tags || []).map((t) => `<span class="amen">${esc(t)}</span>`).join('')}</div>
       ${all.length ? `<div class="hr"></div>
-        <div class="row between"><span class="small muted">الأسعار من</span><b style="color:#127d3f">${money(from)} / الليلة</b></div>` : ''}
+        <div class="row between"><span class="small muted">الأسعار من</span><b style="color:var(--m-in)">${money(from)} / الليلة</b></div>` : ''}
     </div>
 
     ${all.length ? `<div class="stack" style="margin-top:12px">${all.map(propCard).join('')}</div>`
@@ -613,10 +613,10 @@ VIEWS.property = function (parts) {
         }
         box.innerHTML = `
           <div class="kv"><span>${nightsWord(q.nights)} × ${money(p.nightly)}</span><b>${money(q.base)}</b></div>
-          <div class="kv"><span>مصاريف إدارية ١٠٪ — لا تُسترد</span><b style="color:#b3261e">${money(q.fee)}</b></div>
+          <div class="kv"><span>مصاريف إدارية ١٠٪ — لا تُسترد</span><b style="color:var(--m-out)">${money(q.fee)}</b></div>
           <div class="kv"><span>الإجمالي</span><b>${money(q.rent)}</b></div>
-          <div class="kv"><span>منه جدية الليلة الأولى — تُحتجز لصالحك</span><b style="color:#a8722a">${money(q.deposit)}</b></div>
-          <div class="kv total"><span>المطلوب دفعه الآن</span><b style="color:#a8722a">${money(q.total)}</b></div>
+          <div class="kv"><span>منه جدية الليلة الأولى — تُحتجز لصالحك</span><b style="color:var(--m-hold)">${money(q.deposit)}</b></div>
+          <div class="kv total"><span>المطلوب دفعه الآن</span><b style="color:var(--m-hold)">${money(q.total)}</b></div>
           ${q.rent - q.total > 0 ? `<div class="kv"><span>الباقي حسب جدول السداد</span><b>${money(q.rent - q.total)}</b></div>` : ''}
           <button class="btn block" style="margin-top:10px" data-act="start-booking" data-id="${p.id}">احجز وادفع الجدية</button>
           <p class="tiny muted" style="text-align:center;margin-top:6px">الدفع في هذه النسخة محاكاة ولا يتم تحصيل أي مبلغ.</p>`;
