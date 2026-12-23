@@ -351,5 +351,7 @@ const EN_DICT = {
   "مفيش رسائل بعد. ابدأ المحادثة.": "No messages yet. Start the conversation.",
   "الأرقام ممنوعة في المحادثة، وكذلك أي وسيلة تواصل خارج التطبيق — الرسائل بتتراجع تلقائيًا.": "Numbers are not allowed in chat, and neither is any contact method outside the app. Messages are checked automatically.",
   "صورة البطاقة محفوظة على جهازك في هذه النسخة. في التشغيل الحقيقي: مشفرة عند التخزين، ومتاحة لك والإدارة فقط، ومش بتتسجل في أي لوج.": "The card image is stored on your device in this version. In production it is encrypted at rest, visible only to you and the admin team, and never written to logs.",
-  "مستأجر · 01000000001": "Tenant · 01000000001"
+  "مستأجر · 01000000001": "Tenant · 01000000001",
+  "جرّب حساب المالك": "Try the owner account",
+  "جرّب حساب المستأجر": "Try the tenant account"
 };
