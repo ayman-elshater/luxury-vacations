@@ -201,7 +201,7 @@ function anInner(u, isOwner) {
 
   const feeChart = anChart(buckets,
     (b) => inWin.filter((x) => anIn(x, b.from, b.to)).reduce((s, x) => s + (x.fee || 0), 0),
-    (v) => money(v), 'إيراد التطبيق ١٠٪ لكل ' + anUnitWord(AN_PERIOD), 'الأرقام بالألف', 'مطابق لسطر «إيراد التطبيق ١٠٪» في البطاقة', (v) => fmt(Math.round(v / 1000)));
+    (v) => money(v), 'إيراد التطبيق ١٠٪ لكل ' + anUnitWord(AN_PERIOD), 'ج.م', 'مطابق لسطر «إيراد التطبيق ١٠٪» في البطاقة', (v) => (EN_ON() ? String(Math.round(v)) : toAr(String(Math.round(v)))));
   const nightChart = anChart(buckets,
     (b) => inWin.filter((x) => anIn(x, b.from, b.to)).reduce((s, x) => s + (x.nights || 0), 0),
     (v) => fmt(v) + ' ليلة', 'الليالي المبيعة لكل ' + anUnitWord(AN_PERIOD), 'بالليالي', 'مطابق لعدد الليالي في البطاقة', (v) => fmt(v));
