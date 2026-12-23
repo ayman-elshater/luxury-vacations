@@ -43,11 +43,14 @@ const fmtTime = (iso) => {
   if (!iso) return '';
   const d = new Date(iso);
   const tz = (typeof CONFIG !== 'undefined' && CONFIG.POLICY) ? CONFIG.POLICY.TZ : 'Africa/Cairo';
-  const lbl = (typeof CONFIG !== 'undefined' && CONFIG.POLICY) ? CONFIG.POLICY.TZ_LABEL : 'بتوقيت مصر';
+  const arLbl = (typeof CONFIG !== 'undefined' && CONFIG.POLICY) ? CONFIG.POLICY.TZ_LABEL : 'بتوقيت مصر';
+  const loc = EN_ON() ? 'en-GB' : 'ar-EG';
+  const lbl = EN_ON() ? 'Cairo time' : arLbl;
+  const opts = { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' };
   try {
-    return new Intl.DateTimeFormat('ar-EG', { timeZone: tz, day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(d) + ' ' + lbl;
+    return new Intl.DateTimeFormat(loc, Object.assign({ timeZone: tz }, opts)).format(d) + (EN_ON() ? ', ' : ' ') + lbl;
   } catch (e) {
-    return new Intl.DateTimeFormat('ar-EG', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(d) + ' ' + lbl;
+    return new Intl.DateTimeFormat(loc, opts).format(d) + (EN_ON() ? ', ' : ' ') + lbl;
   }
 };
 
