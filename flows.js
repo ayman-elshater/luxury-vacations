@@ -299,14 +299,15 @@ ACTIONS['owner-decline'] = function (t, d) {
 ACTIONS['owner-cancel'] = function (t, d) {
   const b = booking(d.id);
   const p = prop(b.propertyId);
+  /* نفس حساب الإلغاء المستخدم في كل التطبيق — مفيش رقم محسوب بإيد هنا */
+  const oc = cancelOutcome(b, { ownerCancel: true });
   openSheet(`
     ${sheetHead('إلغاء من المالك', b.code)}
     <div class="note danger small">
       إلغاء الحجز بعد التأكيد معناه إن المستأجر مش هستلم العقار. حسب قواعد التطبيق:
-      <br>• يترد له عربونه كامل (${money(b.deposit)}).
-      <br>• ويتعوّض من ضمان المالك (${money(b.guarantee)}).
+      <br>• يترد له كل اللي دفعه ما عدا المصاريف الإدارية ١٠٪: <b>${money(oc.refund)}</b> (دفع ${money(oc.paid)}).
+      <br>• ويتعوّض ليلة واحدة من ضمان المالك: <b>${money(oc.compensation)}</b>.
       <br>• الوحدة تتقفل من العرض لحد ما تغطّي النقص في ضمانها.
-      <br>• المصاريف الإدارية ١٠٪ لا ترجع للمستأجر.
     </div>
     <div class="row" style="gap:8px;margin-top:12px">
       <button class="btn ghost" style="flex:1" data-act="close-sheet">رجوع</button>
@@ -319,8 +320,8 @@ ACTIONS['owner-cancel'] = function (t, d) {
           if (x.kind === 'deposit') x.status = 'refunded';
           if (x.kind === 'guarantee') x.status = 'deducted';
         });
-        b.log.push({ at: new Date().toISOString(), text: 'ألغى المالك الحجز: تم رد الجدية كاملة للمستأجر وتعويضه من ضمان المالك.' });
-        pushNotif(b.tenantId, `ألغى المالك حجزك ${b.code} على «${p.title}». هيرجع لك عربونك كامل (${money(b.deposit)}) + تعويض ${money(b.guarantee)} من ضمانه.`);
+        b.log.push({ at: new Date().toISOString(), text: 'ألغى المالك الحجز: يُرد للمستأجر ' + money(oc.refund) + ' (ما عدا المصاريف الإدارية)، ويتعوّض ' + money(oc.compensation) + ' من ضمان المالك.' });
+        pushNotif(b.tenantId, `ألغى المالك حجزك ${b.code} على «${p.title}». هيرجع لك ${money(oc.refund)} + تعويض ${money(oc.compensation)} من ضمان المالك.`);
         saveDB(); closeSheet(); toast('تم الإلغاء ورد المبلغ والتعويض'); render();
       });
     }
