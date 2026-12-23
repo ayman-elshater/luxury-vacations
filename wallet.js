@@ -232,7 +232,7 @@ VIEWS.wallet = function () {
     return `<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:11px 2px;border-bottom:1px solid var(--line)">
       <div style="min-width:0;flex:1">
         <div style="font-size:13px;font-weight:700;line-height:1.55">${esc(r.label)}</div>
-        <div class="tiny muted" style="line-height:1.7">${validISO(r.at) ? fmtDateShort(r.at) : 'من غير تاريخ'}${r.booking && r.booking !== '—' ? ' · ' + esc(r.booking) : ''}${r.property ? ' · ' + esc(r.property) : ''}</div>
+        <div class="tiny muted" style="line-height:1.7">${validISO(r.at) ? fmtDateShort(isoDate(r.at)) : 'من غير تاريخ'}${r.booking && r.booking !== '—' ? ' · ' + esc(r.booking) : ''}${r.property ? ' · ' + esc(r.property) : ''}</div>
         <div class="tiny" style="color:${st[1]};font-weight:700;margin-top:2px">${st[0]}</div>
       </div>
       <div style="text-align:end;white-space:nowrap;padding-top:1px"><b style="font-size:13.5px">${amt(r.amount, r.dir)}</b></div>
