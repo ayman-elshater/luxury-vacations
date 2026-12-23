@@ -1,103 +1,200 @@
-/* ---------- البند ١٠: صفحة التحليلات (نسخة ٢) ---------- */
+/* ---------- البند ١٠: إيراد التطبيق (١٠٪) — داشبورد المالك ---------- */
+/* كل الأرقام من الحجوزات نفسها، والعمولة من adminFee() — حساب واحد في التطبيق كله. */
+
+const AN_PERIODS = [
+  { id: 'day', label: 'يومي', days: 1, n: 7 },
+  { id: 'week', label: 'أسبوعي', days: 7, n: 8 },
+  { id: 'month', label: 'شهري', days: 0, n: 6 },
+  { id: 'year', label: 'سنوي', days: 0, n: 5 }
+];
+let AN_PERIOD = 'month';
+
+const AN_AREA = { 'north-coast': 'الساحل الشمالي', 'alamein': 'العلمين', 'gouna': 'الجونة' };
+const AN_CONFIRMED = ['confirmed', 'handed_over', 'completed'];
+
+/* الحجوزات اللي بتحمل مصاريف إدارية ولسه قايمة (مش ملغية ولا مرفوضة) */
+const anLive = () => (DB.bookings || []).filter((b) => ['cancelled_tenant', 'cancelled_owner', 'cancelled_timeout', 'declined'].indexOf(b.state) === -1);
+
+/* الإيراد: المصاريف الإدارية المتخزنة على الحجز نفسه (محسوبة بـ adminFee وقت الحجز) */
+function anRevenue(list) {
+  let conf = 0, confN = 0, pend = 0, pendN = 0, total = 0, totalN = 0;
+  list.forEach((b) => {
+    const f = b.fee || 0;
+    total += f; totalN += 1;
+    if (AN_CONFIRMED.indexOf(b.state) > -1) { conf += f; confN += 1; }
+    else if (b.state === 'awaiting_owner') { pend += f; pendN += 1; }
+  });
+  return { conf, confN, pend, pendN, total, totalN };
+}
+
+/* دلاء الفترة */
+function anBuckets(period) {
+  const p = AN_PERIODS.filter((x) => x.id === period)[0] || AN_PERIODS[2];
+  const out = [];
+  const now = new Date();
+  if (period === 'year') {
+    for (let i = p.n - 1; i >= 0; i--) {
+      const y = now.getFullYear() - i;
+      out.push({ key: String(y), label: String(y), from: y + '-01-01', to: y + '-12-31' });
+    }
+    return out;
+  }
+  if (period === 'month') {
+    for (let i = p.n - 1; i >= 0; i--) {
+      const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+      const y = d.getFullYear(), m = d.getMonth() + 1;
+      const last = new Date(y, m, 0).getDate();
+      out.push({
+        key: y + '-' + String(m).padStart(2, '0'),
+        label: monthNames()[m - 1].slice(0, 3),
+        from: y + '-' + String(m).padStart(2, '0') + '-01',
+        to: y + '-' + String(m).padStart(2, '0') + '-' + String(last).padStart(2, '0')
+      });
+    }
+    return out;
+  }
+  // يومي / أسبوعي: دلاء متساوية تنتهي النهاردة
+  const step = p.days;
+  const end = today();
+  for (let i = p.n - 1; i >= 0; i--) {
+    const to = addDays(end, -i * step);
+    const from = addDays(to, -(step - 1));
+    const d = new Date(to + 'T12:00:00');
+    out.push({
+      key: from + '..' + to,
+      label: String(d.getDate()) + '/' + String(d.getMonth() + 1),
+      from, to
+    });
+  }
+  return out;
+}
+
+const anIn = (b, from, to) => (b.checkIn || '') >= from && (b.checkIn || '') <= to;
+
+function anChart(buckets, valueOf, fmtVal, title, peakLabel) {
+  const vals = buckets.map((x) => valueOf(x));
+  const max = Math.max.apply(null, vals.concat([1]));
+  const bars = buckets.map((b, i) => `<div class="an-col">
+      <div class="an-bar" style="height:${Math.max(vals[i] ? 6 : 2, Math.round((vals[i] / max) * 82))}px;${vals[i] ? '' : 'opacity:.22'}"></div>
+      <div class="an-lab">${esc(b.label)}</div>
+    </div>`).join('');
+  return `<div class="card pad">
+      <div class="row between" style="align-items:baseline"><b style="font-size:13.5px">${title}</b>
+        <span class="tiny muted">${peakLabel} ${fmtVal(max === 1 && !vals.some((v) => v) ? 0 : max)}</span></div>
+      <div class="an-chart">${bars}</div>
+    </div>`;
+}
+
+function anRank(rows, emptyText) {
+  if (!rows.length) return `<p class="small muted">${emptyText}</p>`;
+  const max = Math.max.apply(null, rows.map((r) => r.v).concat([1]));
+  return rows.map((r) => `<div class="an-rank">
+      <div class="an-rank-h"><b>${esc(r.name)}</b><span>${fmt(r.v)} · ${toArSafe(Math.round(r.share))}٪</span></div>
+      <div class="an-track"><span style="width:${Math.max(3, Math.round((r.v / max) * 100))}%"></div>
+    </div>`).join('');
+}
+
+const toArSafe = (n) => fmt(n);
+
 VIEWS.analytics = function () {
   const u = me();
   if (!u) return VIEWS.login();
-  const props = u.role === 'owner' ? DB.properties.filter((p) => p.ownerId === u.id) : DB.properties;
-  const ids = props.map((p) => p.id);
-
-  // آخر ٦ شهور — نفس النافذة للكل
-  const months = [];
-  const now = new Date();
-  for (let i = 5; i >= 0; i--) {
-    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-    const key = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
-    const label = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'][d.getMonth()];
-    months.push({ key: key, label: label, val: 0, nights: 0, count: 0 });
+  const isOwner = u.role === 'owner';
+  if (!isOwner && u.role !== 'admin') {
+    return { html: shell(`<div class="card pad"><p class="small">${'الصفحة دي للمالكين. سجّل دخول كمالك من صفحة الحساب.'}</p>
+      <button class="btn sand sm" data-act="switch-demo" data-role="owner" style="margin-top:10px">دخول تجريبي كمالك</button></div>`, { active: 'account', back: true, title: 'إيراد التطبيق' }), title: 'إيراد التطبيق' };
   }
-  const inWindow = DB.bookings.filter((b) => ids.indexOf(b.propertyId) > -1
-    && ['completed', 'handed_over', 'confirmed'].indexOf(b.state) > -1
-    && months.some((m) => m.key === (b.checkIn || '').slice(0, 7)));
 
-  inWindow.forEach((b) => {
-    const m = months.find((x) => x.key === (b.checkIn || '').slice(0, 7));
-    if (!m) return;
-    m.val += (b.total || 0);
-    m.nights += (b.nights || 0);
-    m.count += 1;
+  const props = isOwner ? DB.properties.filter((p) => p.ownerId === u.id) : DB.properties;
+  const pids = props.map((p) => p.id);
+  const mine = anLive().filter((b) => pids.indexOf(b.propertyId) > -1);
+
+  const rev = anRevenue(mine);
+  const buckets = anBuckets(AN_PERIOD);
+  const from = buckets[0].from, to = buckets[buckets.length - 1].to;
+
+  const inWin = mine.filter((b) => anIn(b, from, to));
+  const winRev = anRevenue(inWin);
+  const winNights = inWin.reduce((s, b) => s + (b.nights || 0), 0);
+
+  const feeChart = anChart(buckets,
+    (b) => inWin.filter((x) => anIn(x, b.from, b.to)).reduce((s, x) => s + (x.fee || 0), 0),
+    (v) => fmt(v), 'الإيراد على الفترة', 'الذروة');
+  const nightChart = anChart(buckets,
+    (b) => inWin.filter((x) => anIn(x, b.from, b.to)).reduce((s, x) => s + (x.nights || 0), 0),
+    (v) => fmt(v), 'الليالي المبيعة', 'الذروة');
+
+  // تقسيم بالمنطقة
+  const byArea = {};
+  inWin.forEach((b) => {
+    const p = prop(b.propertyId) || {};
+    const k = p.region || 'north-coast';
+    byArea[k] = byArea[k] || { v: 0, n: 0 };
+    byArea[k].v += (b.fee || 0);
+    byArea[k].n += (b.nights || 0);
   });
+  const areaRows = Object.keys(byArea).map((k) => ({ name: AN_AREA[k] || k, v: byArea[k].v, n: byArea[k].n }))
+    .sort((a, b) => b.v - a.v);
+  const areaSum = areaRows.reduce((s, r) => s + r.v, 0) || 1;
+  areaRows.forEach((r) => { r.share = (r.v / areaSum) * 100; });
 
-  // كل الأرقام مشتقة من نفس المجموع
-  const revenue = months.reduce((s, m) => s + m.val, 0);
-  const nights = months.reduce((s, m) => s + m.nights, 0);
-  const count = months.reduce((s, m) => s + m.count, 0);
-  const avgNight = nights ? Math.round(revenue / nights) : 0;
-  const avgStay = count ? (nights / count) : 0;
-  const commission = inWindow.reduce((s, b) => s + (b.fee || 0), 0);   // نفس المصاريف اللي اتخصمت فعلًا
-  const net = revenue - commission;
-  const maxV = Math.max.apply(null, months.map((m) => m.val).concat([1]));
+  // تقسيم بالوحدة
+  const byUnit = {};
+  inWin.forEach((b) => {
+    const p = prop(b.propertyId) || {};
+    const k = p.id || b.propertyId;
+    byUnit[k] = byUnit[k] || { v: 0, n: 0, name: p.title || k };
+    byUnit[k].v += (b.fee || 0);
+    byUnit[k].n += (b.nights || 0);
+  });
+  const unitRows = Object.keys(byUnit).map((k) => ({ name: byUnit[k].name, v: byUnit[k].v, n: byUnit[k].n }))
+    .sort((a, b) => b.v - a.v);
+  const unitSum = unitRows.reduce((s, r) => s + r.v, 0) || 1;
+  unitRows.forEach((r) => { r.share = (r.v / unitSum) * 100; });
 
-  const bars = months.map((m) => `<div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px;height:100%">
-      <div class="tiny" style="color:#0d5560;font-weight:700;font-size:9.5px">${m.val ? fmt(m.val) : '٠'}</div>
-      <div style="width:100%;height:${Math.max(3, Math.round((m.val / maxV) * 86))}px;background:linear-gradient(180deg,#1e8e6a,#0d5560);border-radius:6px 6px 0 0"></div>
-      <div class="tiny muted" style="font-size:9.5px">${m.label}</div>
-    </div>`).join('');
+  const topArea = areaRows[0], topUnit = unitRows[0];
 
-  const perProp = props.map((p) => {
-    const bs = inWindow.filter((b) => b.propertyId === p.id);
-    return { p: p, n: bs.length, rev: bs.reduce((s, b) => s + (b.total || 0), 0) };
-  }).sort((a, b) => b.rev - a.rev);
-
-  const rows = perProp.map((r) => `<div class="card pad flat" style="display:flex;justify-content:space-between;gap:8px;align-items:center">
-      <div><div class="small" style="font-weight:800">${esc(r.p.title)}</div>
-      <div class="tiny muted">${toAr(r.n)} حجز · ${esc(locName(r.p.location))}</div></div>
-      <div style="font-weight:800;color:var(--sea-500)">${money(r.rev)}</div>
-    </div>`).join('');
+  const periodBtns = AN_PERIODS.map((p) => `<button class="an-p${p.id === AN_PERIOD ? ' on' : ''}" data-act="an-period" data-p="${p.id}">${p.label}</button>`).join('');
 
   const html = shell(`
-    <h1 style="font-size:19px;margin:4px 0 2px">التحليلات</h1>
-    <p class="tiny muted" style="margin:0 0 10px">آخر ٦ شهور — كل الأرقام محسوبة من نفس الحجوزات</p>
-    <div class="stats" style="grid-template-columns:1fr 1fr;gap:8px">
-      <div class="stat"><b>${money(revenue)}</b><span>إجمالي المحصّل من الضيوف</span></div>
-      <div class="stat"><b>${toAr(count)}</b><span>حجز مؤكد</span></div>
-      <div class="stat"><b>${money(avgNight)}</b><span>متوسط الليلة</span></div>
-      <div class="stat"><b>${toAr(avgStay.toFixed(1))}</b><span>متوسط الإقامة (ليلة)</span></div>
+    <div class="row between" style="margin-bottom:8px;align-items:center">
+      <h2 style="font-size:19px">إيراد التطبيق ١٠٪</h2>
+      <span class="badge info">${isOwner ? 'مالك' : 'إدارة'}</span>
     </div>
-    <div class="note info small" style="margin-top:10px;line-height:1.95">
-      الإجمالي ده اللي دفعه الضيوف قبل خصم حاجة. عمولة التطبيق ١٠٪ = <b>${money(commission)}</b>، وصافي المالك = <b>${money(net)}</b>.
-      <br><span class="tiny muted">الحساب: ${toAr(nights)} ليلة × ${money(avgNight)} = ${money(revenue)} · ${toAr(nights)} ليلة ÷ ${toAr(count)} حجز = ${toAr(avgStay.toFixed(1))} ليلة للحجز</span>
+
+    <div class="card pad" style="background:#fff">
+      <div class="kv"><span>الإيراد المؤكد<div class="tiny muted">${fmt(rev.confN)} حجز</div></span><b style="color:#127d3f">${money(rev.conf)}</b></div>
+      <div class="kv"><span>منتظر تأكيد المالك<div class="tiny muted">${fmt(rev.pendN)} حجز · خلال ٢٤ ساعة</div></span><b style="color:#a8722a">${money(rev.pend)}</b></div>
+      <div class="kv total"><span>الإجمالي<div class="tiny muted">${fmt(rev.totalN)} حجز</div></span><b>${money(rev.total)}</b></div>
     </div>
-    <h3 style="margin:16px 0 8px;font-size:15px">الإيراد آخر ٦ شهور</h3>
-    <div class="card pad"><div style="display:flex;align-items:flex-end;gap:6px;height:150px">${bars}</div>
-      <div class="tiny muted" style="text-align:center;margin-top:6px">مجموع الأعمدة = ${money(revenue)}</div></div>
-    <h3 style="margin:16px 0 8px;font-size:15px">أداء الوحدات</h3>
-    <div class="stack">${rows || '<div class="empty"><p>مفيش بيانات.</p></div>'}</div>
-  `, { back: true, title: 'التحليلات', active: 'account' });
-  return { html: html, title: 'التحليلات' };
+
+    <div class="an-periods">${periodBtns}</div>
+    <div class="tiny muted" style="margin:2px 2px 10px">${fmtDateShort(from)} — ${fmtDateShort(to)} · ${fmt(winNights)} ليلة · ${money(winRev.total)} إيراد الفترة</div>
+
+    <div class="stack">
+      ${feeChart}
+      ${nightChart}
+    </div>
+
+    <div class="section-title"><h2>التقسيم بالمنطقة</h2></div>
+    <div class="card pad">${anRank(areaRows, 'مفيش حجوزات في الفترة دي.')}
+      ${topArea ? `<div class="an-top"><b>أعلى منطقة: ${esc(topArea.name)}</b><div class="tiny">${money(topArea.v)} · ${toArSafe(Math.round(topArea.share))}٪ من إيراد الفترة · ${fmt(topArea.n)} ليلة</div></div>` : ''}
+    </div>
+
+    <div class="section-title"><h2>التقسيم بالوحدة</h2></div>
+    <div class="card pad">${anRank(unitRows, 'مفيش حجوزات في الفترة دي.')}
+      ${topUnit ? `<div class="an-top"><b>أعلى وحدة: ${esc(topUnit.name)}</b><div class="tiny">${money(topUnit.v)} · ${toArSafe(Math.round(topUnit.share))}٪ من إيراد الفترة · ${fmt(topUnit.n)} ليلة</div></div>` : ''}
+    </div>
+
+    <p class="footnote">كل الأرقام من الحجوزات المسجلة، والعمولة ١٠٪ من إجمالي قيمة الإقامة (عدد الليالي × سعر الليلة المطبّق). الحجوزات بتتوزّع على الفترة حسب تاريخ الدخول.</p>
+  `, { active: 'account', back: true, title: 'إيراد التطبيق' });
+
+  return { html, title: 'إيراد التطبيق' };
 };
 
-/* لينك التحليلات + تصحيح عنوان صفحة إضافة العقار */
-(function () {
-  function inject() {
-    const main = document.querySelector('main.page');
-    if (!main) return;
-    if (location.hash === '#/owner' || location.hash === '#/owner/') {
-      if (!document.getElementById('analyticsLink')) {
-        const a = document.createElement('a');
-        a.id = 'analyticsLink';
-        a.className = 'card pad row between';
-        a.href = '#/analytics';
-        a.style.cssText = 'color:inherit;margin-top:12px;display:flex;justify-content:space-between;align-items:center';
-        a.innerHTML = '<span style="font-weight:800">التحليلات والإيرادات</span><span class="muted">›</span>';
-        main.appendChild(a);
-      }
-    }
-    if (location.hash.indexOf('#/owner/new') > -1) {
-      const h = main.querySelector('h2');
-      if (h && h.textContent.trim() === 'سجّل عقارك') h.textContent = 'بيانات العقار';
-    }
-  }
-  window.addEventListener('hashchange', () => setTimeout(inject, 80));
-  const app = document.getElementById('app');
-  if (app) new MutationObserver(inject).observe(app, { childList: true, subtree: false });
-  setTimeout(inject, 400);
-})();
+ACTIONS['an-period'] = function (el) {
+  const p = el.dataset.p;
+  if (!p) return;
+  AN_PERIOD = p;
+  render();
+};
