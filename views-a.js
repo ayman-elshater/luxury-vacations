@@ -525,7 +525,7 @@ VIEWS.property = function (parts) {
         <span class="badge ok">${I.star} ${toAr(p.rating)} · ${toAr(p.reviews)} تقييم</span>
       </div>
       ${p.verification === 'inspected'
-        ? `<div class="note ok small" style="margin-top:9px"><b>${esc(CONFIG.VERIFICATION.BADGE_TEXT)}:</b> ${esc(CONFIG.VERIFICATION.MEANING)}${p.inspectedAt ? ' — ' + fmtDateShort(isoDate(p.inspectedAt)) : ''}</div>`
+        ? `<div class="note ok small" style="margin-top:9px"><b>${esc(CONFIG.VERIFICATION.BADGE_TEXT)}:</b> ${esc(CONFIG.VERIFICATION.MEANING)}${p.inspectedAt ? ' — ' : ''}${p.inspectedAt ? '<span>' + fmtDateShort(isoDate(p.inspectedAt)) + '</span>' : ''}</div>`
         : `<div class="note small" style="margin-top:9px;background:#f1efe8;color:#5e7378;border:1px solid var(--line)">${esc(CONFIG.VERIFICATION.UNVERIFIED_TEXT)}</div>`}
       <h2 style="font-size:20px;margin:9px 0 4px">${esc(p.title)}</h2>
       <p class="small muted">${esc(p.desc)}</p>
@@ -579,8 +579,8 @@ VIEWS.property = function (parts) {
     </div>`}
 
     <div class="note warn small" style="margin-top:12px">
-      الجدية: قيمة الليلة الأولى + ١٠٪ مصاريف إدارية للتطبيق. المصاريف الإدارية لا تُسترد في أي حال من الأحوال.
-      جدية الليلة الأولى محتجزة لصالحك ومش بتتحوّل للمالك غير بعد ما تأكد استلام العقار، ولو ألغيت الحجز بتتحوّل له كتعويض.
+      <div>الجدية: قيمة الليلة الأولى + ١٠٪ مصاريف إدارية للتطبيق. المصاريف الإدارية لا تُسترد في أي حال من الأحوال.</div>
+      <div>جدية الليلة الأولى محتجزة لصالحك ومش بتتحوّل للمالك غير بعد ما تأكد استلام العقار، ولو ألغيت الحجز بتتحوّل له كتعويض.</div>
     </div>
 
     <p class="footnote">الصور المعروضة توضيحية من إنشاء التطبيق، ويتم استبدالها بصور المالك الحقيقية عند التسجيل.</p>
