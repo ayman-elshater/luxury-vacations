@@ -131,7 +131,7 @@ function walletOf(userId) {
 /* ---------- صياغة الحساب تحت كل رقم ---------- */
 const sumLine = (nums) => (nums.length ? nums.map((n) => money(n)).join(' + ') : '0');
 /* سطر قصير: المكوّنات بأرقام بس + العملة مرة واحدة */
-const shortSum = (nums) => (nums.length ? nums.map((n) => fmt(n)).join(' + ') + ' ' + (isEN() ? 'EGP' : 'ج.م') : '0');
+const shortSum = (nums) => (nums.length ? nums.map((n) => fmtNum(n)).join(' + ') + ' ' + (isEN() ? 'EGP' : 'ج.م') : '0');
 function availLine(parts) {
   if (!parts.length) return 'مفيش مبالغ';
   return parts.map((x, i) => {
@@ -232,11 +232,11 @@ VIEWS.wallet = function () {
     </div>`;
 
   const stats = w.isOwnerRole
-    ? tile('عربون محتجز لك', fmt(w.heldDeposits), shortSum(w.heldParts))
-      + tile('متاح للسحب', '+' + fmt(w.available), availSub)
-    : tile('عربونك المحتجز', fmt(w.heldDeposits), shortSum(w.heldParts))
-      + tile('اتحوّل للمالك', '−' + fmt(w.movedToOwner), shortSum(w.movedParts))
-      + tile('متاح للسحب', '+' + fmt(w.available), availSub, true);
+    ? tile('عربون محتجز لك', fmtNum(w.heldDeposits), shortSum(w.heldParts))
+      + tile('متاح للسحب', '+' + fmtNum(w.available), availSub)
+    : tile('عربونك المحتجز', fmtNum(w.heldDeposits), shortSum(w.heldParts))
+      + tile('اتحوّل للمالك', '−' + fmtNum(w.movedToOwner), shortSum(w.movedParts))
+      + tile('متاح للسحب', '+' + fmtNum(w.available), availSub, true);
 
   return {
     html: shell(`
