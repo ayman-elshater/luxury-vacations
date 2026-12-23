@@ -180,6 +180,9 @@ function anInner(u, isOwner) {
   const from = AN_FROM || defFrom;
   const to = AN_TO || today();
   const buckets = anBucketsIn(AN_PERIOD, from, to);
+  const years = mine.map((b) => Number(String(b.checkIn || '').slice(0, 4))).filter((y) => y > 2000);
+  const y1 = Math.max.apply(null, years.concat([Number(String(to).slice(0, 4))]));
+  const y0 = Math.min.apply(null, years.concat([Number(String(from).slice(0, 4))]));
 
   const inWin = mine.filter((b) => anIn(b, from, to));
   const winDates = mine.map((b) => b.checkIn).filter(Boolean).sort();
