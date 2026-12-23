@@ -116,7 +116,7 @@ function checkoutSheet(opt) {
     </div>`;
 
   openSheet(`
-    ${sheetHead('الدفع', intent.label)}
+    ${sheetHead('الدفع', 'دفع داخل بوابة تجريبية (Sandbox)')}
     <div class="demo-strip inside">${I.lock}<span>${DEMO_BANNER_TEXT}</span><span style="flex-basis:100%">مفيش بوابة دفع حقيقية متوصلة.</span></div>
     <div class="note warn small" style="margin-bottom:12px">
       بوابة تجريبية: مفيش مفاتيح Paymob/Fawry متوصلة، ومفيش أي مبلغ حقيقي بيتحصل. الشاشة دي بتوضح مسار الدفع الكامل: checkout ← redirect/callback ← webhook ← تغيير حالة الحجز.
