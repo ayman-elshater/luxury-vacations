@@ -120,6 +120,22 @@ VIEWS.owner = function (parts) {
   const mineN = mineRows.reduce((s2, r) => s2 + r.n, 0);
   const mineNights = mineRows.reduce((s2, r) => s2 + r.nights, 0);
   const mineMax = Math.max.apply(null, mineRows.map((r) => r.rev).concat([1]));
+  const anRev = (typeof anRevenue === 'function') ? anRevenue((DB.bookings || []).filter((b) => b.ownerId === u.id && ['cancelled_tenant', 'cancelled_owner', 'cancelled_timeout', 'declined'].indexOf(b.state) === -1)) : null;
+  const other = anRev ? Math.max(0, anRev.total - anRev.conf - anRev.pend) : 0;
+  const otherN = anRev ? Math.max(0, anRev.totalN - anRev.confN - anRev.pendN) : 0;
+  const revBox = anRev ? `<a class="card pad" href="#/analytics" style="display:block;color:inherit;margin-bottom:12px">
+      <div class="row between" style="align-items:baseline">
+        <b style="font-size:13.5px">إيراد التطبيق ١٠٪</b><span class="tiny muted">التحليل الكامل</span>
+      </div>
+      <div class="tiny muted" style="margin-top:3px">١٠٪ من إيراد وحداتك ${money(mineTotal)} — بيتحسب على الضيف فوق الإيجار</div>
+      <div style="margin-top:6px">
+        <div class="kv"><span>المؤكد<div class="tiny muted"><span>${fmt(anRev.confN)} حجز</span></div></span><b style="color:var(--m-in);font-size:18px">${money(anRev.conf)}</b></div>
+        <div class="kv"><span>منتظر تأكيد المالك<div class="tiny muted"><span>${fmt(anRev.pendN)} حجز</span></div></span><b style="color:var(--m-hold);font-size:18px">${money(anRev.pend)}</b></div>
+        ${other ? `<div class="kv"><span>بانتظار إجراءات<div class="tiny muted"><span>${fmt(otherN)} حجز</span></div></span><b style="font-size:18px">${money(other)}</b></div>` : ''}
+        <div class="kv total"><span>إجمالي إيراد التطبيق<div class="tiny muted"><span>${fmt(anRev.totalN)} حجز</span></div></span><b style="font-size:20px">${money(anRev.total)}</b></div>
+        <div class="tiny muted" style="margin-top:4px">إجمالي إيراد التطبيق = المؤكد + المنتظر${other ? ' + بانتظار إجراءات' : ''}</div>
+      </div>
+    </a>` : '';
   const mineHtml = `<div class="card pad" style="margin-bottom:12px">
       <div class="tiny muted">إجمالي إيراد وحداتك</div>
       <div style="font-size:30px;font-weight:800;margin-top:4px;letter-spacing:.5px">${money(mineTotal)}</div>
@@ -142,22 +158,6 @@ VIEWS.owner = function (parts) {
       </a>`).join('')}
     </div>`;
 
-  const anRev = (typeof anRevenue === 'function') ? anRevenue((DB.bookings || []).filter((b) => b.ownerId === u.id && ['cancelled_tenant', 'cancelled_owner', 'cancelled_timeout', 'declined'].indexOf(b.state) === -1)) : null;
-  const other = anRev ? Math.max(0, anRev.total - anRev.conf - anRev.pend) : 0;
-  const otherN = anRev ? Math.max(0, anRev.totalN - anRev.confN - anRev.pendN) : 0;
-  const revBox = anRev ? `<a class="card pad" href="#/analytics" style="display:block;color:inherit;margin-bottom:12px">
-      <div class="row between" style="align-items:baseline">
-        <b style="font-size:13.5px">إيراد التطبيق ١٠٪</b><span class="tiny muted">التحليل الكامل</span>
-      </div>
-      <div class="tiny muted" style="margin-top:3px">١٠٪ من إيراد وحداتك ${money(mineTotal)} — بيتحسب على الضيف فوق الإيجار</div>
-      <div style="margin-top:6px">
-        <div class="kv"><span>المؤكد<div class="tiny muted"><span>${fmt(anRev.confN)} حجز</span></div></span><b style="color:var(--m-in);font-size:18px">${money(anRev.conf)}</b></div>
-        <div class="kv"><span>منتظر تأكيد المالك<div class="tiny muted"><span>${fmt(anRev.pendN)} حجز</span></div></span><b style="color:var(--m-hold);font-size:18px">${money(anRev.pend)}</b></div>
-        ${other ? `<div class="kv"><span>بانتظار إجراءات<div class="tiny muted"><span>${fmt(otherN)} حجز</span></div></span><b style="font-size:18px">${money(other)}</b></div>` : ''}
-        <div class="kv total"><span>إجمالي إيراد التطبيق<div class="tiny muted"><span>${fmt(anRev.totalN)} حجز</span></div></span><b style="font-size:20px">${money(anRev.total)}</b></div>
-        <div class="tiny muted" style="margin-top:4px">إجمالي إيراد التطبيق = المؤكد + المنتظر${other ? ' + بانتظار إجراءات' : ''}</div>
-      </div>
-    </a>` : '';
   const tabsHtml = `<div class="seg" style="margin-bottom:12px">
     <button class="${tab === 'mine' ? 'on' : ''}" data-act="owner-tab" data-tab="mine">شاليهاتي</button>
     <button class="${tab === 'bookings' ? 'on' : ''}" data-act="owner-tab" data-tab="bookings">الحجوزات</button>
