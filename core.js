@@ -338,14 +338,18 @@ function cancelClauseText(b) {
 /* ---------- جدول السداد ---------- */
 const PCFG = () => (CONFIG.PAYMENT || {});
 const payRate = (nightly) => Math.round(nightly * (1 + (CONFIG.POLICY.ADMIN_FEE_PERCENT || 10) / 100));
+/* المصاريف الإدارية: ١٠٪ من إجمالي قيمة الإقامة (كل الليالي × السعر المطبّق) — حساب واحد في التطبيق كله */
+const adminFee = (nightly, nights) => Math.round((nightly * nights) * (CONFIG.POLICY.ADMIN_FEE_PERCENT || 10) / 100);
 const feePortion = (amount) => Math.round(amount - amount / (1 + (CONFIG.POLICY.ADMIN_FEE_PERCENT || 10) / 100));
 
 function paySchedule(from, nights, nightly) {
   const c = PCFG();
   const p1 = c.MILESTONE_1_PCT || 50, p2 = c.MILESTONE_2_PCT || 100;
   const d1 = c.MILESTONE_1_DAYS_BEFORE || 30, d2 = c.MILESTONE_2_DAYS_BEFORE || 7;
-  const rate = payRate(nightly);
-  const total = rate * nights;
+  const rate = payRate(nightly);                       // جدية = ليلة واحدة شاملة نصيبها من الـ١٠٪
+  const base = Math.round(nightly * nights);           // إيجار الليالي بدون مصاريف
+  const fee = adminFee(nightly, nights);               // ١٠٪ من إجمالي الإقامة
+  const total = base + fee;                            // إجمالي الحجز
   const hol = bookingHoliday(from, nights);
   const summer = !hol && seasonOf(from).high;   // العيد يغلب الصيف: ١٠٠٪ عند الحجز
   const today = todayCairo();
@@ -363,7 +367,7 @@ function paySchedule(from, nights, nightly) {
   } else {
     add('full', 'سداد كامل قيمة الحجز', total - rate, today);
   }
-  return { rate, total, summer, steps, holiday: hol ? hol.name : null };
+  return { rate, base, fee, total, summer, steps, holiday: hol ? hol.name : null };
 }
 
 const PAY_KINDS = ['deposit', 'fee', 'm1', 'm2', 'full'];
