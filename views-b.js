@@ -200,7 +200,7 @@ VIEWS.owner = function (parts) {
       <h2 style="font-size:19px">لوحة المالك</h2>
       <span class="badge info">${esc(u.name)}</span>
     </div>
-    ${revBox}
+    ${tab === 'analytics' ? '' : revBox}
     ${tabsHtml}
     ${body}
     <div class="note info small" style="margin-top:14px">
