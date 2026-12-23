@@ -104,8 +104,9 @@ function tEn(str) {
     const trail = (s.match(/\s*$/) || [''])[0];
     return lead + hit + trail;
   }
+  const ruleKey = key.replace(/\s+/g, ' ');
   for (let i = 0; i < EN_RULES.length; i++) {
-    const m = key.match(EN_RULES[i][0]);
+    const m = ruleKey.match(EN_RULES[i][0]);
     if (m) return s.replace(key, tEnDeep(EN_RULES[i][1].apply(null, m)));
   }
   return str;
@@ -200,6 +201,13 @@ applyLangAttrs();
 /* ---- قواعد الصفحات: المحفظة · أضف عقار · سياسة الحجز ---- */
 const pct = (v) => String(v).replace(/\u066A/g, '%');
 EN_RULES.unshift(
+  [/^(\S+)\s*·\s*(\S+)\s+تقييم$/, (m, a, b) => a + ' · ' + b + ' reviews'],
+  [/^من (.+) إلى (.+) \((\S+) ليالي\)، وأن المطلوب دفعه الآن$/, (m, a, b, c) => 'from ' + a + ' to ' + b + ' (' + c + ' nights), and the amount due now is'],
+  [/^أوقع وادفع (.+)$/, (m, a) => 'Sign and pay ' + a],
+  [/^المفتش: (.+)$/, (m, a) => 'Inspector: ' + tEnDeep(a)],
+  [/^(\S+) ليالي × (.+)$/, (m, a, b) => a + ' nights × ' + b],
+  [/^(\S+) ليلة × (.+)$/, (m, a, b) => a + (a === '1' ? ' night × ' : ' nights × ') + b],
+  [/^(.+) — مستحق مع الحجز$/, (m, a) => tEnDeep(a) + ' — due at booking'],
   [/^بعد خصم (\S+) رسوم فحص$/, (m, a) => 'after ' + a + ' inspection fees'],
   [/^(.+) — ساحلي$/, (m, a) => tEnDeep(a) + ' — Sahely'],
   [/^ساحلي — حجز شاليهات وفيلات السواحل$/, () => 'Sahely — Chalet and villa booking on the coast'],
