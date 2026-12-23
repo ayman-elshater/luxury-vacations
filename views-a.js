@@ -456,11 +456,11 @@ function quote(p, from, to) {
   }
   const nightly = effectiveNightly(p);          // سعر العرض لو فيه عرض ساري
   const sched = paySchedule(from, nights, nightly);
-  const fee = Math.round(nightly * 0.1) * nights;  // مصاريف إدارية ١٠٪ على قيمة الإقامة — للتطبيق
+  const fee = sched.fee;                           // مصاريف إدارية ١٠٪ من إجمالي الإقامة — من نفس الحساب
   const guarantee = nightly;                       // ضمان المالك: قيمة يوم
   const dueNow = sched.steps.filter((s2) => s2.due <= todayCairo()).reduce((a, s2) => a + s2.amount, 0);
   if (!isAvailable(p, from, to)) return { error: 'التواريخ دي محجوزة بالفعل، جرّب تواريخ تانية' };
-  return { nights, rent: sched.total, nightly, rate: sched.rate, deposit: sched.rate, fee,
+  return { nights, rent: sched.total, base: sched.base, nightly, rate: sched.rate, deposit: sched.rate, fee,
     total: dueNow, guarantee, schedule: sched.steps, summer: sched.summer };
 }
 
@@ -579,7 +579,7 @@ VIEWS.property = function (parts) {
     </div>`}
 
     <div class="note warn small" style="margin-top:12px">
-      <div>الجدية: قيمة الليلة الأولى + ١٠٪ مصاريف إدارية للتطبيق. المصاريف الإدارية لا تُسترد في أي حال من الأحوال.</div>
+      <div>الجدية: قيمة الليلة الأولى شاملة نصيبها من المصاريف الإدارية. المصاريف الإدارية ١٠٪ من إجمالي قيمة الإقامة، ولا تُسترد في أي حال من الأحوال.</div>
       <div>جدية الليلة الأولى محتجزة لصالحك ومش بتتحوّل للمالك غير بعد ما تأكد استلام العقار، ولو ألغيت الحجز بتتحوّل له كتعويض.</div>
     </div>
 
@@ -601,7 +601,7 @@ VIEWS.property = function (parts) {
           return;
         }
         box.innerHTML = `
-          <div class="kv"><span>${nightsWord(q.nights)} × ${money(p.nightly)}</span><b>${money(q.rent - q.fee)}</b></div>
+          <div class="kv"><span>${nightsWord(q.nights)} × ${money(p.nightly)}</span><b>${money(q.base)}</b></div>
           <div class="kv"><span>مصاريف إدارية ١٠٪ — لا تُسترد</span><b style="color:#b3261e">${money(q.fee)}</b></div>
           <div class="kv"><span>الإجمالي</span><b>${money(q.rent)}</b></div>
           <div class="kv"><span>منه جدية الليلة الأولى — تُحتجز لصالحك</span><b style="color:#a8722a">${money(q.deposit)}</b></div>
