@@ -189,19 +189,19 @@ function unitsGuaranteeBlock(u) {
       : state === 'funded' ? ['ok', 'متاحة للعرض — الضمان مرفوع']
       : ['warn', 'متاحة للعرض — الضمان لسه ما اترفعش'];
     return `
-    <div class="card pad flat" style="margin-bottom:8px;border:1px solid ${state === 'locked' ? '#b3261e' : 'var(--line)'};background:${state === 'locked' ? 'var(--danger-soft)' : '#fff'}">
+    <div class="card pad flat" style="margin-bottom:8px;border:1px solid ${state === 'locked' ? 'var(--m-out)' : 'var(--line)'};background:${state === 'locked' ? 'var(--danger-soft)' : '#fff'}">
       <div class="row between" style="align-items:flex-start">
         <b style="font-size:13.5px">${esc(p.title)}</b>
         <span class="badge ${badge[0]}" style="font-size:10.5px;padding:3px 8px">${badge[1]}</span>
       </div>
       <div class="kv" style="margin-top:6px"><span>الضمان المطلوب (ليلة)</span><b>${money(g.required)}</b></div>
-      <div class="kv"><span>محتجز حاليًا</span><b style="color:${g.held ? '#127d3f' : '#a8722a'}">${money(g.held)}</b></div>
+      <div class="kv"><span>محتجز حاليًا</span><b style="color:${g.held ? 'var(--m-in)' : 'var(--m-hold)'}">${money(g.held)}</b></div>
       <div class="kv"><span>المتبقي (المطلوب − المحتجز)</span>
-        <b style="color:${remaining === 0 ? '#127d3f' : (state === 'locked' ? '#b3261e' : '#a8722a')}">${money(remaining)}</b></div>
-      ${g.deducted ? `<div class="kv"><span>اتخصم من الضمان قبل كده</span><b style="color:#b3261e">${money(g.deducted)}</b></div>` : ''}
+        <b style="color:${remaining === 0 ? 'var(--m-in)' : (state === 'locked' ? 'var(--m-out)' : 'var(--m-hold)')}">${money(remaining)}</b></div>
+      ${g.deducted ? `<div class="kv"><span>اتخصم من الضمان قبل كده</span><b style="color:var(--m-out)">${money(g.deducted)}</b></div>` : ''}
       ${g.repaid ? `<div class="kv"><span>اتسدد من الخصم</span><b>${money(g.repaid)}</b></div>` : ''}
       ${(locked && remaining > 0) ? `<button class="btn sand sm" style="margin-top:8px" data-act="fund-unit" data-id="${p.id}">ارفع ضمان الوحدة ${money(remaining)} وافتحها للعرض</button>` : ''}
-      ${(locked && timeoutLock) ? `<div class="tiny" style="margin-top:6px;color:#b3261e">الوحدة مقفولة من العرض لأن حجز عليها اتلغى بعد ٢٤ ساعة بدون تأكيدك.</div>` : ''}
+      ${(locked && timeoutLock) ? `<div class="tiny" style="margin-top:6px;color:var(--m-out)">الوحدة مقفولة من العرض لأن حجز عليها اتلغى بعد ٢٤ ساعة بدون تأكيدك.</div>` : ''}
       ${state === 'idle' ? `<div class="tiny muted" style="margin-top:6px">الضمان بيترفع مع تأكيد أول حجز على الوحدة، والوحدة متاحة للعرض في الوقت ده.</div>` : ''}
     </div>`;
   }).join('');
@@ -213,8 +213,8 @@ function unitsGuaranteeBlock(u) {
       ${cards}
       <div class="hr"></div>
       <div class="kv"><span>إجمالي الضمان المطلوب (${items.length} وحدة)</span><b>${money(reqAll)}</b></div>
-      <div class="kv"><span>المحتجز فعليًا</span><b style="color:#127d3f">${money(heldAll)}</b></div>
-      <div class="kv"><span>الناقص المطلوب سداده (المقفولة)</span><b style="color:${gapAll ? '#b3261e' : '#127d3f'}">${money(gapAll)}</b></div>
+      <div class="kv"><span>المحتجز فعليًا</span><b style="color:var(--m-in)">${money(heldAll)}</b></div>
+      <div class="kv"><span>الناقص المطلوب سداده (المقفولة)</span><b style="color:${gapAll ? 'var(--m-out)' : 'var(--m-in)'}">${money(gapAll)}</b></div>
       <div class="kv"><span>وحدات مقفولة من العرض</span><b>${lockedN} من ${items.length}</b></div>
     </div>`;
 }
@@ -226,7 +226,7 @@ VIEWS.wallet = function () {
   const w = walletOf(u.id);
 
   /* سطر واحد لكل حركة: النوع، التاريخ، كود الحجز، الوحدة، المبلغ، والحالة — كل حاجة في سطرها */
-  const ROW_ST = { in: ['داخل الرصيد', '#127d3f'], out: ['مخصوم', '#b3261e'], hold: ['محتجز', '#a8722a'], neutral: ['معلومة — مش في الرصيد', 'var(--muted)'] };
+  const ROW_ST = { in: ['داخل الرصيد', 'var(--m-in)'], out: ['مخصوم', 'var(--m-out)'], hold: ['محتجز', 'var(--m-hold)'], neutral: ['معلومة — مش في الرصيد', 'var(--muted)'] };
   const rowHtml = (r) => {
     const st = ROW_ST[r.dir] || ROW_ST.neutral;
     return `<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:11px 2px;border-bottom:1px solid var(--line)">
@@ -250,7 +250,7 @@ VIEWS.wallet = function () {
       </summary>
       <div style="padding:2px 4px 0">
         ${rs.map(rowHtml).join('')}
-        ${mIn ? `<div class="kv total" style="margin-top:6px"><span>داخل في الشهر</span><b style="color:#127d3f">${amt(mIn, 'in')}</b></div>` : ''}
+        ${mIn ? `<div class="kv total" style="margin-top:6px"><span>داخل في الشهر</span><b style="color:var(--m-in)">${amt(mIn, 'in')}</b></div>` : ''}
         ${mOut ? `<div class="kv"><span>مخصوم في الشهر</span><b>${amt(mOut, 'out')}</b></div>` : ''}
         ${mHold ? `<div class="kv"><span>محتجز في الشهر</span><b>${amt(mHold, 'hold')}</b></div>` : ''}
         ${(!mIn && !mOut && !mHold) ? `<div class="kv"><span>الشهر ده مفيهوش مبالغ داخلة الرصيد</span><b style="color:var(--muted)">${money(0)}</b></div>` : ''}
@@ -262,7 +262,7 @@ VIEWS.wallet = function () {
   const partsGroups = groupParts(w.availParts);
   const partsHtml = partsGroups.length ? partsGroups.map((g) => `<div class="kv">
       <span>${esc(g.label)}<div class="tiny muted">${fmt(g.count)} حركة</div></span>
-      <b style="color:${g.neg ? '#b3261e' : '#127d3f'};white-space:nowrap">${(g.neg ? '−' : '+') + money(g.total)}</b>
+      <b style="color:${g.neg ? 'var(--m-out)' : 'var(--m-in)'};white-space:nowrap">${(g.neg ? '−' : '+') + money(g.total)}</b>
     </div>`).join('') : '<p class="small muted">مفيش مبالغ في الرصيد.</p>';
   const partsIn = partsGroups.filter((g) => !g.neg).reduce((s, g) => s + g.total, 0);
   const partsOut = partsGroups.filter((g) => g.neg).reduce((s, g) => s + g.total, 0);
@@ -277,7 +277,7 @@ VIEWS.wallet = function () {
     <div class="card pad">
       ${w.guaranteeHeld.map((g) => `<div class="kv">
         <span>${esc(g.property)}<div class="tiny muted">${esc(g.booking)} · من المالك</div></span>
-        <b style="color:#a8722a;white-space:nowrap;margin-inline-start:6px">${money(g.amount)}</b>
+        <b style="color:var(--m-hold);white-space:nowrap;margin-inline-start:6px">${money(g.amount)}</b>
       </div>`).join('')}
       <div class="note info small" style="margin-top:8px">الأرقام دي <b>مش رصيد ليك ومش بتتحسب في محفظتك</b>: هي ضمان محتجز من المالك لصالحك، بيتحوّل لك تعويض لو المالك أخل بالحجز. عمرها ما بتظهر كدخل في سجل حركاتك.</div>
     </div>` : '';
@@ -302,7 +302,7 @@ VIEWS.wallet = function () {
           <span class="small muted">الرصيد المتاح للسحب</span>
           <span class="badge info">${w.isOwnerRole ? 'مالك' : 'مستأجر'}</span>
         </div>
-        <div style="font-size:27px;font-weight:800;margin:2px 0 8px;color:#127d3f">+${money(w.available)}</div>
+        <div style="font-size:27px;font-weight:800;margin:2px 0 8px;color:var(--m-in)">+${money(w.available)}</div>
         <div class="row" style="gap:8px">
           <button class="btn sand sm" data-act="withdraw" ${w.available <= 0 ? 'disabled' : ''}>اطلب سحب</button>
         </div>
@@ -319,9 +319,9 @@ VIEWS.wallet = function () {
       <div class="card pad">
         ${partsHtml}
         <div class="hr"></div>
-        <div class="kv"><span>داخل الرصيد (${fmt(partsGroups.filter((g) => !g.neg).reduce((s, g) => s + g.count, 0))} حركة)</span><b style="color:#127d3f">+${money(partsIn)}</b></div>
-        <div class="kv"><span>مخصوم (${fmt(partsGroups.filter((g) => g.neg).reduce((s, g) => s + g.count, 0))} حركة)</span><b style="color:${partsOut ? '#b3261e' : 'var(--muted)'}">${partsOut ? '−' + money(partsOut) : money(0)}</b></div>
-        <div class="kv total"><span>المتاح للسحب</span><b style="color:#127d3f">+${money(w.available)}</b></div>
+        <div class="kv"><span>داخل الرصيد (${fmt(partsGroups.filter((g) => !g.neg).reduce((s, g) => s + g.count, 0))} حركة)</span><b style="color:var(--m-in)">+${money(partsIn)}</b></div>
+        <div class="kv"><span>مخصوم (${fmt(partsGroups.filter((g) => g.neg).reduce((s, g) => s + g.count, 0))} حركة)</span><b style="color:${partsOut ? 'var(--m-out)' : 'var(--muted)'}">${partsOut ? '−' + money(partsOut) : money(0)}</b></div>
+        <div class="kv total"><span>المتاح للسحب</span><b style="color:var(--m-in)">+${money(w.available)}</b></div>
       </div>
 
       <div class="section-title"><h2>سجل الحركات</h2></div>
@@ -339,9 +339,9 @@ VIEWS.wallet = function () {
       <div class="card pad" style="margin-top:12px;background:#fbfaf6">
         <div style="font-weight:800;font-size:12.5px;margin-bottom:4px">مفتاح الألوان</div>
         <div class="tiny" style="line-height:2">
-          <b style="color:#b3261e">أحمر −</b> = مبلغ مخصوم منك &nbsp;·&nbsp;
-          <b style="color:#127d3f">أخضر +</b> = رصيد لك &nbsp;·&nbsp;
-          <b style="color:#a8722a">أصفر</b> = محتجز أو معلّق
+          <b style="color:var(--m-out)">أحمر −</b> = مبلغ مخصوم منك &nbsp;·&nbsp;
+          <b style="color:var(--m-in)">أخضر +</b> = رصيد لك &nbsp;·&nbsp;
+          <b style="color:var(--m-hold)">أصفر</b> = محتجز أو معلّق
         </div>
       </div>
 
