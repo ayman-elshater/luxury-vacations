@@ -523,7 +523,7 @@ html[data-theme="dark"] .prop .pc-title,html[data-theme="dark"] .prop b{color:va
 .intro-logo{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:linear-gradient(160deg,#19b0ab,#0d5560)}
 .intro-logo svg{width:19px;height:19px}
 .intro-name{font-weight:800;font-size:15px;letter-spacing:.2px}
-.intro-sound{position:absolute;bottom:calc(env(safe-area-inset-bottom,0px) + 22px);left:14px;display:flex;align-items:center;gap:7px;
+.intro-sound{position:absolute;bottom:calc(env(safe-area-inset-bottom,0px) + 22px);right:14px;display:flex;align-items:center;gap:7px;
   padding:9px 13px;border-radius:999px;background:rgba(6,38,45,.55);color:#fff;font-weight:700;font-size:13px;
   backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.26)}
 .intro-sound svg{width:17px;height:17px}

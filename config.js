@@ -10,11 +10,12 @@ const CONFIG = {
      (media/intro.mp4) وبدّل POSTER لو عايز صورة غلاف تانية،
      وزوّد VERSION رقم. أي رقم جديد = الإعلان يظهر تاني لكل الناس مرة واحدة.
      لو عايز تقفله خالص: ENABLED: false
+     ملاحظة: الفيلم الحالي 1080×1920 (طولي) وفيه صوت، عشان كده زرار الصوت ظاهر.
      =========================================================== */
   INTRO: {
     SRC: 'media/intro.mp4',
     POSTER: 'media/intro-poster.jpg',
-    VERSION: '1',
+    VERSION: '2',
     ENABLED: true
   },
 
