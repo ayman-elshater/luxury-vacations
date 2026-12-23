@@ -192,7 +192,7 @@ ACTIONS.lang = function () { setLang(isEN() ? 'ar' : 'en'); };
 /* أيقونة/زر التبديل */
 function langBtn() {
   return '<button class="icon-btn lang-btn" data-act="lang" aria-label="' + (isEN() ? 'العربية' : 'English') + '">'
-    + '<span data-noloc>' + (isEN() ? 'ع' : 'EN') + '</span></button>';
+    + '<span data-noloc>' + (isEN() ? 'AR' : 'EN') + '</span></button>';
 }
 
 applyLangAttrs();
