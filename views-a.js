@@ -311,7 +311,7 @@ function activeFilterChips() {
   if (FILTERS.minPrice > 0 || FILTERS.maxPrice < 10000) chips.push(['price', money(FILTERS.minPrice) + ' — ' + money(FILTERS.maxPrice)]);
   if (FILTERS.minArea > 0) chips.push(['area', 'من ' + fmt(FILTERS.minArea) + ' م²']);
   if (FILTERS.maxDistance < 3000) chips.push(['dist', 'حتى ' + fmt(FILTERS.maxDistance) + ' م من البحر']);
-  if (FILTERS.from && FILTERS.to) chips.push(['dates', fmtDateShort(FILTERS.from) + ' ← ' + fmtDateShort(FILTERS.to)]);
+  if (FILTERS.from && FILTERS.to) chips.push(['dates', fmtDateShort(FILTERS.from) + ' ' + dateArrow() + ' ' + fmtDateShort(FILTERS.to)]);
   return chips;
 }
 
