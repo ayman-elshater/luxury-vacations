@@ -38,7 +38,7 @@ function propCard(p) {
         <span>${I.wave}${fmt(p.distance)} م من البحر</span>
         <span>${I.star}${toAr(p.rating)}</span>
       </div>
-      <div class="foot">
+      <div class="foot" style="flex-wrap:wrap;row-gap:6px">
         ${activeOffer(p) ? `<div class="price">${money(activeOffer(p).price)} <small>/ الليلة</small>
             <span class="old-price">${money(p.nightly)}</span>
             <span class="badge danger" style="font-size:10px;padding:2px 6px">‎−${toAr(Math.round((1 - activeOffer(p).price / p.nightly) * 100))}٪</span></div>`
