@@ -165,7 +165,7 @@ function anChart(buckets, valueOf, fmtVal, title, subLabel, totalLabel, valOf) {
         <span class="tiny muted">${subLabel}</span></div>
       <div class="an-chart">${bars}</div>
       <div class="tiny muted" style="margin-top:6px">مجموع الأعمدة: <b>${fmtVal(sum)}</b>${totalLabel ? ' — ' + totalLabel : ''}</div>
-      ${n > 8 ? `<div class="an-grid">${buckets.map((b, i) => `<div class="an-gi"><span>${esc(b.label)}</span><b>${vals[i] ? val(vals[i]) : '٠'}</b></div>`).join('')}</div>` : ''}
+      ${n > 8 ? `<div class="an-grid">${buckets.map((b, i) => `<div class="an-gi"><span>${esc(b.label)}</span><b>${fmt(vals[i] || 0)}</b></div>`).join('')}</div>` : ''}
     </div>`;
 }
 
