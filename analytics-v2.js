@@ -32,7 +32,7 @@ VIEWS.analytics = function () {
   const count = months.reduce((s, m) => s + m.count, 0);
   const avgNight = nights ? Math.round(revenue / nights) : 0;
   const avgStay = count ? (nights / count) : 0;
-  const commission = Math.round(revenue * 0.1);
+  const commission = inWindow.reduce((s, b) => s + (b.fee || 0), 0);   // نفس المصاريف اللي اتخصمت فعلًا
   const net = revenue - commission;
   const maxV = Math.max.apply(null, months.map((m) => m.val).concat([1]));
 
