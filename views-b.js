@@ -269,6 +269,16 @@ VIEWS.account = function () {
       </div>
     </div>
 
+      ${u.role === 'admin' ? `<a class="card pad" href="#/admin" style="color:inherit;display:flex;align-items:center;gap:10px;border:1px solid var(--sea-500);background:#fff">
+        <span style="width:38px;height:38px;border-radius:12px;background:var(--sea-800);color:#fff;display:grid;place-items:center;flex:0 0 auto">${I.check}</span>
+        <span style="flex:1;min-width:0"><span style="font-weight:800;display:block">لوحة الإدارة</span><span class="tiny muted">الإيرادات والتحليلات · الحجوزات · الفحص · الهويات</span></span>
+        <span class="muted">›</span>
+      </a>` : `<button class="card pad" data-act="switch-demo" data-role="admin" style="width:100%;text-align:start;display:flex;align-items:center;gap:10px">
+        <span style="width:38px;height:38px;border-radius:12px;background:var(--sea-800);color:#fff;display:grid;place-items:center;flex:0 0 auto">${I.check}</span>
+        <span style="flex:1;min-width:0"><span style="font-weight:800;display:block">لوحة الإدارة (تجربة)</span><span class="tiny muted">ادخل بحساب الإدارة تشوف إيرادات التطبيق والتحليلات</span></span>
+        <span class="muted">›</span>
+      </button>`}
+
     <div class="card pad" style="margin-top:12px">
       <div class="kv"><span>الرقم القومي</span><b dir="ltr">••••••••••${esc(String(u.nationalId).slice(-3))}</b></div>
       ${u.role === 'owner' ? `<div class="kv"><span>إنستاباي</span><b dir="ltr">${esc(u.instaPay || '—')}</b></div>` : ''}
@@ -290,15 +300,6 @@ VIEWS.account = function () {
     </div>
 
     <div class="stack" style="margin-top:12px">
-      ${u.role === 'admin' ? `<a class="card pad" href="#/admin" style="color:inherit;display:flex;align-items:center;gap:10px;border:1px solid var(--sea-500);background:#fff">
-        <span style="width:38px;height:38px;border-radius:12px;background:var(--sea-800);color:#fff;display:grid;place-items:center;flex:0 0 auto">${I.check}</span>
-        <span style="flex:1;min-width:0"><span style="font-weight:800;display:block">لوحة الإدارة</span><span class="tiny muted">الإيرادات والتحليلات · الحجوزات · الفحص · الهويات</span></span>
-        <span class="muted">›</span>
-      </a>` : `<button class="card pad" data-act="switch-demo" data-role="admin" style="width:100%;text-align:start;display:flex;align-items:center;gap:10px">
-        <span style="width:38px;height:38px;border-radius:12px;background:var(--sea-800);color:#fff;display:grid;place-items:center;flex:0 0 auto">${I.check}</span>
-        <span style="flex:1;min-width:0"><span style="font-weight:800;display:block">لوحة الإدارة (تجربة)</span><span class="tiny muted">ادخل بحساب الإدارة تشوف إيرادات التطبيق والتحليلات</span></span>
-        <span class="muted">›</span>
-      </button>`}
       ${u.role === 'owner'
         ? `<a class="card pad row between" href="#/owner" style="color:inherit"><span style="font-weight:800">لوحة المالك</span><span class="muted">›</span></a>
            <a class="card pad row between" href="#/owner/new" style="color:inherit"><span style="font-weight:800">أضف عقار</span><span class="muted">›</span></a>`
