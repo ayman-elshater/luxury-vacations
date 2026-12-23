@@ -539,3 +539,31 @@ html[data-theme="dark"] .prop .pc-title,html[data-theme="dark"] .prop b{color:va
   .intro{background:#06262d}
 }
 @media (prefers-reduced-motion:reduce){ .intro{transition:none} }
+/* ---------- ضبط الهيدر على الموبايلات الضيقة ----------
+   خمس أيقونات + اسم «Luxury Vacations» كانوا بيملّوا الشاشة أكتر منها
+   على ٣٩٠ بكسل، فالصفحة كانت بتسحب أفقي والشيت بيتقص من الشمال.
+   الحل: تصغير الاسم والأيقونات والمسافات شوية، والاسم الكامل يفضل ظاهر
+   من ٣٩٠ بكسل وطالع، وتحت كده يبقى اللوجو لوحده. */
+@media (max-width: 430px){
+  .topbar-in{padding:9px 10px;gap:6px}
+  .topbar .brand{gap:6px;min-width:0}
+  .topbar .brand .logo{width:26px;height:26px;border-radius:8px}
+  .topbar .brand .logo svg{width:16px;height:16px}
+  .topbar .brand > span:not(.logo){font-size:13px!important;letter-spacing:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+  .top-actions{gap:4px;flex:0 0 auto}
+  .icon-btn{width:34px;height:34px;border-radius:10px}
+  .icon-btn svg{width:18px;height:18px}
+  .icon-btn .cnt{min-width:15px;height:15px;font-size:10px;line-height:15px;padding:0 4px}
+  .topbar .icon-btn[data-act="login"]{padding:0 10px;font-size:12px}
+}
+/* تحت ٣٩٠: الاسم بيختفي بس لو الأيقونات مش هتسيب له مكان (المستأجر عنده سلة)،
+   أما المالك عنده أيقونة أقل فالاسم بيفضل ظاهر لحد ٣٦٠ */
+@media (max-width: 389px){
+  .topbar:has(.top-actions [data-act="cart"]) .brand > span:not(.logo){display:none}
+}
+@media (max-width: 359px){
+  .topbar .brand > span:not(.logo){display:none}
+}
+/* الشيت نفسه مايتقصّش أبدًا، حتى لو الصفحة سحبِت أفقي */
+.sheet{max-width:100vw}
+.sheet-in{padding-inline:16px;overflow-wrap:anywhere}
