@@ -105,6 +105,17 @@ VIEWS.owner = function (parts) {
   const needAction = bookings.filter((b) => ['awaiting_owner', 'awaiting_guarantee', 'handed_over'].indexOf(b.state) > -1);
   const held = bookings.filter((b) => b.pays.some((p2) => p2.status === 'held')).reduce((s, b) => s + b.deposit, 0);
 
+  const anRev = (typeof anRevenue === 'function') ? anRevenue((DB.bookings || []).filter((b) => b.ownerId === u.id && ['cancelled_tenant', 'cancelled_owner', 'cancelled_timeout', 'declined'].indexOf(b.state) === -1)) : null;
+  const revBox = anRev ? `<a class="card pad" href="#/analytics" style="display:block;color:inherit;margin-bottom:12px">
+      <div class="row between" style="align-items:baseline">
+        <b style="font-size:13.5px">إيراد التطبيق ١٠٪</b><span class="tiny muted">التفاصيل ›</span>
+      </div>
+      <div class="an-mini">
+        <div><span>الإيراد المؤكد</span><b>${money(anRev.conf)}</b><span>${fmt(anRev.confN)} حجز</span></div>
+        <div><span>منتظر تأكيد المالك</span><b>${money(anRev.pend)}</b><span>${fmt(anRev.pendN)} حجز</span></div>
+        <div><span>الإجمالي</span><b>${money(anRev.total)}</b><span>${fmt(anRev.totalN)} حجز</span></div>
+      </div>
+    </a>` : '';
   const tabsHtml = `<div class="seg" style="margin-bottom:12px">
     <button class="${tab === 'bookings' ? 'on' : ''}" data-act="owner-tab" data-tab="bookings">الحجوزات (${bookings.length})</button>
     <button class="${tab === 'props' ? 'on' : ''}" data-act="owner-tab" data-tab="props">عقاراتي (${props.length})</button>
@@ -145,6 +156,7 @@ VIEWS.owner = function (parts) {
       <h2 style="font-size:19px">لوحة المالك</h2>
       <span class="badge info">${esc(u.name)}</span>
     </div>
+    ${revBox}
     ${tabsHtml}
     ${body}
     <div class="note info small" style="margin-top:14px">
