@@ -18,7 +18,7 @@ window.UNIT_IMAGES = {
 /* جاليري الوحدات: صور حقيقية بس — مفيش رسومات في مكان صورة */
 window.UNIT_GALLERY = {
   p1: ['marassi-marina-1', 'marassi-beach', 'marassi-marina-2'],
-  p13: ['marassi-marina-2', 'marassi-beach', 'marassi-marina-1'],
+  p13: ['unit-marina-panorama', 'unit-terrace', 'unit-balcony-pergola'],
   p5: ['alamein-umbrellas', 'alamein-hexa', 'alamein-beach']
 };
 
@@ -29,9 +29,15 @@ function unitGallery(p) {
   return all.filter(function (v, i) { return all.indexOf(v) === i; });
 }
 
+window.UNIT_PHOTO = {
+  p2: 'unit-villa-minimal',
+  p6: 'unit-lagoon-pool',
+  p13: 'unit-marina-panorama'
+};
+
 function propPhoto(p, cls) {
   const c = cls || 'ph-img';
-  const img = (p && p.photo) || (p && p.id && window.UNIT_IMAGES ? window.UNIT_IMAGES[p.id] : null);
+  const img = (p && p.id && window.UNIT_PHOTO ? window.UNIT_PHOTO[p.id] : null) || (p && p.photo) || (p && p.id && window.UNIT_IMAGES ? window.UNIT_IMAGES[p.id] : null);
   if (img) {
     return '<img class="' + c + '" src="img/' + img + '.jpg" alt="" loading="lazy" onerror="this.remove()">';
   }
