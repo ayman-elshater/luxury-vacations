@@ -24,7 +24,7 @@ const EN_RULES = [
   [/^مالك العقار · عضو منذ (.+)$/, (m, a) => 'Property owner · Member since ' + a],
   [/^الجدية: قيمة الليلة الأولى \+ (\S+) مصاريف إدارية للتطبيق\. المصاريف الإدارية لا تُسترد في أي حال من الأحوال\.?$/,
     (m, a) => 'Deposit: the first night price + ' + a + ' app admin fee. The admin fee is never refundable.'],
-  [/^مفتش من ساحلي زار العقار وتأكد إنه موجود ومطابق للوصف\.\s*—?\s*$/, () => 'A Sahely inspector visited the property and confirmed it exists and matches the description. —'],
+  [/^آخر فحص: (.+)$/, (m, a) => 'Inspected on ' + a],
   [/^نسخة تجريبية — البيانات وهمية ومفيش أي مدفوعات حقيقية\. متستخدمش بياناتك أو صورك الحقيقية\.?\s*(.*)$/,
     (m, rest) => 'Demo version — sample data only, no real payments. Please do not use your real details or photos.' + (rest ? ' ' + rest : '')],
   [/^الحجز بأسابيع كاملة من (.+) إلى (.+)، من أسبوع وحتى (.+) أسبوع\.$/, (m, a, b, c) => 'Booked in full weeks from ' + tEnDeep(a) + ' to ' + tEnDeep(b) + ', one week up to ' + c + ' weeks.'],
