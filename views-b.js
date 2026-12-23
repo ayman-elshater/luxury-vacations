@@ -269,7 +269,7 @@ VIEWS.account = function () {
       </div>
     </div>
 
-      ${u.role === 'admin' ? `<a class="card pad" href="#/admin" style="color:inherit;display:flex;align-items:center;gap:10px;border:1px solid var(--sea-500);background:#fff">
+      ${u.role === 'admin' ? `<a class="card pad" href="#/admin" style="color:inherit;display:flex;align-items:center;gap:10px;border:1px solid var(--sea-500);background:var(--card)">
         <span style="width:38px;height:38px;border-radius:12px;background:var(--sea-800);color:#fff;display:grid;place-items:center;flex:0 0 auto">${I.check}</span>
         <span style="flex:1;min-width:0"><span style="font-weight:800;display:block">لوحة الإدارة</span><span class="tiny muted">الإيرادات والتحليلات · الحجوزات · الفحص · الهويات</span></span>
         <span class="muted">›</span>

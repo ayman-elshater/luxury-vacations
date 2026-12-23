@@ -94,7 +94,7 @@ function checkoutSheet(opt) {
   ];
 
   const hosted = () => `
-    <div style="background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden">
+    <div style="background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden">
       <div style="background:#0b3b45;color:#fff;padding:10px 12px;display:flex;align-items:center;gap:8px">
         <span style="width:26px;height:26px;border-radius:8px;background:rgba(255,255,255,.15);display:grid;place-items:center">${I.lock}</span>
         <div style="flex:1"><div style="font-weight:800;font-size:13px">صفحة الدفع المستضافة</div>

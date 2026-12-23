@@ -1,3 +1,4 @@
+/* build v115 */
 /* ===========================================================
    ساحلي — الشاشات: الرئيسية، البحث، صفحة العقار
    =========================================================== */
@@ -23,11 +24,12 @@ function propCard(p) {
   <a class="prop" href="#/property/${p.id}">
     <div class="shot">
       ${propPhoto(p)}
-      <a class="city-badge" href="#/place/${p.location}" data-act="noop">${I.pin}${esc(locName(p.location))}</a>
-      <span class="fav ${isFav(p.id) ? 'on' : ''}" role="button" tabindex="0" data-act="toggle-fav" data-id="${p.id}" aria-label="أضف للمفضلة">${I.heart}<span>${fmt(p.likes || 0)}</span></span>
+      <button type="button" class="city-badge" data-act="place" data-id="${p.location}" aria-label="كل وحدات ${esc(locName(p.location))}">${I.pin}${esc(locName(p.location))}</button>
+      <button type="button" class="fav ${isFav(p.id) ? 'on' : ''}" data-act="toggle-fav" data-id="${p.id}" aria-pressed="${isFav(p.id) ? 'true' : 'false'}" aria-label="${isFav(p.id) ? 'شيل من المفضلة' : 'أضف للمفضلة'}">${heartSvg(isFav(p.id), 17)}</button>
     </div>
     <div class="body">
       <h3>${esc(p.title)}</h3>
+      ${unitLocked(p) ? '<div class="small" style="margin-top:2px;color:var(--m-out);font-weight:700">مقفولة مؤقتًا — ضمان المالك مش متسدد</div>' : ''}
       <div class="illus">صورة توضيحية</div>
       <div style="margin-top:4px">${p.verification === 'inspected'
         ? `<span class="badge ok" style="font-size:10.5px;padding:2px 7px">✓ ${esc(CONFIG.VERIFICATION.BADGE_TEXT)}</span>`
@@ -37,7 +39,7 @@ function propCard(p) {
         <span>${I.wave}${fmt(p.distance)} م من البحر</span>
         <span>${I.star}${toAr(p.rating)}</span>
       </div>
-      <div class="foot">
+      <div class="foot" style="flex-wrap:wrap;row-gap:6px">
         ${activeOffer(p) ? `<div class="price">${money(activeOffer(p).price)} <small>/ الليلة</small>
             <span class="old-price">${money(p.nightly)}</span>
             <span class="badge danger" style="font-size:10px;padding:2px 6px">‎−${toAr(Math.round((1 - activeOffer(p).price / p.nightly) * 100))}٪</span></div>`
@@ -68,8 +70,8 @@ ACTIONS['offer-open'] = function (t, d) {
     <label class="field"><span>السعر المخفّض لليلة (ج.م) — السعر الحالي ${money(p2.nightly)}</span>
       <input type="number" id="ofPrice" inputmode="numeric" value="${o.price}"></label>
     <div class="grid2">
-      <label class="field"><span>من تاريخ</span><input type="date" id="ofFrom" value="${o.from}" min="${today()}"></label>
-      <label class="field"><span>إلى تاريخ</span><input type="date" id="ofTo" value="${o.to}" min="${today()}"></label>
+      <label class="field"><span>من تاريخ</span>${dateField('ofFrom', o.from)}</label>
+      <label class="field"><span>إلى تاريخ</span>${dateField('ofTo', o.to)}</label>
     </div>
     <label class="field"><span>أقل مدة إقامة (ليالي)</span><input type="number" id="ofMin" inputmode="numeric" value="${o.minNights || 1}"></label>
     <div class="note info small">العرض بيقف لوحده بعد آخر تاريخ. الكارت بيوري السعر القديم مشطوب والجديد وبادج نسبة الخصم.</div>
@@ -137,7 +139,8 @@ VIEWS.favorites = function () {
       <span class="badge info">${list.length} وحدة</span>
     </div>
     ${list.length ? `<div class="stack">${list.map(propCard).join('')}</div>`
-      : `<div class="empty">${I.heart}<p>لسه مضفتش حاجة. دوس القلب على أي وحدة تعجبك وهتلاقيها هنا.</p>
+      : `<div class="empty">${I.heart}<h2 style="font-size:17px;color:var(--ink);margin:6px 0 4px">لسه مضفتش وحدات للمفضلة</h2>
+         <p class="small">دوس القلب اللي على أي وحدة تعجبك وهتلاقيها هنا، وتقدر تشيلها من القلب في أي وقت.</p>
          <a class="btn sm" href="#/search" style="margin-top:10px">اتفرج على العروض</a></div>`}
   `, { active: 'account', back: true, title: 'المفضلة' });
   return { html: html, title: 'المفضلة' };
@@ -175,7 +178,9 @@ VIEWS.home = function () {
     </div>
 
     <div class="note info" style="margin-top:10px;line-height:1.95">
-      <b>قاعدة الحجز:</b> لو صاحب الشاليه تراجع عن الحجز، ترجع لك <b>جدية الليلة الأولى كاملة</b>، وتستحق <b>تعويضًا بقيمة ليلة واحدة</b> يُخصم من ضمانه. والـ١٠٪ مصاريف إدارية للتطبيق لا تُسترد في أي حال من الأحوال، إلا لو المالك ما أكدش الحجز خلال ٢٤ ساعة فيرجع لك المبلغ كامل.
+      <b>قاعدة الحجز — الحماية على الطرفين:</b>
+      <br>• المالك ما أكدش الحجز خلال ٢٤ ساعة: يرجع لك المبلغ كامل، من غير مصاريف ومن غير تعويض.
+      <br>• المالك أكد الحجز وبعدها لغاه: يرجع لك كل اللي دفعته ما عدا المصاريف الإدارية ١٠٪، وتعويض ليلة واحدة من ضمان المالك.
     </div>
 
     <div class="stats" style="margin-top:12px">
@@ -184,10 +189,10 @@ VIEWS.home = function () {
       <div class="stat"><b>${I.shield}</b><span>توثيق بالفحص</span></div>
     </div>
 
-    <div class="section-title"><h2>مدن ساحلية</h2><a class="link" href="#/search">كل العروض</a></div>
+    <div class="section-title"><h2>مناطق ساحلية</h2><a class="link" href="#/search">كل العروض</a></div>
     ${CITY_GROUPS.map((g) => `
       <div class="city-group">
-        <div class="city-group-h"><b>${esc(g.ar)}</b><span class="tiny muted">${toAr(g.cities.length)} مدينة</span></div>
+        <div class="city-group-h"><b>${esc(g.ar)}</b><span class="tiny muted">${toAr(g.cities.length)} مناطق</span></div>
         <div class="city-row">
           ${g.cities.map((c) => {
             const n = cityCount(c.id);
@@ -212,7 +217,7 @@ VIEWS.home = function () {
     </div>
 
     <div id="install-banner" class="banner-install" style="display:none">
-      <div style="flex:1">ثبّت «ساحلي» على شاشتك الرئيسية للوصول السريع.</div>
+      <div style="flex:1">ثبّت «Luxury Vacations» على شاشتك الرئيسية للوصول السريع.</div>
       <button data-act="install">تثبيت</button>
     </div>
 
@@ -223,27 +228,10 @@ VIEWS.home = function () {
 
 /* ---------- كروت المدن الساحلية: ١٧ مدينة في ٣ مجموعات ---------- */
 const CITY_GROUPS = [
-  { id: 'med', ar: 'البحر المتوسط', cities: [
-    { id: 'north-coast', ar: 'الساحل الشمالي', img: 'city-north-coast.jpg' },
-    { id: 'alamein',     ar: 'العلمين',        img: 'city-alamein.jpg' },
-    { id: 'alex',        ar: 'الإسكندرية',     img: 'city-alex-2.jpg' },
-    { id: 'matrouh',     ar: 'مرسى مطروح',     img: 'city-matrouh-corniche.jpg' },
-    { id: 'raselbar',    ar: 'رأس البر',       img: 'city-raselbar.jpg' },
-    { id: 'portsaid',    ar: 'بورسعيد',        img: 'city-portsaid.jpg' }
-  ] },
-  { id: 'red', ar: 'البحر الأحمر', cities: [
-    { id: 'sokhna',    ar: 'العين السخنة', img: 'city-sokhna.jpg' },
-    { id: 'gouna',     ar: 'الجونة',       img: 'city-gouna.jpg' },
-    { id: 'hurghada',  ar: 'الغردقة',      img: 'city-hurghada.jpg' },
-    { id: 'safaga',    ar: 'سفاجا',        img: 'city-safaga.jpg' },
-    { id: 'marsaalam', ar: 'مرسى علم',     img: 'city-marsa-alam.jpg' },
-    { id: 'sharm',     ar: 'شرم الشيخ',    img: 'city-sharm.jpg' },
-    { id: 'dahab',     ar: 'دهب',          img: 'city-dahab.jpg' },
-    { id: 'nuweiba',   ar: 'نويبع',        img: 'city-nuweiba.jpg' }
-  ] },
-  { id: 'canal', ar: 'القناة', cities: [
-    { id: 'ismailia', ar: 'الإسماعيلية', img: 'city-ismailia.jpg' },
-    { id: 'suez',     ar: 'السويس',      img: 'city-suez.jpg' }
+  { id: 'north', ar: 'الساحل الشمالي · العلمين · الجونة', cities: [
+    { id: 'north-coast', ar: 'الساحل الشمالي', img: 'marassi-beach.jpg' },
+    { id: 'alamein',     ar: 'العلمين',        img: 'alamein-beach.jpg' },
+    { id: 'gouna',       ar: 'الجونة',         img: 'city-gouna.jpg' }
   ] }
 ];
 const cityById = (id) => {
@@ -253,7 +241,7 @@ const cityById = (id) => {
   }
   return null;
 };
-const cityCount = (id) => DB.properties.filter((p) => p.active && p.city === id && !unitLocked(p)).length;
+const cityCount = (id) => DB.properties.filter((p) => p.active && p.city === id).length;
 /* صيغة العدد بالعربي: وحدة واحدة / وحدتين / ٣ وحدات */
 function countLabel(n) {
   if (n === 1) return 'وحدة واحدة';
@@ -284,7 +272,7 @@ const FILTERS = {
 };
 
 function filteredProps() {
-  let list = DB.properties.filter((p) => p.active && !unitLocked(p));
+  let list = DB.properties.filter((p) => p.active);
   if (FILTERS.region) list = list.filter((p) => p.region === FILTERS.region);
   if (FILTERS.city) list = list.filter((p) => p.city === FILTERS.city);
   if (FILTERS.locations.length) list = list.filter((p) => FILTERS.locations.indexOf(p.location) > -1);
@@ -315,6 +303,15 @@ function activeFilterCount() {
   return n;
 }
 
+/* نص شيب فلتر السعر بالكلام (من ١٥ ألف لـ٢٥ ألف) عشان يبان واضح في الحجم الصغير —
+   الأرقام لوحدها بتتلخبط (ال٥ العربية دايرة زي ال٠). الأرقام في باقي التطبيق زي ما هي. */
+function priceBandLabel(min, max) {
+  const word = (n) => (n >= 10000 && n % 1000 === 0) ? fmt(n / 1000) + ' ألف' : money(n);
+  if (min > 0 && max > 0) return 'من ' + word(min) + ' لـ' + word(max);
+  if (min > 0) return 'من ' + word(min);
+  return 'لحد ' + word(max);
+}
+
 function activeFilterChips() {
   const chips = [];
   if (FILTERS.city) { const c = cityById(FILTERS.city); chips.push(['city', 'المدينة: ' + (c ? c.ar : FILTERS.city)]); }
@@ -323,10 +320,10 @@ function activeFilterChips() {
   if (FILTERS.type) chips.push(['type', 'النوع: ' + (UNIT_TYPES.find((t) => t.id === FILTERS.type) || {}).ar]);
   FILTERS.amenities.forEach((a) => chips.push(['am:' + a, a]));
   if (FILTERS.bedrooms) chips.push(['beds', FILTERS.bedrooms + '+ غرف']);
-  if (FILTERS.minPrice > 0 || FILTERS.maxPrice < 10000) chips.push(['price', money(FILTERS.minPrice) + ' — ' + money(FILTERS.maxPrice)]);
+  if (FILTERS.minPrice > 0 || FILTERS.maxPrice < 10000) chips.push(['price', priceBandLabel(FILTERS.minPrice, FILTERS.maxPrice)]);
   if (FILTERS.minArea > 0) chips.push(['area', 'من ' + fmt(FILTERS.minArea) + ' م²']);
   if (FILTERS.maxDistance < 3000) chips.push(['dist', 'حتى ' + fmt(FILTERS.maxDistance) + ' م من البحر']);
-  if (FILTERS.from && FILTERS.to) chips.push(['dates', fmtDateShort(FILTERS.from) + ' ← ' + fmtDateShort(FILTERS.to)]);
+  if (FILTERS.from && FILTERS.to) chips.push(['dates', fmtDateShort(FILTERS.from) + ' ' + dateArrow() + ' ' + fmtDateShort(FILTERS.to)]);
   return chips;
 }
 
@@ -345,8 +342,8 @@ VIEWS.search = function () {
     ${FILTERS.from && FILTERS.to ? `<div class="note info small" style="margin-bottom:10px">عرض المتاح من ${fmtDate(FILTERS.from)} إلى ${fmtDate(FILTERS.to)} فقط.</div>` : ''}
 
     <div class="row between" style="margin:10px 2px 10px">
-      <span class="small muted">${list.length} نتيجة</span>
-      <select id="sortSel" style="border:1.5px solid var(--line);border-radius:10px;padding:6px 8px;font-size:13px;font-weight:700;background:#fff">
+      <span class="small muted">${toAr(list.length)} نتيجة</span>
+      <select id="sortSel" style="border:1.5px solid var(--line);border-radius:10px;padding:6px 8px;font-size:13px;font-weight:700;background:var(--card)">
         <option value="default" ${FILTERS.sort === 'default' ? 'selected' : ''}>افتراضي (الأعلى تقييمًا)</option>
         <option value="cheap" ${FILTERS.sort === 'cheap' ? 'selected' : ''}>الأرخص الأول</option>
         <option value="expensive" ${FILTERS.sort === 'expensive' ? 'selected' : ''}>الأغلى الأول</option>
@@ -419,8 +416,8 @@ function filtersSheet() {
     </div>
 
     <div class="grid2">
-      <label class="field"><span>من تاريخ</span><input type="date" id="fFrom" value="${FILTERS.from}" min="${today()}"></label>
-      <label class="field"><span>إلى تاريخ</span><input type="date" id="fTo" value="${FILTERS.to}" min="${today()}"></label>
+      <label class="field"><span>من تاريخ</span>${dateField('fFrom', FILTERS.from)}</label>
+      <label class="field"><span>إلى تاريخ</span>${dateField('fTo', FILTERS.to)}</label>
     </div>
 
     <div class="row" style="gap:8px;margin-top:6px">
@@ -471,11 +468,11 @@ function quote(p, from, to) {
   }
   const nightly = effectiveNightly(p);          // سعر العرض لو فيه عرض ساري
   const sched = paySchedule(from, nights, nightly);
-  const fee = Math.round(nightly * 0.1) * nights;  // مصاريف إدارية ١٠٪ على قيمة الإقامة — للتطبيق
+  const fee = sched.fee;                           // مصاريف إدارية ١٠٪ من إجمالي الإقامة — من نفس الحساب
   const guarantee = nightly;                       // ضمان المالك: قيمة يوم
   const dueNow = sched.steps.filter((s2) => s2.due <= todayCairo()).reduce((a, s2) => a + s2.amount, 0);
   if (!isAvailable(p, from, to)) return { error: 'التواريخ دي محجوزة بالفعل، جرّب تواريخ تانية' };
-  return { nights, rent: sched.total, nightly, rate: sched.rate, deposit: sched.rate, fee,
+  return { nights, rent: sched.total, base: sched.base, nightly, rate: sched.rate, deposit: sched.rate, fee,
     total: dueNow, guarantee, schedule: sched.steps, summer: sched.summer };
 }
 
@@ -484,7 +481,7 @@ function quote(p, from, to) {
 VIEWS.place = function (parts) {
   const l = locByKey(parts[0]);
   if (!l) return { html: shell('<div class="empty">الوجهة غير موجودة</div>', { active: 'search' }), title: 'وجهة' };
-  const all = DB.properties.filter((p) => p.location === l.id && p.active && !unitLocked(p));
+  const all = DB.properties.filter((p) => p.location === l.id && p.active);
   const prices = all.map((p) => effectiveNightly(p));
   const from = prices.length ? Math.min.apply(null, prices) : 0;
   const html = shell(`
@@ -499,7 +496,7 @@ VIEWS.place = function (parts) {
       <p class="small" style="margin-top:8px">${esc(l.desc || '')}</p>
       <div class="pill-row" style="margin-top:8px">${(l.tags || []).map((t) => `<span class="amen">${esc(t)}</span>`).join('')}</div>
       ${all.length ? `<div class="hr"></div>
-        <div class="row between"><span class="small muted">الأسعار من</span><b style="color:#127d3f">${money(from)} / الليلة</b></div>` : ''}
+        <div class="row between"><span class="small muted">الأسعار من</span><b style="color:var(--m-in)">${money(from)} / الليلة</b></div>` : ''}
     </div>
 
     ${all.length ? `<div class="stack" style="margin-top:12px">${all.map(propCard).join('')}</div>`
@@ -517,20 +514,22 @@ VIEWS.property = function (parts) {
   const p = prop(parts[0]);
   if (!p) return { html: shell('<div class="empty">العقار غير موجود</div>', { active: 'search' }), title: 'عقار' };
   const owner = user(p.ownerId);
-  const idx = Number(sessionStorage.getItem('gal_' + p.id) || 0) % p.scenes.length;
+  const gal = (typeof unitGallery === 'function') ? unitGallery(p) : (p.photo ? [p.photo] : []);
+  const idx = gal.length ? Number(sessionStorage.getItem('gal_' + p.id) || 0) % gal.length : 0;
 
   const ruleText = p.mode === 'weeks'
-    ? `الحجز بأسابيع كاملة من <b>${WEEKDAYS[p.weekStart]}</b> إلى ${WEEKDAYS[p.weekStart]}، من أسبوع وحتى ${p.maxWeeks} أسبوع.`
-    : `الحجز بأي عدد أيام من ${p.minNights} ليلة وحتى ${p.maxNights} ليلة.`;
+    ? `الحجز بأسابيع كاملة من ${WEEKDAYS[p.weekStart]} إلى ${WEEKDAYS[p.weekStart]}، من أسبوع وحتى ${toAr(p.maxWeeks)} أسبوع.`
+    : `الحجز بأي عدد أيام من ${toAr(p.minNights)} ليلة وحتى ${toAr(p.maxNights)} ليلة.`;
 
   const html = shell(`
     <div class="gal">
-      ${propPhoto(p)}
+      ${gal.length ? `<img class="ph-img" src="img/${gal[idx]}.jpg" alt="" onerror="this.remove()">` : `<div class="ph-none" style="background:#e7eef0;min-height:200px"></div>`}
       <span class="tag">صورة توضيحية</span>
+      <button type="button" class="fav fav-lg ${isFav(p.id) ? 'on' : ''}" data-act="toggle-fav" data-id="${p.id}" aria-pressed="${isFav(p.id) ? 'true' : 'false'}" aria-label="${isFav(p.id) ? 'شيل من المفضلة' : 'أضف للمفضلة'}">${heartSvg(isFav(p.id), 20)}</button>
     </div>
-    <div class="thumbs">
-      ${p.scenes.map((s, i) => `<button class="${i === idx ? 'on' : ''}" data-act="gal" data-id="${p.id}" data-i="${i}">${sceneSVG(s)}</button>`).join('')}
-    </div>
+    ${gal.length > 1 ? `<div class="thumbs">
+      ${gal.map((g, i) => `<button class="${i === idx ? 'on' : ''}" data-act="gal" data-id="${p.id}" data-i="${i}"><img src="img/${g}.jpg" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:10px;display:block" onerror="this.remove()"></button>`).join('')}
+    </div>` : ''}
 
     <div class="card pad" style="margin-top:12px">
       <div class="row between">
@@ -538,7 +537,7 @@ VIEWS.property = function (parts) {
         <span class="badge ok">${I.star} ${toAr(p.rating)} · ${toAr(p.reviews)} تقييم</span>
       </div>
       ${p.verification === 'inspected'
-        ? `<div class="note ok small" style="margin-top:9px"><b>${esc(CONFIG.VERIFICATION.BADGE_TEXT)}:</b> ${esc(CONFIG.VERIFICATION.MEANING)}${p.inspectedAt ? ' — ' + fmtDateShort(isoDate(p.inspectedAt)) : ''}</div>`
+        ? `<div class="note ok small" style="margin-top:9px"><b>${esc(CONFIG.VERIFICATION.BADGE_TEXT)}:</b> ${esc(CONFIG.VERIFICATION.MEANING)}${p.inspectedAt ? '<span>آخر فحص: ' + fmtDateShort(isoDate(p.inspectedAt)) + '</span>' : ''}</div>`
         : `<div class="note small" style="margin-top:9px;background:#f1efe8;color:#5e7378;border:1px solid var(--line)">${esc(CONFIG.VERIFICATION.UNVERIFIED_TEXT)}</div>`}
       <h2 style="font-size:20px;margin:9px 0 4px">${esc(p.title)}</h2>
       <p class="small muted">${esc(p.desc)}</p>
@@ -546,7 +545,7 @@ VIEWS.property = function (parts) {
       <div class="grid3" style="margin-top:12px">
         <div class="stat"><b>${fmt(p.area)}</b><span>متر مربع</span></div>
         <div class="stat"><b>${fmt(p.distance)}</b><span>متر من البحر</span></div>
-        <div class="stat"><b>${p.guests}</b><span>أفراد</span></div>
+        <div class="stat"><b>${toAr(p.guests)}</b><span>أفراد</span></div>
       </div>
       <div class="row" style="gap:14px;margin-top:10px;color:var(--muted);font-size:13px">
         <span>${toAr(p.bedrooms)} غرفة نوم</span><span>${toAr(p.bathrooms)} حمام</span>
@@ -567,7 +566,7 @@ VIEWS.property = function (parts) {
         <div style="width:44px;height:44px;border-radius:50%;background:var(--aqua-soft);display:grid;place-items:center;color:var(--sea-500)">${I.user}</div>
         <div style="flex:1">
           <div style="font-weight:800">${esc(owner.name)} ${owner.verified ? '<span class="badge ok" style="font-size:10px;padding:2px 6px">موثّق</span>' : ''}</div>
-          <div class="small muted">مالك العقار · عضو منذ ${fmtDateShort(owner.since)}</div>
+          <div class="small muted">مالك العقار · عضو منذ ${fmtMonthYear(owner.since)}</div>
         </div>
         <div class="small" style="color:var(--sea-500);font-weight:800;align-self:center">البروفايل ‹</div>
       </div>
@@ -580,20 +579,20 @@ VIEWS.property = function (parts) {
       <p class="small" style="margin-top:4px">ضمانها ناقص ${money(unitGuarantee(p.id).shortfall)}. مش متاحة للحجز لحد ما الضمان يرجع كامل.</p>
     </div>` : `<div class="card pad" style="margin-top:12px">
       <h3 style="font-size:16px;margin-bottom:10px">احجز إقامتك</h3>
-      <div class="grid2">
+      <div style="display:grid;gap:10px">
         <label class="field"><span>تاريخ الوصول</span>
-          <input type="date" id="qFrom" min="${today()}" value="" data-quote>
+          ${dateField('qFrom', '', 'data-quote')}
         </label>
         <label class="field"><span>تاريخ الخروج</span>
-          <input type="date" id="qTo" min="${today()}" value="" data-quote>
+          ${dateField('qTo', '', 'data-quote')}
         </label>
       </div>
       <div id="quoteBox"></div>
     </div>`}
 
     <div class="note warn small" style="margin-top:12px">
-      <b>الجدية:</b> قيمة الليلة الأولى + ١٠٪ مصاريف إدارية للتطبيق. المصاريف الإدارية لا تُسترد في أي حال من الأحوال.
-      جدية الليلة الأولى محتجزة لصالحك ومش بتتحوّل للمالك غير بعد ما تأكد استلام العقار، ولو ألغيت الحجز بتتحوّل له كتعويض.
+      <div>الجدية: قيمة الليلة الأولى شاملة نصيبها من المصاريف الإدارية. المصاريف الإدارية ١٠٪ من إجمالي قيمة الإقامة، ولا تُسترد في أي حال من الأحوال.</div>
+      <div>جدية الليلة الأولى محتجزة لصالحك ومش بتتحوّل للمالك غير بعد ما تأكد استلام العقار، ولو ألغيت الحجز بتتحوّل له كتعويض.</div>
     </div>
 
     <p class="footnote">الصور المعروضة توضيحية من إنشاء التطبيق، ويتم استبدالها بصور المالك الحقيقية عند التسجيل.</p>
@@ -614,10 +613,12 @@ VIEWS.property = function (parts) {
           return;
         }
         box.innerHTML = `
-          <div class="kv"><span>${nightsWord(q.nights)} × ${money(p.nightly)}</span><b>${money(q.rent)}</b></div>
-          <div class="kv"><span>جدية حجز الليلة الأولى — تُحتجز</span><b style="color:#a8722a">${money(q.deposit)}</b></div>
-          <div class="kv"><span>مصاريف إدارية ١٠٪ — لا تُسترد</span><b style="color:#b3261e">−${money(q.fee)}</b></div>
-          <div class="kv total"><span>المطلوب دفعه الآن</span><b style="color:#a8722a">−${money(q.total)}</b></div>
+          <div class="kv"><span>${nightsWord(q.nights)} × ${money(p.nightly)}</span><b>${money(q.base)}</b></div>
+          <div class="kv"><span>مصاريف إدارية ١٠٪ — لا تُسترد</span><b style="color:var(--m-out)">${money(q.fee)}</b></div>
+          <div class="kv"><span>الإجمالي</span><b>${money(q.rent)}</b></div>
+          <div class="kv"><span>منه جدية الليلة الأولى — تُحتجز لصالحك</span><b style="color:var(--m-hold)">${money(q.deposit)}</b></div>
+          <div class="kv total"><span>المطلوب دفعه الآن</span><b style="color:var(--m-hold)">${money(q.total)}</b></div>
+          ${q.rent - q.total > 0 ? `<div class="kv"><span>الباقي حسب جدول السداد</span><b>${money(q.rent - q.total)}</b></div>` : ''}
           <button class="btn block" style="margin-top:10px" data-act="start-booking" data-id="${p.id}">احجز وادفع الجدية</button>
           <p class="tiny muted" style="text-align:center;margin-top:6px">الدفع في هذه النسخة محاكاة ولا يتم تحصيل أي مبلغ.</p>`;
       };
@@ -632,6 +633,7 @@ VIEWS.property = function (parts) {
 };
 
 ACTIONS.noop = function () {};
+ACTIONS.place = function (t, d) { go('#/place/' + d.id); };
 ACTIONS.gal = function (t, d) {
   sessionStorage.setItem('gal_' + d.id, d.i);
   render();
@@ -732,7 +734,7 @@ function ownerInspectionBlock(p) {
     inner = `<div class="note warn small">طلب الفحص مسجّل وغير مدفوع. رسوم الفحص ${money(r.fee)} — التوثيق بيبدأ بعد الدفع.</div>
       <button class="btn block" style="margin-top:9px" data-act="request-inspection" data-id="${p.id}">ادفع رسوم الفحص ${money(r.fee)}</button>`;
   } else if (r && r.status === 'paid') {
-    inner = `<div class="note info small">الرسوم مدفوعة، ومفتش ساحلي (${esc(r.inspector || 'قيد التعيين')}) هيزور العقار. الشارة تتفعّل بعد تسجيل الزيارة.</div>`;
+    inner = `<div class="note info small">الرسوم مدفوعة، ومفتش Luxury Vacations (${esc(r.inspector || 'قيد التعيين')}) هيزور العقار. الشارة تتفعّل بعد تسجيل الزيارة.</div>`;
   } else if (r && r.status === 'failed') {
     inner = `<div class="note danger small">زيارة الفحص سجلت عدم مطابقة. راجع الملاحظات أو اطلب فحص جديد.</div>
       <button class="btn block" style="margin-top:9px" data-act="request-inspection" data-id="${p.id}">اطلب فحص جديد ${money(CONFIG.INSPECTION_FEE_EGP)}</button>`;
@@ -763,11 +765,11 @@ function reportHTML(p, r) {
     ${rep.summary ? `<p class="small" style="margin-top:8px">${esc(rep.summary)}</p>` : ''}
     ${photos.length ? `<div class="rep-grid">${photos.map((ph) => ph.dataUrl
       ? `<img src="${ph.dataUrl}" alt="صورة من الزيارة">`
-      : `<div class="rep-ph">${propPhoto(null)}</div>`).join('')}</div>` : ''}
+      : `<div class="rep-ph">${propPhoto(p)}</div>`).join('')}</div>` : ''}
     ${video ? `<video class="rep-video" controls playsinline src="${video.dataUrl}"></video>` : ''}
     ${video ? `<button class="btn block" style="margin-top:10px" data-act="send-visit-video" data-id="${p.id}">أرسل فيديو الزيارة على واتساب</button>
       <p class="tiny muted" style="margin-top:6px;text-align:center">بيفتح واتساب برسالة جاهزة، وتبعت الفيديو بنفسك — مفيش إرسال تلقائي.</p>`
-      : `<p class="tiny muted" style="margin-top:8px">مفيش فيديو مرفق بزيارة العقار دي.</p>`}
+      : `<p class="tiny muted" style="margin-top:8px">مفيش فيديو للزيارة دي.</p>`}
   </div>`;
 }
 

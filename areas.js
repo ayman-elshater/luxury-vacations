@@ -46,8 +46,8 @@ window.CITY_REMAP = {
     + '.city-card{width:100%!important;display:block!important;text-align:start;overflow:hidden}'
     + '.city-card img{width:100%!important;height:150px!important;object-fit:cover;display:block!important}'
     + '.city-card .cc-ph{display:none!important}'
-    + '.city-card{background:#fff!important}'
-    + '.city-card .cc-body{background:#fff}'
+    + '.city-card{background:var(--card)!important}'
+    + '.city-card .cc-body{background:var(--card)}'
     + '.city-card .cc-body{display:block!important;padding:9px 12px}'
     + '.villages{display:flex;flex-wrap:wrap;gap:6px;margin:-4px 0 14px}'
     + '.v-chip{font-size:11.5px;padding:4px 9px;border-radius:999px;background:#eef7f9;color:#0d5560;border:1px solid #d5e9ee;font-weight:700}';

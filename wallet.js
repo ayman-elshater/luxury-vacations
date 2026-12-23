@@ -297,7 +297,7 @@ VIEWS.wallet = function () {
 
   return {
     html: shell(`
-      <div class="card pad" style="background:#fff">
+      <div class="card pad" style="background:var(--card)">
         <div class="row between" style="align-items:center">
           <span class="small muted">الرصيد المتاح للسحب</span>
           <span class="badge info">${w.isOwnerRole ? 'مالك' : 'مستأجر'}</span>
@@ -336,7 +336,7 @@ VIEWS.wallet = function () {
       <div class="section-title"><h2>طلبات السحب</h2></div>
       <div class="card pad">${wd}</div>
 
-      <div class="card pad" style="margin-top:12px;background:#fbfaf6">
+      <div class="card pad" style="margin-top:12px;background:var(--sand-50)">
         <div style="font-weight:800;font-size:12.5px;margin-bottom:4px">مفتاح الألوان</div>
         <div class="tiny" style="line-height:2">
           <b style="color:var(--m-out)">أحمر −</b> = مبلغ مخصوم منك &nbsp;·&nbsp;

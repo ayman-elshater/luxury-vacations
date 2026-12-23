@@ -174,7 +174,7 @@ VIEWS.analytics = function () {
   const periodBtns = AN_PERIODS.map((p) => `<button class="an-p${p.id === AN_PERIOD ? ' on' : ''}" data-act="an-period" data-p="${p.id}">${p.label}</button>`).join('');
 
   const html = shell(`
-    <div class="card pad" style="background:#fff">
+    <div class="card pad" style="background:var(--card)">
       <div class="row between" style="align-items:center;margin-bottom:2px">
         <b style="font-size:13.5px">إيراد التطبيق</b>
         <span class="badge info">${isOwner ? 'مالك' : 'إدارة'}</span>
