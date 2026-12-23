@@ -189,7 +189,7 @@ function unitsGuaranteeBlock(u) {
       : state === 'funded' ? ['ok', 'متاحة للعرض — الضمان مرفوع']
       : ['warn', 'متاحة للعرض — الضمان لسه ما اترفعش'];
     return `
-    <div class="card pad flat" style="margin-bottom:8px;border:1px solid ${state === 'locked' ? 'var(--m-out)' : 'var(--line)'};background:${state === 'locked' ? 'var(--danger-soft)' : '#fff'}">
+    <div class="card pad flat" style="margin-bottom:8px;border:1px solid ${state === 'locked' ? 'var(--m-out)' : 'var(--line)'};background:${state === 'locked' ? 'var(--danger-soft)' : 'var(--card)'}">
       <div class="row between" style="align-items:flex-start">
         <b style="font-size:13.5px">${esc(p.title)}</b>
         <span class="badge ${badge[0]}" style="font-size:10.5px;padding:3px 8px">${badge[1]}</span>
