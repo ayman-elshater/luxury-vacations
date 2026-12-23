@@ -456,6 +456,22 @@ const server = http.createServer(async (req, res) => {
 
     if (p === '/api/me') return sendJSON(res, 200, { ok: true, user: selfUser(acc) });
 
+    if (p === '/api/password' && req.method === 'POST') {
+      const body = await readBody(req);
+      const row = db.prepare('SELECT pass FROM accounts WHERE id=?').get(acc.id);
+      if (!row || !checkPassword(String(body.current || ''), row.pass)) {
+        return sendJSON(res, 403, { error: 'كلمة المرور الحالية غلط' });
+      }
+      const next = String(body.next || '');
+      if (next.length < 6) return sendJSON(res, 400, { error: 'كلمة المرور الجديدة ٦ حروف على الأقل' });
+      if (next === String(body.current || '')) return sendJSON(res, 400, { error: 'اختار كلمة مرور مختلفة عن الحالية' });
+      db.prepare('UPDATE accounts SET pass=? WHERE id=?').run(hashPassword(next), acc.id);
+      /* كل الجلسات التانية تتقفل، والجلسة الحالية تفضل شغالة */
+      const keep = readCookies(req).lv_sid;
+      db.prepare('DELETE FROM sessions WHERE account_id=? AND token<>?').run(acc.id, keep || '');
+      return sendJSON(res, 200, { ok: true });
+    }
+
     if (p === '/api/notifs/read' && req.method === 'POST') {
       const rows = db.prepare('SELECT id,data FROM notifs WHERE user_id=?').all(acc.id);
       rows.forEach((r) => {

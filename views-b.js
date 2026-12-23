@@ -359,6 +359,7 @@ VIEWS.account = function () {
       <a class="card pad row between" href="#/about" style="color:inherit"><span style="font-weight:800">عن النسخة التجريبية</span><span class="muted">›</span></a>
       <button class="card pad row between" data-act="switch-demo" data-role="tenant" style="width:100%;text-align:start"><span style="font-weight:800">جرّب حساب المستأجر</span><span class="muted">›</span></button>
       <button class="card pad row between" data-act="reset-demo" style="width:100%;text-align:start;align-items:flex-start"><span><span style="font-weight:800;color:var(--danger);display:block">إعادة ضبط البيانات التجريبية</span><span class="tiny muted" style="display:block;margin-top:2px">بيمسح أي حجوزات أو عقارات عملتها بنفسك على الجهاز ده، ويرجّع الديمو الأصلي زي أول مرة.</span></span><span class="muted">›</span></button>
+      <button class="card pad row between" data-act="change-pass" style="width:100%;text-align:start"><span style="font-weight:800">تغيير كلمة المرور</span><span class="muted">›</span></button>
       <button class="card pad row between" data-act="logout" style="width:100%;text-align:start"><span style="font-weight:800">تسجيل الخروج</span><span class="muted">›</span></button>
     </div>
   `, { active: 'account' });
@@ -547,8 +548,8 @@ function loginPrompt(title) {
     <h2 style="font-size:18px;color:var(--ink);margin:6px 0 4px">${esc(title)} محتاجة تسجيل دخول</h2>
     <p class="small">ادخل بحساب تجريبي بضغطة واحدة.</p>
     <div class="stack" style="margin-top:14px;text-align:start">
-      <button class="btn block" data-act="switch-demo" data-role="tenant">دخول تجريبي كمستأجر — أحمد سامي</button>
-      <button class="btn aqua block" data-act="switch-demo" data-role="owner">دخول تجريبي كمالك — محمود عبد العال</button>
+      ${(typeof API_DEMO === 'undefined' || API_DEMO) ? `<button class="btn block" data-act="switch-demo" data-role="tenant">دخول تجريبي كمستأجر — أحمد سامي</button>
+      <button class="btn aqua block" data-act="switch-demo" data-role="owner">دخول تجريبي كمالك — محمود عبد العال</button>` : `<button class="btn block" data-act="login">تسجيل الدخول</button>`}
     </div>
     <p class="tiny muted" style="margin-top:12px">أو سجّل حساب جديد من صفحة الدخول.</p>
   </div>`;
@@ -565,11 +566,11 @@ VIEWS.login = function () {
     </div>
 
     <div class="card pad" style="margin-top:12px">
-      <h3 style="font-size:14px;margin-bottom:8px">دخول تجريبي سريع</h3>
-      <button class="btn block" data-act="switch-demo" data-role="tenant">مستأجر — أحمد سامي · 01000000001</button>
+      ${(typeof API_DEMO === 'undefined' || API_DEMO) ? `<h3 style="font-size:14px;margin-bottom:8px">دخول تجريبي سريع</h3>` : `<h3 style="font-size:14px;margin-bottom:8px">دخول</h3>`}
+      ${(typeof API_DEMO === 'undefined' || API_DEMO) ? `<button class="btn block" data-act="switch-demo" data-role="tenant">مستأجر — أحمد سامي · 01000000001</button>
       <button class="btn aqua block" style="margin-top:8px" data-act="switch-demo" data-role="owner">مالك — محمود عبد العال · 01000000002</button>
       <button class="btn ghost block" style="margin-top:8px" data-act="switch-demo" data-role="admin">إدارة — الإيرادات والتحليلات وتوثيق العقارات</button>
-      <p class="tiny muted" style="margin-top:8px;text-align:center">رمز الدخول التجريبي: 1234</p>
+      <p class="tiny muted" style="margin-top:8px;text-align:center">رمز الدخول التجريبي: 1234</p>` : `<p class="tiny muted" style="margin:0">ادخل باسم المستخدم وكلمة المرور بتوعك.</p>`}
     </div>
 
     <div class="card pad" style="margin-top:12px">
@@ -679,4 +680,39 @@ ACTIONS['do-register'] = async function () {
   } catch (e) {
     toast(e.message || 'تعذر إنشاء الحساب');
   }
+};
+
+ACTIONS['change-pass'] = function () {
+  const u = me();
+  if (!u) { go('#/login'); return; }
+  openSheet(`${sheetHead('تغيير كلمة المرور', 'الحساب: ' + (u.username || u.phone || ''))}
+    <label class="field"><span>كلمة المرور الحالية</span><input id="cpOld" type="password" autocomplete="current-password"></label>
+    <label class="field"><span>كلمة المرور الجديدة (٦ حروف على الأقل)</span><input id="cpNew" type="password" autocomplete="new-password"></label>
+    <label class="field"><span>تأكيد كلمة المرور الجديدة</span><input id="cpNew2" type="password" autocomplete="new-password"></label>
+    <div class="note info small" style="margin-top:6px">لما تحفظ، أي جهاز تاني داخل بنفس الحساب هيتقفل، وهتفضل إنت داخل على الجهاز ده.</div>
+    <div class="row" style="gap:8px;margin-top:12px">
+      <button class="btn ghost" style="flex:1" data-act="close-sheet">إلغاء</button>
+      <button class="btn" style="flex:1.4" id="cpSave">حفظ كلمة المرور</button>
+    </div>`, {
+    onMount: (root) => {
+      root.querySelector('#cpSave').addEventListener('click', async () => {
+        const cur = root.querySelector('#cpOld').value;
+        const nx = root.querySelector('#cpNew').value;
+        const nx2 = root.querySelector('#cpNew2').value;
+        if (!cur) { toast('اكتب كلمة المرور الحالية'); return; }
+        if (nx.length < 6) { toast('كلمة المرور الجديدة ٦ حروف على الأقل'); return; }
+        if (nx !== nx2) { toast('التأكيد مش مطابق'); return; }
+        const btn = root.querySelector('#cpSave');
+        btn.disabled = true;
+        try {
+          await apiReq('POST', '/api/password', { current: cur, next: nx });
+          closeSheet();
+          toast('تم تغيير كلمة المرور');
+        } catch (e) {
+          btn.disabled = false;
+          toast(e.message || 'تعذر تغيير كلمة المرور');
+        }
+      });
+    }
+  });
 };
