@@ -150,16 +150,13 @@ function adminRevenueTab() {
         <b style="font-size:13.5px">إيراد التطبيق</b>
         <span class="badge info">إدارة</span>
       </div>
-      <div class="row" style="gap:8px;margin-top:10px">
-        <label class="field" style="flex:1;margin:0"><span>من</span><input id="admFrom" type="date" value="${f.from}"></label>
-        <label class="field" style="flex:1;margin:0"><span>لحد</span><input id="admTo" type="date" value="${f.to}"></label>
-      </div>
-      <button class="btn block sm" style="margin-top:8px" data-act="adm-apply">طبّق الفلتر</button>
+      <div class="kv" style="margin-top:8px"><span>الفترة</span><b style="font-size:12.5px;text-align:end">${anDay(f.from)} — ${anDay(f.to)}</b></div>
+      <button class="btn ghost block sm" style="margin-top:6px" data-act="adm-dates">تغيير الفترة</button>
       <div class="row" style="gap:6px;margin-top:8px">
         ${preset('12m', 'آخر ١٢ شهر')}${preset('year', 'السنة الحالية')}${preset('summer', 'الصيف')}${preset('all', 'كل الفترة')}
       </div>
       <div class="an-periods">${levelBtns}</div>
-      <div class="tiny muted" style="margin-top:6px">${anDay(f.from)} — ${anDay(f.to)} · ${fmt(all.length)} حجز في الفترة</div>
+      <div class="tiny muted" style="margin-top:6px">${fmt(all.length)} حجز في الفترة</div>
     </div>
 
     <div class="wallet-tiles" style="margin-top:10px">
@@ -337,11 +334,21 @@ ACTIONS['adm-preset'] = function (el) {
   }
   render();
 };
-ACTIONS['adm-apply'] = function () {
+ACTIONS['adm-dates'] = function () {
   const f = admRange();
-  const a = document.getElementById('admFrom'), b = document.getElementById('admTo');
-  admSetRange(f.level, (a && a.value) || f.from, (b && b.value) || f.to);
-  render();
+  openSheet(`${sheetHead('الفترة', 'اختار أول يوم وآخر يوم')}
+    <label class="field"><span>من</span><input id="admFrom" type="date" value="${f.from}"></label>
+    <label class="field"><span>لحد</span><input id="admTo" type="date" value="${f.to}"></label>
+    <button class="btn block" style="margin-top:10px" id="admGo">طبّق الفلتر</button>`, {
+    onMount: (root) => {
+      root.querySelector('#admGo').addEventListener('click', () => {
+        const a = root.querySelector('#admFrom').value, b = root.querySelector('#admTo').value;
+        admSetRange(f.level, a || f.from, b || f.to);
+        closeSheet();
+        render();
+      });
+    }
+  });
 };
 ACTIONS['admin-verify-id'] = function (t, d) {
   const u = user(d.id);
