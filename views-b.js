@@ -290,7 +290,15 @@ VIEWS.account = function () {
     </div>
 
     <div class="stack" style="margin-top:12px">
-      ${u.role === 'admin' ? `<a class="card pad row between" href="#/admin" style="color:inherit"><span style="font-weight:800">لوحة الإدارة</span><span class="muted">›</span></a>` : ''}
+      ${u.role === 'admin' ? `<a class="card pad" href="#/admin" style="color:inherit;display:flex;align-items:center;gap:10px;border:1px solid var(--sea-500);background:#fff">
+        <span style="width:38px;height:38px;border-radius:12px;background:var(--sea-800);color:#fff;display:grid;place-items:center;flex:0 0 auto">${I.check}</span>
+        <span style="flex:1;min-width:0"><span style="font-weight:800;display:block">لوحة الإدارة</span><span class="tiny muted">الإيرادات والتحليلات · الحجوزات · الفحص · الهويات</span></span>
+        <span class="muted">›</span>
+      </a>` : `<button class="card pad" data-act="switch-demo" data-role="admin" style="width:100%;text-align:start;display:flex;align-items:center;gap:10px">
+        <span style="width:38px;height:38px;border-radius:12px;background:var(--sea-800);color:#fff;display:grid;place-items:center;flex:0 0 auto">${I.check}</span>
+        <span style="flex:1;min-width:0"><span style="font-weight:800;display:block">لوحة الإدارة (تجربة)</span><span class="tiny muted">ادخل بحساب الإدارة تشوف إيرادات التطبيق والتحليلات</span></span>
+        <span class="muted">›</span>
+      </button>`}
       ${u.role === 'owner'
         ? `<a class="card pad row between" href="#/owner" style="color:inherit"><span style="font-weight:800">لوحة المالك</span><span class="muted">›</span></a>
            <a class="card pad row between" href="#/owner/new" style="color:inherit"><span style="font-weight:800">أضف عقار</span><span class="muted">›</span></a>`
@@ -559,7 +567,7 @@ ACTIONS['switch-demo'] = function (t, d) {
   saveDB();
   closeSheet();
   go(role === 'owner' ? '#/owner' : role === 'admin' ? '#/admin' : '#/home');
-  toast('تجربة: دخلت بحساب ' + (role === 'owner' ? 'مالك' : 'مستأجر') + ' — ' + u.name);
+  toast('تجربة: دخلت بحساب ' + (role === 'owner' ? 'مالك' : role === 'admin' ? 'إدارة' : 'مستأجر') + ' — ' + u.name);
   render();
 };
 ACTIONS.logout = function () {
