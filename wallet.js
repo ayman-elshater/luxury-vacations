@@ -128,16 +128,36 @@ function walletOf(userId) {
   return { isOwnerRole, rows, availParts, available, rawAvailable, heldParts, heldDeposits, movedParts, movedToOwner, guaranteeHeld, withdrawals, withdrawnTotal: withdrawn };
 }
 
-/* ---------- صياغة الحساب تحت كل رقم ---------- */
-const sumLine = (nums) => (nums.length ? nums.map((n) => money(n)).join(' + ') : '0');
-/* سطر قصير: المكوّنات بأرقام بس + العملة مرة واحدة */
-const shortSum = (nums) => (nums.length ? nums.map((n) => fmtNum(n)).join(' + ') + ' ' + (isEN() ? 'EGP' : 'ج.م') : '0');
-function availLine(parts) {
-  if (!parts.length) return 'مفيش مبالغ';
-  return parts.map((x, i) => {
-    const sign = x.neg ? (i === 0 ? '−' : ' − ') : (i === 0 ? '' : ' + ');
-    return sign + money(x.v) + ' <span style="opacity:.75">(' + esc(x.label) + ')</span>';
-  }).join('');
+/* ---------- تجميع مكوّنات الرصيد بنوعها ----------
+   قبل كده كان كل مكوّن بيتكتب في سطر واحد ملزوق (+ ٢٨٥٠ + ٣٢٠٠ + ١٩٨٠٠ …)
+   فالمحفظة كانت بتملأ الشاشة أرقام ورا بعض. دلوقتي كل نوع ليه سطر:
+   النوع، عدد الحركات، والإجمالي. */
+function groupParts(parts) {
+  const map = new Map();
+  parts.forEach((x) => {
+    const k = x.label + '|' + (x.neg ? '-' : '+');
+    if (!map.has(k)) map.set(k, { label: x.label, neg: !!x.neg, count: 0, total: 0 });
+    const g = map.get(k);
+    g.count += 1;
+    g.total += x.v;
+  });
+  return [...map.values()].sort((a, b) => b.total - a.total);
+}
+
+/* ---------- تجميع سجل الحركات بالشهر ---------- */
+function monthKeyOf(iso) { return String(iso || '').slice(0, 7); }
+function monthLabelOf(key) {
+  const d = new Date(key + '-01T12:00:00');
+  try { return new Intl.DateTimeFormat(EN_ON() ? 'en-GB' : 'ar-EG', { month: 'long', year: 'numeric' }).format(d); } catch (e) { return key; }
+}
+function ledgerMonths(rows) {
+  const map = new Map();
+  rows.forEach((r) => {
+    const k = monthKeyOf(r.at);
+    if (!map.has(k)) map.set(k, []);
+    map.get(k).push(r);
+  });
+  return [...map.entries()].sort((a, b) => (a[0] < b[0] ? 1 : -1));
 }
 
 /* ---------- بلوك ضمان الوحدات ---------- */
@@ -195,16 +215,46 @@ VIEWS.wallet = function () {
   if (!u) return { html: shell(loginPrompt('المحفظة'), { active: 'account' }), title: 'المحفظة' };
   const w = walletOf(u.id);
 
-  const rowTone = { in: '#127d3f', out: '#b3261e', hold: '#a8722a', neutral: 'var(--muted)' };
-  const rowHtml = (r) => `<div class="kv">
-      <span style="flex:1;min-width:0">${esc(r.label)} — ${esc(r.property)}<div class="tiny muted">${fmtTime(r.at)} · ${esc(r.booking)}</div></span>
-      <b style="white-space:nowrap;margin-inline-start:6px">${amt(r.amount, r.dir)}${r.dir === 'neutral' ? '<div class="tiny muted" style="font-weight:600">مش دخل ولا خارج</div>' : ''}</b>
+  /* سطر واحد لكل حركة: النوع، التاريخ، كود الحجز، الوحدة، المبلغ، والحالة — كل حاجة في سطرها */
+  const ROW_ST = { in: ['داخل الرصيد', '#127d3f'], out: ['مخصوم', '#b3261e'], hold: ['محتجز', '#a8722a'], neutral: ['معلومة — مش في الرصيد', 'var(--muted)'] };
+  const rowHtml = (r) => {
+    const st = ROW_ST[r.dir] || ROW_ST.neutral;
+    return `<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:11px 2px;border-bottom:1px solid var(--line)">
+      <div style="min-width:0;flex:1">
+        <div style="font-size:13px;font-weight:700;line-height:1.55">${esc(r.label)}</div>
+        <div class="tiny muted" style="line-height:1.7">${fmtDateShort(r.at)}${r.booking && r.booking !== '—' ? ' · ' + esc(r.booking) : ''}${r.property ? ' · ' + esc(r.property) : ''}</div>
+        <div class="tiny" style="color:${st[1]};font-weight:700;margin-top:2px">${st[0]}</div>
+      </div>
+      <div style="text-align:end;white-space:nowrap;padding-top:1px"><b style="font-size:13.5px">${amt(r.amount, r.dir)}</b></div>
     </div>`;
-  const inRows = w.rows.filter((r) => r.dir === 'in');
-  const otherRows = w.rows.filter((r) => r.dir !== 'in');
-  const inTotal = inRows.reduce((s, r) => s + r.amount, 0);
-  const rowsHtml = inRows.length ? inRows.map(rowHtml).join('') : '<p class="small muted">مفيش مبالغ دخلت المحفظة بعد.</p>';
-  const otherRowsHtml = otherRows.length ? otherRows.map(rowHtml).join('') : '<p class="small muted">مفيش.</p>';
+  };
+  const months = ledgerMonths(w.rows);
+  const ledgerHtml = months.length ? months.map(([k, rs], idx) => {
+    const mIn = rs.filter((r) => r.dir === 'in').reduce((s, r) => s + r.amount, 0);
+    const mOut = rs.filter((r) => r.dir === 'out').reduce((s, r) => s + r.amount, 0);
+    const mHold = rs.filter((r) => r.dir === 'hold').reduce((s, r) => s + r.amount, 0);
+    return `<details ${idx === 0 ? 'open' : ''} style="margin-bottom:10px">
+      <summary style="list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px;background:#f2f8f9;border-radius:12px">
+        <b style="font-size:12.5px">${monthLabelOf(k)}</b>
+        <span class="tiny muted">${fmt(rs.length)} حركة</span>
+      </summary>
+      <div style="padding:2px 4px 0">
+        ${rs.map(rowHtml).join('')}
+        <div class="kv total" style="margin-top:6px"><span>إجمالي الشهر</span><b style="color:#127d3f">${amt(mIn, 'in')}</b></div>
+        ${mOut ? `<div class="kv"><span>مخصوم في الشهر</span><b>${amt(mOut, 'out')}</b></div>` : ''}
+        ${mHold ? `<div class="kv"><span>محتجز في الشهر</span><b>${amt(mHold, 'hold')}</b></div>` : ''}
+      </div>
+    </details>`;
+  }).join('') : '<p class="small muted">مفيش حركات على المحفظة بعد.</p>';
+
+  /* تجميع مكوّنات الرصيد: نوع الحركة + عدده + إجماليه (بدون لزق أرقام) */
+  const partsGroups = groupParts(w.availParts);
+  const partsHtml = partsGroups.length ? partsGroups.map((g) => `<div class="kv">
+      <span>${esc(g.label)}<div class="tiny muted">${fmt(g.count)} حركة</div></span>
+      <b style="color:${g.neg ? '#b3261e' : '#127d3f'};white-space:nowrap">${(g.neg ? '−' : '+') + money(g.total)}</b>
+    </div>`).join('') : '<p class="small muted">مفيش مبالغ في الرصيد.</p>';
+  const partsIn = partsGroups.filter((g) => !g.neg).reduce((s, g) => s + g.total, 0);
+  const partsOut = partsGroups.filter((g) => g.neg).reduce((s, g) => s + g.total, 0);
 
   const wd = w.withdrawals.length ? w.withdrawals.map((x) => `<div class="kv">
       <span>طلب سحب<div class="tiny muted">${fmtTime(x.at)}</div></span>
@@ -221,10 +271,6 @@ VIEWS.wallet = function () {
       <div class="note info small" style="margin-top:8px">الأرقام دي <b>مش رصيد ليك ومش بتتحسب في محفظتك</b>: هي ضمان محتجز من المالك لصالحك، بيتحوّل لك تعويض لو المالك أخل بالحجز. عمرها ما بتظهر كدخل في سجل حركاتك.</div>
     </div>` : '';
 
-  const feeN = w.availParts.filter((x) => x.neg && x.label === 'رسوم فحص').length;
-  const otherNeg = w.availParts.some((x) => x.neg && x.label !== 'رسوم فحص');
-  const availSub = (feeN && !otherNeg) ? 'بعد خصم ' + fmt(feeN) + ' رسوم فحص' : '';
-
   const tile = (label, num, sub, wide) => `<div class="wtile${wide ? ' wtile-wide' : ''}">
       <div class="wtile-l">${label}</div>
       <div class="wtile-n">${num}</div>
@@ -232,11 +278,11 @@ VIEWS.wallet = function () {
     </div>`;
 
   const stats = w.isOwnerRole
-    ? tile('عربون محتجز لك', fmtNum(w.heldDeposits), shortSum(w.heldParts))
-      + tile('متاح للسحب', '+' + fmtNum(w.available), availSub)
-    : tile('عربونك المحتجز', fmtNum(w.heldDeposits), shortSum(w.heldParts))
-      + tile('اتحوّل للمالك', '−' + fmtNum(w.movedToOwner), shortSum(w.movedParts))
-      + tile('متاح للسحب', '+' + fmtNum(w.available), availSub, true);
+    ? tile('عربون محتجز لك', fmtNum(w.heldDeposits), fmt(w.heldParts.length) + ' حجز')
+      + tile('متاح للسحب', '+' + fmtNum(w.available), fmt(w.availParts.length) + ' حركة')
+    : tile('عربونك المحتجز', fmtNum(w.heldDeposits), fmt(w.heldParts.length) + ' حجز')
+      + tile('اتحوّل للمالك', '−' + fmtNum(w.movedToOwner), fmt(w.movedParts.length) + ' حجز')
+      + tile('متاح للسحب', '+' + fmtNum(w.available), fmt(w.availParts.length) + ' حركة', true);
 
   return {
     html: shell(`
@@ -249,7 +295,6 @@ VIEWS.wallet = function () {
         <div class="row" style="gap:8px">
           <button class="btn sand sm" data-act="withdraw" ${w.available <= 0 ? 'disabled' : ''}>اطلب سحب</button>
         </div>
-        <div class="tiny muted" style="margin-top:8px;line-height:1.8">الحساب: ${availLine(w.availParts)} = <b style="color:#127d3f">${money(w.available)}</b></div>
       </div>
 
       <div class="wallet-tiles">
@@ -259,18 +304,22 @@ VIEWS.wallet = function () {
       ${unitsGuaranteeBlock(w.isOwnerRole ? u : null) || ''}
       ${tenantGuarantee}
 
-      <div class="section-title"><h2>فلوس دخلت محفظتك</h2></div>
+      <div class="section-title"><h2>من إيه الرصيد ده</h2></div>
       <div class="card pad">
-        ${rowsHtml}
-        <div class="kv total"><span>الإجمالي الداخل</span><b>${amt(inTotal, 'in')}</b></div>
-        <div class="kv"><span>المسحوب</span><b style="color:${w.withdrawnTotal ? '#b3261e' : 'var(--muted)'}">${w.withdrawnTotal ? '−' + money(w.withdrawnTotal) : money(0)}</b></div>
+        ${partsHtml}
+        <div class="hr"></div>
+        <div class="kv"><span>داخل الرصيد (${fmt(partsGroups.filter((g) => !g.neg).reduce((s, g) => s + g.count, 0))} حركة)</span><b style="color:#127d3f">+${money(partsIn)}</b></div>
+        <div class="kv"><span>مخصوم (${fmt(partsGroups.filter((g) => g.neg).reduce((s, g) => s + g.count, 0))} حركة)</span><b style="color:${partsOut ? '#b3261e' : 'var(--muted)'}">${partsOut ? '−' + money(partsOut) : money(0)}</b></div>
         <div class="kv total"><span>المتاح للسحب</span><b style="color:#127d3f">+${money(w.available)}</b></div>
       </div>
 
-      <div class="section-title"><h2>محتجز أو خارج (مش في الرصيد)</h2></div>
+      <div class="section-title"><h2>سجل الحركات</h2></div>
       <div class="card pad">
-        ${otherRowsHtml}
-        <div class="tiny muted" style="margin-top:8px">السطور دي مش بتتحسب في الرصيد المتاح: العربي محتجز لصالح الحجز، والمبالغ اللي اتحوّلت للمالك خرجت من حسابك.</div>
+        <p class="tiny muted" style="margin-bottom:10px">كل حركة في سطر لوحدها: النوع، التاريخ، كود الحجز، الوحدة، والمبلغ وحالته. السجل مجمّع بالشهر — دوس على الشهر تفتحه.</p>
+        ${ledgerHtml}
+        <div class="hr"></div>
+        <div class="kv"><span>إجمالي الحركات المسجلة</span><b>${fmt(w.rows.length)} حركة</b></div>
+        <div class="tiny muted" style="margin-top:8px">السطور بحالة «محتجز» أو «معلومة» مش بتتحسب في الرصيد المتاح: العربي محتجز لصالح الحجز، والمبالغ اللي اتحوّلت للمالك خرجت من حسابك.</div>
       </div>
 
       <div class="section-title"><h2>طلبات السحب</h2></div>
