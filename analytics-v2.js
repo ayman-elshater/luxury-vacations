@@ -8,6 +8,7 @@ const AN_PERIODS = [
   { id: 'year', label: 'سنوي', days: 0, n: 5 }
 ];
 let AN_PERIOD = 'month';
+let AN_FROM = null, AN_TO = null;
 
 const AN_AREA = { 'north-coast': 'الساحل الشمالي', 'alamein': 'العلمين', 'gouna': 'الجونة' };
 const AN_CONFIRMED = ['confirmed', 'handed_over', 'completed'];
@@ -110,22 +111,19 @@ function anRank(rows, emptyText) {
 
 const toArSafe = (n) => fmt(n);
 
-VIEWS.analytics = function () {
-  const u = me();
-  if (!u) return VIEWS.login();
-  const isOwner = u.role === 'owner';
-  if (!isOwner && u.role !== 'admin') {
-    return { html: shell(`<div class="card pad"><p class="small">${'الصفحة دي للمالكين. سجّل دخول كمالك من صفحة الحساب.'}</p>
-      <button class="btn sand sm" data-act="switch-demo" data-role="owner" style="margin-top:10px">دخول تجريبي كمالك</button></div>`, { active: 'account', back: true, title: 'إيراد التطبيق' }), title: 'إيراد التطبيق' };
-  }
-
+function anInner(u, isOwner) {
   const props = isOwner ? DB.properties.filter((p) => p.ownerId === u.id) : DB.properties;
   const pids = props.map((p) => p.id);
   const mine = anLive().filter((b) => pids.indexOf(b.propertyId) > -1);
 
   const rev = anRevenue(mine);
-  const buckets = anBuckets(AN_PERIOD);
-  const from = buckets[0].from, to = buckets[buckets.length - 1].to;
+  const bucketsAll = anBuckets(AN_PERIOD);
+  const from = AN_FROM || bucketsAll[0].from;
+  const to = AN_TO || bucketsAll[bucketsAll.length - 1].to;
+  const clipped = bucketsAll
+    .map((b) => ({ key: b.key, label: b.label, from: b.from < from ? from : b.from, to: b.to > to ? to : b.to }))
+    .filter((b) => b.from <= b.to);
+  const buckets = clipped.length ? clipped : [{ key: 'range', label: anDay(from) + ' — ' + anDay(to), from, to }];
 
   const inWin = mine.filter((b) => anIn(b, from, to));
   const winDates = mine.map((b) => b.checkIn).filter(Boolean).sort();
@@ -170,10 +168,11 @@ VIEWS.analytics = function () {
   unitRows.forEach((r) => { r.share = (r.v / unitSum) * 100; });
 
   const topArea = areaRows[0], topUnit = unitRows[0];
+  const bestSold = unitRows.slice().sort((a, b) => b.n - a.n)[0];
 
   const periodBtns = AN_PERIODS.map((p) => `<button class="an-p${p.id === AN_PERIOD ? ' on' : ''}" data-act="an-period" data-p="${p.id}">${p.label}</button>`).join('');
 
-  const html = shell(`
+  const inner = `
     <div class="card pad" style="background:var(--card)">
       <div class="row between" style="align-items:center;margin-bottom:2px">
         <b style="font-size:13.5px">إيراد التطبيق</b>
@@ -185,12 +184,37 @@ VIEWS.analytics = function () {
       <div class="kv"><span>منتظر تأكيد المالك<div class="tiny muted"><span>${fmt(winRev.pendN)} حجز · خلال ٢٤ ساعة</span></div></span><b style="color:var(--m-hold)">${money(winRev.pend)}</b></div>
     </div>
 
+    <div class="card pad" style="margin-bottom:10px">
+      <div class="row between" style="align-items:baseline;margin-bottom:6px"><b style="font-size:13.5px">فلتر التاريخ</b><span class="tiny muted">بيحرّك كل الأرقام تحت</span></div>
+      <div class="grid2">
+        <label class="field"><span>من</span><input type="date" id="anFrom" value="${from}"></label>
+        <label class="field"><span>لـ</span><input type="date" id="anTo" value="${to}"></label>
+      </div>
+      <div class="row" style="gap:8px;margin-top:8px">
+        <button class="btn sand sm" data-act="an-apply">طبّق الفلتر</button>
+        <button class="btn ghost sm" data-act="an-reset">آخر ١٢ شهر</button>
+      </div>
+    </div>
+
     <div class="an-periods">${periodBtns}</div>
     <div class="tiny muted" style="margin:2px 2px 10px">${anDay(winFrom)} — ${anDay(winTo)} · <span>${fmt(winNights)} ليلة</span></div>
 
     <div class="stack">
       ${feeChart}
       ${nightChart}
+    </div>
+
+    <div class="card pad" style="margin-top:12px">
+      <div class="row between" style="align-items:baseline"><b style="font-size:13.5px">أكثر شاليه مبيعًا</b><span class="tiny muted">بعدد الحجوزات</span></div>
+      ${bestSold ? `<div style="margin-top:6px"><b style="font-size:15px">${esc(bestSold.name)}</b>
+        <div class="tiny muted" style="margin-top:2px">${fmt(bestSold.n)} حجز · ${fmt(bestSold.nights)} ليلة · ${money(bestSold.v)} إيراد تطبيق</div></div>`
+        : `<p class="small muted" style="margin-top:6px">مفيش حجوزات في الفترة دي.</p>`}
+    </div>
+    <div class="card pad" style="margin-top:8px">
+      <div class="row between" style="align-items:baseline"><b style="font-size:13.5px">أعلى شاليه إيرادًا</b><span class="tiny muted">بإيراد التطبيق</span></div>
+      ${topUnit ? `<div style="margin-top:6px"><b style="font-size:15px">${esc(topUnit.name)}</b>
+        <div class="tiny muted" style="margin-top:2px">${money(topUnit.v)} · ${fmt(topUnit.n)} ليلة · ${toArSafe(Math.round(topUnit.share))}٪ من إيراد الفترة</div></div>`
+        : `<p class="small muted" style="margin-top:6px">مفيش حجوزات في الفترة دي.</p>`}
     </div>
 
     <div class="section-title"><h2>التقسيم بالمنطقة</h2></div>
@@ -204,10 +228,29 @@ VIEWS.analytics = function () {
     </div>
 
     <p class="footnote">كل الأرقام من الحجوزات المسجلة، والعمولة ١٠٪ من إجمالي قيمة الإقامة (عدد الليالي × سعر الليلة المطبّق). الحجوزات بتتوزّع على الفترة حسب تاريخ الدخول.</p>
-  `, { active: 'account', back: true, title: 'إيراد التطبيق' });
+  `;
+  return inner;
+}
 
-  return { html, title: 'إيراد التطبيق' };
+VIEWS.analytics = function () {
+  const u = me();
+  if (!u) return VIEWS.login();
+  const isOwner = u.role === 'owner';
+  if (!isOwner && u.role !== 'admin') {
+    return { html: shell(`<div class="card pad"><p class="small">الصفحة دي للمالكين. سجّل دخول كمالك من صفحة الحساب.</p>
+      <button class="btn sand sm" data-act="switch-demo" data-role="owner" style="margin-top:10px">دخول تجريبي كمالك</button></div>`, { active: 'account', back: true, title: 'إيراد التطبيق' }), title: 'إيراد التطبيق' };
+  }
+  return { html: shell(anInner(u, isOwner), { active: 'account', back: true, title: 'إيراد التطبيق' }), title: 'إيراد التطبيق' };
 };
+
+ACTIONS['an-apply'] = function () {
+  const f = document.getElementById('anFrom'), t = document.getElementById('anTo');
+  const fv = f ? f.value : '', tv = t ? t.value : '';
+  if (fv && tv && fv > tv) { toast('تاريخ البداية بعد النهاية'); return; }
+  AN_FROM = fv || null; AN_TO = tv || null;
+  render();
+};
+ACTIONS['an-reset'] = function () { AN_FROM = null; AN_TO = null; render(); };
 
 ACTIONS['an-period'] = function (el) {
   const p = el.dataset.p;
