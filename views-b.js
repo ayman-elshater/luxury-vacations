@@ -21,7 +21,7 @@ function bookingCard(b, asOwner) {
       </div>
     </div>
     <div class="hr"></div>
-    <div class="row between small">
+    <div class="small" style="display:flex;flex-direction:column;gap:2px">
       <span class="muted">${asOwner ? 'المستأجر' : 'المالك'}: <b style="color:var(--ink)">${esc(other.name)}</b></span>
       <span class="muted">المدفوع: <b style="color:var(--sea-800)">${money(paidAmount(b))}</b> من ${money(b.total)}</span>
     </div>
@@ -260,7 +260,7 @@ VIEWS.account = function () {
     <div class="card pad" style="margin-top:12px">
       <div class="kv"><span>الرقم القومي</span><b dir="ltr">••••••••••${esc(String(u.nationalId).slice(-3))}</b></div>
       ${u.role === 'owner' ? `<div class="kv"><span>إنستاباي</span><b dir="ltr">${esc(u.instaPay || '—')}</b></div>` : ''}
-      <div class="kv"><span>عضو منذ</span><b>${fmtDateShort(u.since)}</b></div>
+      <div class="kv"><span>عضو منذ</span><b>${fmtMonthYear(u.since)}</b></div>
     </div>
 
     <div class="card pad" style="margin-top:12px">
