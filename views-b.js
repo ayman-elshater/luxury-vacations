@@ -39,8 +39,8 @@ function bookingCard(b, asOwner) {
       }).join('')}
     </div>
     ${!fullyPaid(b) && b.state === 'confirmed' ? `<button class="btn sand sm" style="margin-top:8px" data-act="pay-step" data-id="${b.id}">سدّد المرحلة المستحقة</button>` : ''}` : ''}
-    ${b.state === 'awaiting_owner' ? `<div class="tiny" style="margin-top:8px;color:#a8722a"><b>مهلة التأكيد ٢٤ ساعة:</b> <span>${deadlineText(b)}</span> — <span>لو ما اتدفعش ضمان الوحدة قبلها الحجز يتلغي ويرجع للمستأجر المبلغ كامل.</span></div>` : ''}
-    ${b.cancelRequest ? `<div class="tiny" style="margin-top:8px;color:#a8722a"><b>طلب إلغاء بظروف قاهرة — ${esc(CONFIG.POLICY.FORCE_MAJEURE_STATUS)}</b><div class="muted">اتبعت ${cairoStamp(b.cancelRequest.at)} · رجوع كامل ١٠٠٪ لو اتوافق عليه</div></div>` : ''}
+    ${b.state === 'awaiting_owner' ? `<div class="tiny" style="margin-top:8px;color:var(--m-hold)"><b>مهلة التأكيد ٢٤ ساعة:</b> <span>${deadlineText(b)}</span> — <span>لو ما اتدفعش ضمان الوحدة قبلها الحجز يتلغي ويرجع للمستأجر المبلغ كامل.</span></div>` : ''}
+    ${b.cancelRequest ? `<div class="tiny" style="margin-top:8px;color:var(--m-hold)"><b>طلب إلغاء بظروف قاهرة — ${esc(CONFIG.POLICY.FORCE_MAJEURE_STATUS)}</b><div class="muted">اتبعت ${cairoStamp(b.cancelRequest.at)} · رجوع كامل ١٠٠٪ لو اتوافق عليه</div></div>` : ''}
     <div class="row" style="gap:8px;margin-top:11px;flex-wrap:wrap">
       <button class="btn ghost sm" style="flex:1" data-act="booking-details" data-id="${b.id}">التفاصيل</button>
       <a class="btn ghost sm" href="#/chat/${b.id}">${chatUnlocked(b) ? 'المحادثة' : '🔒 المحادثة'}</a>
@@ -111,8 +111,8 @@ VIEWS.owner = function (parts) {
         <b style="font-size:13.5px">إيراد التطبيق ١٠٪</b><span class="tiny muted">التفاصيل ›</span>
       </div>
       <div style="margin-top:6px">
-        <div class="kv"><span>الإيراد المؤكد<div class="tiny muted"><span>${fmt(anRev.confN)} حجز</span></div></span><b style="color:#127d3f">${money(anRev.conf)}</b></div>
-        <div class="kv"><span>منتظر تأكيد المالك<div class="tiny muted"><span>${fmt(anRev.pendN)} حجز</span></div></span><b style="color:#a8722a">${money(anRev.pend)}</b></div>
+        <div class="kv"><span>الإيراد المؤكد<div class="tiny muted"><span>${fmt(anRev.confN)} حجز</span></div></span><b style="color:var(--m-in)">${money(anRev.conf)}</b></div>
+        <div class="kv"><span>منتظر تأكيد المالك<div class="tiny muted"><span>${fmt(anRev.pendN)} حجز</span></div></span><b style="color:var(--m-hold)">${money(anRev.pend)}</b></div>
         <div class="kv total"><span>الإجمالي<div class="tiny muted"><span>${fmt(anRev.totalN)} حجز</span></div></span><b>${money(anRev.total)}</b></div>
       </div>
     </a>` : '';
@@ -128,8 +128,8 @@ VIEWS.owner = function (parts) {
             <div style="width:70px;height:52px;border-radius:10px;overflow:hidden;flex:0 0 auto">${propPhoto(p)}</div>
             <div style="flex:1;min-width:0">
               <div style="font-weight:800">${esc(p.title)}</div>
-              <div class="small muted"><span>${esc(locName(p.location))}</span> · <span>${activeOffer(p) ? `<s>${money(p.nightly)}</s> <b style="color:#127d3f">${money(activeOffer(p).price)}</b>` : money(p.nightly)} / الليلة</span> · <span>${fmt(p.area)} م²</span></div>
-              ${activeOffer(p) ? `<div class="tiny" style="color:#127d3f;margin-top:2px"><span>عرض ساري لحد ${fmtDateShort(activeOffer(p).to)}</span> · <span>أقل مدة ${activeOffer(p).minNights} ليلة</span></div>` : ''}
+              <div class="small muted"><span>${esc(locName(p.location))}</span> · <span>${activeOffer(p) ? `<s>${money(p.nightly)}</s> <b style="color:var(--m-in)">${money(activeOffer(p).price)}</b>` : money(p.nightly)} / الليلة</span> · <span>${fmt(p.area)} م²</span></div>
+              ${activeOffer(p) ? `<div class="tiny" style="color:var(--m-in);margin-top:2px"><span>عرض ساري لحد ${fmtDateShort(activeOffer(p).to)}</span> · <span>أقل مدة ${activeOffer(p).minNights} ليلة</span></div>` : ''}
               <div style="margin-top:4px">${p.verification === 'inspected'
                 ? `<span class="badge ok" style="font-size:10px;padding:2px 6px">✓ ${esc(CONFIG.VERIFICATION.BADGE_TEXT)}</span>`
                 : `<span class="unverified">${esc(CONFIG.VERIFICATION.UNVERIFIED_TEXT)}</span>`}
@@ -274,6 +274,15 @@ VIEWS.account = function () {
         <span style="flex:1;min-width:0"><span style="font-weight:800;display:block">لوحة الإدارة</span><span class="tiny muted">الإيرادات والتحليلات · الحجوزات · الفحص · الهويات</span></span>
         <span class="muted">›</span>
       </a>` : ''}
+
+    <div class="card pad" style="margin-top:12px">
+      <div class="row between"><b style="font-size:13.5px">المظهر</b><span class="tiny muted">${currentTheme() === 'dark' ? 'داكن' : 'فاتح'}</span></div>
+      <div class="seg" style="margin-top:8px">
+        <button class="${currentTheme() !== 'dark' ? 'on' : ''}" data-act="set-theme" data-t="light">فاتح</button>
+        <button class="${currentTheme() === 'dark' ? 'on' : ''}" data-act="set-theme" data-t="dark">داكن</button>
+      </div>
+      <div class="tiny muted" style="margin-top:6px">الاختيار بيتحفظ ويفضل معاك في كل الشاشات.</div>
+    </div>
 
     <div class="card pad" style="margin-top:12px">
       <div class="kv"><span>الرقم القومي</span><b dir="ltr">••••••••••${esc(String(u.nationalId).slice(-3))}</b></div>
@@ -556,6 +565,7 @@ ACTIONS.notifs = function () {
   saveDB();
 };
 
+ACTIONS['set-theme'] = function (el) { applyTheme(el.dataset.t); render(); };
 ACTIONS['owner-tab'] = function (t, d) { go(d.tab === 'props' ? '#/owner/props' : '#/owner'); };
 ACTIONS['switch-demo'] = function (t, d) {
   const role = d.role || 'tenant';
