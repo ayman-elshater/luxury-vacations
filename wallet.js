@@ -145,8 +145,13 @@ function groupParts(parts) {
 }
 
 /* ---------- تجميع سجل الحركات بالشهر ---------- */
-function monthKeyOf(iso) { return String(iso || '').slice(0, 7); }
+function validISO(iso) { const t = Date.parse(iso); return isNaN(t) ? '' : iso; }
+function monthKeyOf(iso) {
+  const k = String(validISO(iso) || '').slice(0, 7);
+  return /^\d{4}-\d{2}$/.test(k) ? k : 'undated';
+}
 function monthLabelOf(key) {
+  if (key === 'undated') return 'من غير تاريخ';
   const d = new Date(key + '-01T12:00:00');
   try { return new Intl.DateTimeFormat(EN_ON() ? 'en-GB' : 'ar-EG', { month: 'long', year: 'numeric' }).format(d); } catch (e) { return key; }
 }
@@ -157,7 +162,12 @@ function ledgerMonths(rows) {
     if (!map.has(k)) map.set(k, []);
     map.get(k).push(r);
   });
-  return [...map.entries()].sort((a, b) => (a[0] < b[0] ? 1 : -1));
+  /* الأحدث الأول، والشهر المجهول في الآخر */
+  return [...map.entries()].sort((a, b) => {
+    if (a[0] === 'undated') return 1;
+    if (b[0] === 'undated') return -1;
+    return a[0] < b[0] ? 1 : -1;
+  });
 }
 
 /* ---------- بلوك ضمان الوحدات ---------- */
@@ -222,7 +232,7 @@ VIEWS.wallet = function () {
     return `<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:11px 2px;border-bottom:1px solid var(--line)">
       <div style="min-width:0;flex:1">
         <div style="font-size:13px;font-weight:700;line-height:1.55">${esc(r.label)}</div>
-        <div class="tiny muted" style="line-height:1.7">${fmtDateShort(r.at)}${r.booking && r.booking !== '—' ? ' · ' + esc(r.booking) : ''}${r.property ? ' · ' + esc(r.property) : ''}</div>
+        <div class="tiny muted" style="line-height:1.7">${validISO(r.at) ? fmtDateShort(r.at) : 'من غير تاريخ'}${r.booking && r.booking !== '—' ? ' · ' + esc(r.booking) : ''}${r.property ? ' · ' + esc(r.property) : ''}</div>
         <div class="tiny" style="color:${st[1]};font-weight:700;margin-top:2px">${st[0]}</div>
       </div>
       <div style="text-align:end;white-space:nowrap;padding-top:1px"><b style="font-size:13.5px">${amt(r.amount, r.dir)}</b></div>
