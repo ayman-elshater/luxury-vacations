@@ -290,10 +290,10 @@ VIEWS.wallet = function () {
 
   const stats = w.isOwnerRole
     ? tile('عربون محتجز لك', fmtNum(w.heldDeposits), fmt(w.heldParts.length) + ' حجز')
-      + tile('متاح للسحب', '+' + fmtNum(w.available), fmt(w.availParts.length) + ' حركة')
+      + tile('متاح للسحب', amt(w.available, 'in', null, true), fmt(w.availParts.length) + ' حركة')
     : tile('عربونك المحتجز', fmtNum(w.heldDeposits), fmt(w.heldParts.length) + ' حجز')
-      + tile('اتحوّل للمالك', '−' + fmtNum(w.movedToOwner), fmt(w.movedParts.length) + ' حجز')
-      + tile('متاح للسحب', '+' + fmtNum(w.available), fmt(w.availParts.length) + ' حركة', true);
+      + tile('اتحوّل للمالك', amt(w.movedToOwner, 'out', null, true), fmt(w.movedParts.length) + ' حجز')
+      + tile('متاح للسحب', amt(w.available, 'in', null, true), fmt(w.availParts.length) + ' حركة', true);
 
   return {
     html: shell(`
@@ -302,7 +302,7 @@ VIEWS.wallet = function () {
           <span class="small muted">الرصيد المتاح للسحب</span>
           <span class="badge info">${w.isOwnerRole ? 'مالك' : 'مستأجر'}</span>
         </div>
-        <div style="font-size:27px;font-weight:800;margin:2px 0 8px;color:var(--m-in)">+${money(w.available)}</div>
+        <div style="font-size:27px;font-weight:800;margin:2px 0 8px">${amt(w.available, 'in')}</div>
         <div class="row" style="gap:8px">
           <button class="btn sand sm" data-act="withdraw" ${w.available <= 0 ? 'disabled' : ''}>اطلب سحب</button>
         </div>
@@ -319,9 +319,9 @@ VIEWS.wallet = function () {
       <div class="card pad">
         ${partsHtml}
         <div class="hr"></div>
-        <div class="kv"><span>داخل الرصيد (${fmt(partsGroups.filter((g) => !g.neg).reduce((s, g) => s + g.count, 0))} حركة)</span><b style="color:var(--m-in)">+${money(partsIn)}</b></div>
+        <div class="kv"><span>داخل الرصيد (${fmt(partsGroups.filter((g) => !g.neg).reduce((s, g) => s + g.count, 0))} حركة)</span><b>${amt(partsIn, 'in')}</b></div>
         <div class="kv"><span>مخصوم (${fmt(partsGroups.filter((g) => g.neg).reduce((s, g) => s + g.count, 0))} حركة)</span><b style="color:${partsOut ? 'var(--m-out)' : 'var(--muted)'}">${partsOut ? '−' + money(partsOut) : money(0)}</b></div>
-        <div class="kv total"><span>المتاح للسحب</span><b style="color:var(--m-in)">+${money(w.available)}</b></div>
+        <div class="kv total"><span>المتاح للسحب</span><b>${amt(w.available, 'in')}</b></div>
       </div>
 
       <div class="section-title"><h2>سجل الحركات</h2></div>
