@@ -31,7 +31,7 @@ function unitGallery(p) {
 }
 
 window.UNIT_PHOTO = {
-  p2: 'alamein-beach',
+  p2: 'unit-villa-pool',
   p6: 'city-north-coast',
   p13: 'city-alamein'
 };
