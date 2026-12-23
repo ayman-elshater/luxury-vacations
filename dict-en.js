@@ -337,5 +337,10 @@ const EN_DICT = {
   "تم حجز الشاليه ودفع جدية الحجز (محاكاة).": "Chalet booked and the deposit paid (simulated).",
   "أكد المالك الحجز ودفع ضمان الحجز (محاكاة).": "The owner confirmed the booking and paid the guarantee (simulated).",
   "المحادثة غير متاحة": "Chat unavailable",
-  "مراحل": "stages"
+  "مراحل": "stages",
+  "حجز جديد BK-1043 على «شاليه رملة بيضاء». جدية الحجز ٢٬٦٤٠ ج.م محتجزة ومضمونة لك، بانتظار تأكيدك.": "New booking BK-1043 for «White Sands Chalet». The 2,640 EGP deposit is held and guaranteed for you, awaiting your confirmation.",
+  "أكدت منى إبراهيم استلام «فيلا لؤلؤة هاسيندا». تم تحويل الجدية لك وإرجاع الضمان.": "Mona Ibrahim confirmed handover of «Hacienda Pearl Villa». The deposit was transferred to you and your guarantee returned.",
+  "حجز جديد BK-1044 على «شاليه بانوراما البحر» بانتظار تأكيدك خلال ٢٤ ساعة.": "New booking BK-1044 for «Panorama Sea Chalet» — awaiting your confirmation within 24 hours.",
+  "حجز جديد BK-1043 على «شاليه رملة بيضاء» بانتظار تأكيدك خلال ٢٤ ساعة.": "New booking BK-1043 for «White Sands Chalet» — awaiting your confirmation within 24 hours.",
+  "حجز BK-1043 اتلغى تلقائيًا لأن ضمان الوحدة ما اتدفعش خلال ٢٤ ساعة. الوحدة «شاليه رملة بيضاء» اتقفلت من العرض لحد ما ترفع ضمانها.": "Booking BK-1043 was cancelled automatically because the unit guarantee was not paid within 24 hours. The unit «White Sands Chalet» is closed until its guarantee is topped up."
 };
