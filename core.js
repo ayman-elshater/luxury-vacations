@@ -100,7 +100,7 @@ function dateField(id, iso, extraAttr) {
   const selD = selBase + ';flex:0 0 62px';
   const selM = selBase + ';flex:1 1 auto;min-width:104px';
   const selY = selBase + ';flex:0 0 92px';
-  return '<div class="dfield" data-dfield="' + id + '" style="display:flex;gap:5px;direction:rtl">'
+  return '<div class="dfield" data-dfield="' + id + '" style="display:flex;gap:5px;direction:' + ((typeof isEN === 'function' && isEN()) ? 'ltr' : 'rtl') + '">'
     + '<select data-part="d" aria-label="يوم" style="' + selD + '">' + opt('', d, 'يوم') + days.map((x) => opt(x, d, toAr(x))).join('') + '</select>'
     + '<select data-part="m" aria-label="شهر" style="' + selM + '">' + opt('', m, 'شهر') + monthNames().map((n, i) => opt(i + 1, m, n)).join('') + '</select>'
     + '<select data-part="y" aria-label="سنة" style="' + selY + '">' + opt('', y, 'سنة') + years.map((x) => opt(x, y, toAr(x))).join('') + '</select>'
