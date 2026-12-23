@@ -201,6 +201,15 @@ applyLangAttrs();
 /* ---- قواعد الصفحات: المحفظة · أضف عقار · سياسة الحجز ---- */
 const pct = (v) => String(v).replace(/\u066A/g, '%');
 EN_RULES.unshift(
+  [/^الذروة (.+)$/, (m, a) => 'Peak: ' + a],
+  [/^(\S+) حجز · خلال ٢٤ ساعة$/, (m, a) => a + ' bookings · within 24 hours'],
+  [/^(.+) إيراد الفترة$/, (m, a) => tEnDeep(a) + ' period revenue'],
+  [/^(\S+) حجز$/, (m, a) => a + (toLatinDigitsStr(a) === '1' ? ' booking' : ' bookings')],
+  [/^أعلى منطقة: (.+)$/, (m, a) => 'Top area: ' + tEnDeep(a)],
+  [/^أعلى وحدة: (.+)$/, (m, a) => 'Top unit: ' + tEnDeep(a)],
+  [/^(.+) · (\S+)٪ من إيراد الفترة · (\S+) ليلة$/, (m, a, b, c) => tEnDeep(a) + ' · ' + b + '% of the period revenue · ' + c + ' nights'],
+  [/^(\S+) · (\S+)٪$/, (m, a, b) => a + ' · ' + b + '%'],
+  [/^(\S+) ليلة$/, (m, a) => a + ' nights'],
   [/^(\S+)\s*·\s*(\S+)\s+تقييم$/, (m, a, b) => a + ' · ' + b + ' reviews'],
   [/^من (.+) إلى (.+) \((\S+) ليالي\)، وأن المطلوب دفعه الآن$/, (m, a, b, c) => 'from ' + a + ' to ' + b + ' (' + c + ' nights), and the amount due now is'],
   [/^أوقع وادفع (.+)$/, (m, a) => 'Sign and pay ' + a],
