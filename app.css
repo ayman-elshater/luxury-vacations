@@ -434,7 +434,15 @@ html[data-theme="dark"] .note.info{background:#12262b;color:var(--ink)}
 html[data-theme="dark"] .note.danger{background:#2a1717;color:#ffc9c3}
 html[data-theme="dark"] .toast{background:#1e2f35;color:var(--ink)}
 html[data-theme="dark"] .hero{background:#0d2a2f}
-html[data-theme="dark"] .demo-bar{background:#2a2214;color:#e3b568;border-color:#3a3018}
+html[data-theme="dark"] .demo-strip{background:#2a2214;color:#f2cd8b;border-bottom-color:#3a3018}
+html[data-theme="dark"] .demo-strip.inside{background:#2a2214;border-color:#3a3018}
+html[data-theme="dark"] .demo-strip svg{color:#f2cd8b}
+/* أرقام الفلوس في الدارك: كلها بنفس أعلى تباين، والشرح تحت أفتح شوية */
+html[data-theme="dark"] .wtile-n{color:#ffffff}
+html[data-theme="dark"] .wtile-l,html[data-theme="dark"] .wtile-s{color:#c6d6d9}
+html[data-theme="dark"] .kv b{color:#ffffff}
+html[data-theme="dark"] .kv.total b{color:#ffffff}
+html[data-theme="dark"] .kv span .tiny.muted,html[data-theme="dark"] .tiny.muted{color:#a9bdc1}
 html[data-theme="dark"] img{filter:brightness(.94)}
 html[data-theme="dark"] .hr,html[data-theme="dark"] .kv+.kv{border-color:var(--line)}
 html[data-theme="dark"] .empty{color:var(--muted)}
