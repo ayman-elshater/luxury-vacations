@@ -320,5 +320,22 @@ const EN_DICT = {
   "5 تنبيهات جديدة": "5 new notifications",
   "تعلّم الكل مقروء": "Mark all as read",
   "جديد": "New",
-  "مفيش تنبيهات.": "No notifications."
+  "مفيش تنبيهات.": "No notifications.",
+  "الوصول": "Check-in",
+  "الخروج": "Check-out",
+  "المدة": "Duration",
+  "المستأجر": "Tenant",
+  "المالك": "Owner",
+  "جدية الحجز (ليلة + 10٪)": "Booking deposit (one night + 10%)",
+  "ضمان المالك (قيمة يوم)": "Owner guarantee (one night)",
+  "الجدية — محتجز لدى البوابة": "Deposit — held by the gateway",
+  "الضمان — مدفوع (callback)": "Guarantee — paid (callback)",
+  "الضمان — محتجز لدى البوابة": "Guarantee — held by the gateway",
+  "التوقيع الإلكتروني": "E-signature",
+  "إقرار بقيمة الجدية وشرط عدم الاسترداد.": "Acknowledgement of the deposit amount and the non-refundable term.",
+  "سجل الحجز": "Booking log",
+  "تم حجز الشاليه ودفع جدية الحجز (محاكاة).": "Chalet booked and the deposit paid (simulated).",
+  "أكد المالك الحجز ودفع ضمان الحجز (محاكاة).": "The owner confirmed the booking and paid the guarantee (simulated).",
+  "المحادثة غير متاحة": "Chat unavailable",
+  "مراحل": "stages"
 };
