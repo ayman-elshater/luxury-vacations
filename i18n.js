@@ -85,15 +85,20 @@ function tEnDeep(str) {
   return out;
 }
 
-const normAr = (v) => String(v).replace(/[0-9]/g, (d) => '٠١٢٣٤٥٦٧٨٩'[+d]);
+const normAr = (v) => String(v).replace(/[0-9]/g, (d) => '٠١٢٣٤٥٦٧٨٩'[+d]).replace(/\u066C/g, ',');
 const EN_INDEX = {};
 Object.keys(EN_DICT).forEach((k) => { EN_INDEX[normAr(k)] = EN_DICT[k]; });
 
 function tEn(str) {
   const s = String(str);
-  const key = s.trim();
+  let key = s.trim();
   if (!key) return str;
-  const hit = EN_DICT[key] != null ? EN_DICT[key] : EN_INDEX[normAr(key)];
+  let hit = EN_DICT[key] != null ? EN_DICT[key] : EN_INDEX[normAr(key)];
+  if (hit == null && /\s\s|\n/.test(key)) {
+    const k2 = key.replace(/\s+/g, ' ');
+    const h2 = EN_DICT[k2] != null ? EN_DICT[k2] : EN_INDEX[normAr(k2)];
+    if (h2 != null) { key = k2; hit = h2; }
+  }
   if (hit != null) {
     const lead = (s.match(/^\s*/) || [''])[0];
     const trail = (s.match(/\s*$/) || [''])[0];
@@ -185,3 +190,29 @@ function langBtn() {
 }
 
 applyLangAttrs();
+
+/* ---- قواعد الصفحات: المحفظة · أضف عقار · سياسة الحجز ---- */
+const pct = (v) => String(v).replace(/\u066A/g, '%');
+EN_RULES.unshift(
+  [/^(\S+) عقار · (\S+) حجز يحتاج إجراء منك$/, (m, a, b) => a + ' properties · ' + b + ' bookings need your action'],
+  [/^=\s*مبلغ مخصوم منك\s*·$/, () => '= an amount deducted from you  ·'],
+  [/^=\s*رصيد لك\s*·$/, () => '= a balance for you  ·'],
+  [/^تجربة: دخلت بحساب (\S+) — (.+)$/, (m, a, b) => 'Demo: signed in as ' + (a === 'مالك' ? 'the owner' : a === 'مستأجر' ? 'the tenant' : tEnDeep(a)) + ' — ' + tEnDeep(b)],
+
+  [/^(\S+) من (\S+)$/, (m, a, b) => a + ' of ' + b],
+  [/^الحساب: (.+)$/, (m, a) => 'Balance: ' + a],
+  [/^سدّد المتبقي (.+)$/, (m, a) => 'Pay the remaining ' + a],
+  [/^ارفع ضمان الوحدة (.+) وافتحها للعرض$/, (m, a) => 'Raise the unit guarantee of ' + a + ' and open it for listing'],
+  [/^إجمالي الضمان المطلوب \((.+)\)$/, (m, a) => 'Total guarantee required (' + a + ')'],
+  [/^جدية حجز محوّلة لك — (.+)$/, (m, a) => 'Booking deposit transferred to you — ' + tEnDeep(a)],
+  [/^جدية حجز محتجزة — (.+)$/, (m, a) => 'Booking deposit held — ' + tEnDeep(a)],
+  [/^جدية حجز رجعت للمستأجر — (.+)$/, (m, a) => 'Booking deposit refunded to the tenant — ' + tEnDeep(a)],
+  [/^رسوم فحص — (.+)$/, (m, a) => 'Inspection fee — ' + tEnDeep(a)],
+  [/^مصاريف إدارية (\S+) دفعها المستأجر للتطبيق — اتردّت للمستأجر \((.+)\) — (.+)$/,
+    (m, a, b, c) => 'Admin fee ' + pct(a) + ' paid by the tenant to the app — refunded to the tenant (' + tEnDeep(b) + ') — ' + tEnDeep(c)],
+  [/^مصاريف إدارية (\S+) دفعها المستأجر للتطبيق — (.+)$/,
+    (m, a, b) => 'Admin fee ' + pct(a) + ' paid by the tenant to the app — ' + tEnDeep(b)],
+  [/^(\S+) أسبوع = الموسم الصيفي كامل$/, (m, a) => a + ' weeks = the whole summer season'],
+  [/^(\S+) أيام$/, (m, a) => a + ' days'],
+  [/^(\S+) يوم$/, (m, a) => a + ' days']
+);
