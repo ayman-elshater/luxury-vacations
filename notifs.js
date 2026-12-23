@@ -47,7 +47,7 @@ function nfSync() {
         return !paid;
       });
       const totalDue = steps.reduce((s, st) => s + st.amount, 0);
-      // لو الجدية غطّت الإجمالي كله، مفيش تنبيه سداد
+      // لو جدية الحجز غطّت الإجمالي كله، مفيش تنبيه سداد
       const covered = totalDue >= (b.total || 0) - 1;
       const dueSteps = steps.filter((st) => {
         const d = nfDays(nfRealDue(b, st), t);

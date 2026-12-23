@@ -505,3 +505,37 @@ html[data-theme="dark"] .prop .pc-title,html[data-theme="dark"] .prop b{color:va
 .cal-legend .lg-free{background:#fff;border:1px solid var(--line)}
 .cal-legend .lg-blocked{background:#f1eee9;border:1px solid #e6e0d7}
 .cal-legend .lg-sel{background:var(--sea-700)}
+/* ---------- الإعلان الافتتاحي ---------- */
+.intro{position:fixed;inset:0;z-index:200;background:#06262d;overflow:hidden;opacity:0;transition:opacity .3s ease}
+.intro.intro-in{opacity:1}
+.intro.intro-out{opacity:0}
+.intro video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#06262d}
+.intro-veil{position:absolute;inset:0;background:
+  radial-gradient(120% 80% at 50% 0%, rgba(6,38,45,0) 40%, rgba(6,38,45,.55) 100%),
+  linear-gradient(180deg, rgba(6,38,45,.45) 0%, rgba(6,38,45,0) 22%, rgba(6,38,45,0) 62%, rgba(6,38,45,.62) 100%);
+  pointer-events:none}
+.intro-skip{position:absolute;top:calc(env(safe-area-inset-top,0px) + 14px);left:14px;display:flex;align-items:center;gap:6px;
+  padding:8px 12px;border-radius:999px;background:rgba(6,38,45,.55);color:#fff;font-weight:700;font-size:14px;
+  backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.28)}
+.intro-skip svg{width:15px;height:15px}
+.intro-skip:active{background:rgba(6,38,45,.8)}
+.intro-brand{position:absolute;top:calc(env(safe-area-inset-top,0px) + 16px);right:14px;display:flex;align-items:center;gap:8px;color:#fff;opacity:.95}
+.intro-logo{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:linear-gradient(160deg,#19b0ab,#0d5560)}
+.intro-logo svg{width:19px;height:19px}
+.intro-name{font-weight:800;font-size:15px;letter-spacing:.2px}
+.intro-sound{position:absolute;bottom:calc(env(safe-area-inset-bottom,0px) + 22px);left:14px;display:flex;align-items:center;gap:7px;
+  padding:9px 13px;border-radius:999px;background:rgba(6,38,45,.55);color:#fff;font-weight:700;font-size:13px;
+  backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.26)}
+.intro-sound svg{width:17px;height:17px}
+.intro-sound.on{background:rgba(23,166,162,.85);border-color:rgba(255,255,255,.4)}
+.intro-play{position:absolute;inset:0;margin:auto;width:78px;height:78px;border-radius:50%;display:grid;place-items:center;
+  background:rgba(6,38,45,.6);border:2px solid rgba(255,255,255,.7);color:#fff;backdrop-filter:blur(4px)}
+.intro-play svg{width:34px;height:34px;margin-inline-start:4px}
+.intro-play[hidden]{display:none}
+.intro-bar{position:absolute;left:0;right:0;bottom:0;height:3px;background:rgba(255,255,255,.18)}
+.intro-prog{height:100%;width:0;background:linear-gradient(90deg,#19b0ab,#7fe3df);transition:width .2s linear}
+@media (min-width:760px){
+  .intro video{object-fit:contain}
+  .intro{background:#06262d}
+}
+@media (prefers-reduced-motion:reduce){ .intro{transition:none} }

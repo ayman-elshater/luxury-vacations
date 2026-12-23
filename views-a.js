@@ -598,7 +598,7 @@ VIEWS.property = function (parts) {
     </div>`}
 
     <div class="note warn small" style="margin-top:12px">
-      <div>الجدية: قيمة الليلة الأولى شاملة نصيبها من المصاريف الإدارية. المصاريف الإدارية ١٠٪ من إجمالي قيمة الإقامة، ولا تُسترد في أي حال من الأحوال.</div>
+      <div>جدية الحجز: قيمة الليلة الأولى شاملة نصيبها من المصاريف الإدارية. المصاريف الإدارية ١٠٪ من إجمالي قيمة الإقامة، ولا تُسترد في أي حال من الأحوال.</div>
       <div>جدية الليلة الأولى محتجزة لصالحك ومش بتتحوّل للمالك غير بعد ما تأكد استلام العقار، ولو ألغيت الحجز بتتحوّل له كتعويض.</div>
     </div>
 
@@ -626,7 +626,7 @@ VIEWS.property = function (parts) {
           <div class="kv"><span>منه جدية الليلة الأولى — تُحتجز لصالحك</span><b style="color:var(--m-hold)">${money(q.deposit)}</b></div>
           <div class="kv total"><span>المطلوب دفعه الآن</span><b style="color:var(--m-hold)">${money(q.total)}</b></div>
           ${q.rent - q.total > 0 ? `<div class="kv"><span>الباقي حسب جدول السداد</span><b>${money(q.rent - q.total)}</b></div>` : ''}
-          <button class="btn block" style="margin-top:10px" data-act="start-booking" data-id="${p.id}">احجز وادفع الجدية</button>
+          <button class="btn block" style="margin-top:10px" data-act="start-booking" data-id="${p.id}">احجز وادفع جدية الحجز</button>
           <p class="tiny muted" style="text-align:center;margin-top:6px">الدفع في هذه النسخة محاكاة ولا يتم تحصيل أي مبلغ.</p>`;
       };
       $$('[data-quote]').forEach((el) => el.addEventListener('change', paint));

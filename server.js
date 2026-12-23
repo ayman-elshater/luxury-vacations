@@ -540,7 +540,8 @@ const MIME = {
   '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8',
   '.webmanifest': 'application/manifest+json; charset=utf-8', '.png': 'image/png',
   '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.svg': 'image/svg+xml', '.ico': 'image/x-icon',
-  '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8'
+  '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8',
+  '.mp4': 'video/mp4', '.webm': 'video/webm', '.m4v': 'video/mp4', '.mp3': 'audio/mpeg'
 };
 
 function sendJSON(res, status, obj, extraHeaders) {
@@ -581,10 +582,32 @@ function serveStatic(req, res, pathname) {
   fs.stat(file, (err, st) => {
     if (err || !st.isFile()) { res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' }); res.end('not found'); return; }
     const ext = path.extname(file).toLowerCase();
+    const type = MIME[ext] || 'application/octet-stream';
     const noCache = ['.html', '.js', '.css'].indexOf(ext) > -1;
+    /* الفيديو محتاج Range عشان المتصفح يقدر يقدّم/يرجّع في الإعلان */
+    const range = req.headers.range;
+    if (range && /^bytes=\d*-\d*$/.test(range.trim())) {
+      const parts = range.trim().replace('bytes=', '').split('-');
+      let start = parts[0] ? parseInt(parts[0], 10) : 0;
+      let end = parts[1] ? parseInt(parts[1], 10) : st.size - 1;
+      if (isNaN(start) || isNaN(end) || start > end || start >= st.size) {
+        res.writeHead(416, { 'content-range': 'bytes */' + st.size }); res.end(); return;
+      }
+      if (end >= st.size) end = st.size - 1;
+      res.writeHead(206, {
+        'content-type': type,
+        'cache-control': 'public, max-age=86400',
+        'accept-ranges': 'bytes',
+        'content-range': 'bytes ' + start + '-' + end + '/' + st.size,
+        'content-length': end - start + 1
+      });
+      fs.createReadStream(file, { start: start, end: end }).pipe(res);
+      return;
+    }
     res.writeHead(200, {
-      'content-type': MIME[ext] || 'application/octet-stream',
+      'content-type': type,
       'cache-control': noCache ? 'no-cache' : 'public, max-age=86400',
+      'accept-ranges': 'bytes',
       'content-length': st.size
     });
     fs.createReadStream(file).pipe(res);

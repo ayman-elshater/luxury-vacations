@@ -213,7 +213,7 @@ const stateOf = (b) => STATES[b.state] || { label: b.state, tone: 'muted' };
 
 /* ---------- مهلة تأكيد المالك: ٢٤ ساعة (قرار صاحب المشروع) ----------
    لو المالك ما دفعش ضمان الوحدة خلال ٢٤ ساعة من طلب الحجز:
-   الحجز يتلغي تلقائيًا، يرجع للمستأجر المبلغ كامل (الجدية + الـ١٠٪)،
+   الحجز يتلغي تلقائيًا، يرجع للمستأجر المبلغ كامل (جدية الحجز + الـ١٠٪)،
    الوحدة تتقفل من العرض لحد ما المالك يرفع ضمانها، والمستأجر يتبلغ. */
 const OWNER_CONFIRM_MS = 24 * 60 * 60 * 1000;
 const ownerDeadline = (b) => new Date(b.confirmDeadline || (new Date(b.createdAt).getTime() + OWNER_CONFIRM_MS));
@@ -231,10 +231,10 @@ function sweepOwnerTimeouts() {
     (b.pays || []).forEach((x) => { if (x.kind === 'deposit' || x.kind === 'fee') x.status = 'refunded'; });
     if (p) p.lockReason = 'owner_guarantee_unpaid';
     const full = (b.deposit || 0) + (b.fee || 0);
-    pushNotif(b.tenantId, 'انتهت مهلة تأكيد المالك لحجزك ' + b.code + ' على «' + (p ? p.title : '') + '». الحجز اتلغى ورجع لك المبلغ كامل ' + money(full) + ' (الجدية + المصاريف الإدارية).');
+    pushNotif(b.tenantId, 'انتهت مهلة تأكيد المالك لحجزك ' + b.code + ' على «' + (p ? p.title : '') + '». الحجز اتلغى ورجع لك المبلغ كامل ' + money(full) + ' (جدية الحجز + المصاريف الإدارية).');
     pushNotif(b.ownerId, 'حجز ' + b.code + ' اتلغى تلقائيًا لأن ضمان الوحدة ما اتدفعش خلال ٢٤ ساعة. الوحدة «' + (p ? p.title : '') + '» اتقفلت من العرض لحد ما ترفع ضمانها.');
     b.log = b.log || [];
-    b.log.push({ at: new Date(now).toISOString(), text: 'انتهت مهلة الـ٢٤ ساعة بدون تأكيد المالك: إلغاء تلقائي، واسترداد كامل (الجدية + المصاريف الإدارية)، وقفل الوحدة من العرض.' });
+    b.log.push({ at: new Date(now).toISOString(), text: 'انتهت مهلة الـ٢٤ ساعة بدون تأكيد المالك: إلغاء تلقائي، واسترداد كامل (جدية الحجز + المصاريف الإدارية)، وقفل الوحدة من العرض.' });
     changed++;
   });
   if (changed) saveDB();
@@ -717,6 +717,9 @@ function boot() {
     navigator.serviceWorker.addEventListener('controllerchange', () => {
       if (swapped) return;
       swapped = true;
+      /* لو الإعلان الافتتاحي شغّال، منعملش الريلود دلوقتي — عشان مايتقطعش.
+         الريلود ده مجرد تحديث نسخة، وبيحصل في الزيارة اللي بعدها. */
+      if (document.getElementById('intro')) return;
       if (!sessionStorage.getItem('sw_reload_v6')) {
         sessionStorage.setItem('sw_reload_v6', '1');
         location.reload();

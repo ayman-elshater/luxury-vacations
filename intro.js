@@ -1,0 +1,167 @@
+/* ===========================================================
+   الإعلان الافتتاحي (الإنت्रो)
+   بيشتغل أول ما حد يفتح التطبيق، والتطبيق بيحمّل تحته في نفس الوقت.
+   فيه زرار «تخطي» ظاهر من أول لحظة، والصوت مقفول في الأول
+   (قواعد المتصفح على الموبايل) وفيه زرار لتشغيل الصوت.
+   بيتعرض مرة واحدة بس لكل جهاز، ويرجع تاني لو الملف نفسه اتغيّر
+   (يعني لو رفعت نسخة جديدة ورقّيت النسخة في CONFIG.INTRO.VERSION).
+   =========================================================== */
+
+(function () {
+  const KEY = 'lv_intro_v';
+
+  function cfg() {
+    const c = (typeof CONFIG !== 'undefined' && CONFIG.INTRO) || {};
+    return {
+      SRC: c.SRC || 'media/intro.mp4',
+      POSTER: c.POSTER || 'media/intro-poster.jpg',
+      VERSION: String(c.VERSION || '1'),
+      ENABLED: c.ENABLED !== false
+    };
+  }
+
+  function seen() {
+    try { return localStorage.getItem(KEY) === cfg().VERSION; } catch (e) { return true; }
+  }
+  function markSeen() {
+    try { localStorage.setItem(KEY, cfg().VERSION); } catch (e) {}
+  }
+
+  let el = null;
+  let closing = false;
+
+  function close(reason) {
+    if (!el || closing) return;
+    closing = true;
+    /* «شوفه» بيتسجل لما حد يتخطاه أو الفيديو يخلص — مش لو الملف نفسه بايظ،
+       عشان لو رفعت نسخة سليمة يشتغل من أول زيارة */
+    if (reason !== 'error') markSeen();
+    const node = el;
+    el = null;
+    node.classList.add('intro-out');
+    try { const v = node.querySelector('video'); if (v) { v.pause(); v.removeAttribute('src'); v.load(); } } catch (e) {}
+    document.body.style.overflow = '';
+    setTimeout(() => { if (node.parentNode) node.parentNode.removeChild(node); }, 320);
+  }
+
+  function build() {
+    const c = cfg();
+    const en = (typeof isEN === 'function') && isEN();
+    const wrap = document.createElement('div');
+    wrap.className = 'intro';
+    wrap.id = 'intro';
+    wrap.innerHTML =
+      '<video id="introVideo" playsinline webkit-playsinline muted autoplay preload="auto" poster="' + c.POSTER + '" src="' + c.SRC + '"></video>' +
+      '<div class="intro-veil"></div>' +
+      '<button class="intro-skip" data-act="intro-skip" aria-label="' + (en ? 'Skip' : 'تخطي') + '">' +
+        '<span>' + (en ? 'Skip' : 'تخطي') + '</span>' +
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>' +
+      '</button>' +
+      '<div class="intro-brand"><span class="intro-logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 16c2.5-2 4.5-2 7 0s4.5 2 7 0 3-1.5 4-1"/><path d="M3 20c2.5-2 4.5-2 7 0s4.5 2 7 0 3-1.5 4-1"/><circle cx="17" cy="6" r="2.2"/></svg></span>' +
+        '<span class="intro-name">Luxury Vacations</span></div>' +
+      '<button class="intro-sound" data-act="intro-sound" aria-label="' + (en ? 'Sound on' : 'تشغيل الصوت') + '">' +
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h3l5 4V5L7 9H4z"/><path d="M16 8.5a5 5 0 010 7"/><path d="M18.5 6a8.5 8.5 0 010 12"/></svg>' +
+        '<span>' + (en ? 'Sound on' : 'تشغيل الصوت') + '</span></button>' +
+      '<button class="intro-play" data-act="intro-play" hidden aria-label="' + (en ? 'Play' : 'تشغيل') + '">' +
+        '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></button>' +
+      '<div class="intro-bar"><div class="intro-prog" id="introProg"></div></div>';
+    document.body.appendChild(wrap);
+    document.body.style.overflow = 'hidden';
+    return wrap;
+  }
+
+  function start(node) {
+    const v = node.querySelector('video');
+    const playBtn = node.querySelector('.intro-play');
+    const prog = node.querySelector('.intro-prog');
+    let started = false;
+
+    const begin = () => {
+      const p = v.play();
+      if (p && typeof p.catch === 'function') {
+        p.then(() => { started = true; }).catch(() => { showPlay(); });
+      } else {
+        started = true;
+        markSeen();
+      }
+    };
+    const showPlay = () => { if (playBtn && !closing) playBtn.hidden = false; };
+
+    v.addEventListener('playing', () => {
+      started = true;
+      if (playBtn) playBtn.hidden = true;
+    });
+    v.addEventListener('timeupdate', () => {
+      const d = v.duration || 0;
+      if (prog && d) prog.style.width = Math.min(100, (v.currentTime / d) * 100) + '%';
+    });
+    v.addEventListener('ended', () => close('ended'));
+    v.addEventListener('error', () => close('error'));
+    /* لو المتصفح رفض التشغيل التلقائي (وضع توفير الطاقة على الآيفون مثلًا)
+       أو قال إنه بدأ وهو واقف، نعرض زرار تشغيل كبير بعد ٣ ثواني — عشان مايبقاش
+       فيه فيديو ساكت من غير ما حد يعرف يشغّله */
+    setTimeout(() => {
+      if (closing) return;
+      if (!started || v.paused || v.currentTime < 0.3) showPlay();
+    }, 3000);
+
+    begin();
+  }
+
+  const ACTIONS_EXTRA = {
+    'intro-skip': function () { close(); },
+    'intro-play': function () {
+      if (!el) return;
+      const v = el.querySelector('video');
+      const b = el.querySelector('.intro-play');
+      if (b) b.hidden = true;
+      try { const p = v.play(); if (p && p.catch) p.catch(() => { if (b) b.hidden = false; }); } catch (e) {}
+    },
+    'intro-sound': function (t) {
+      if (!el) return;
+      const v = el.querySelector('video');
+      const on = !v.muted;
+      v.muted = on;
+      t.classList.toggle('on', !on);
+      const lbl = t.querySelector('span');
+      const en = (typeof isEN === 'function') && isEN();
+      if (lbl) lbl.textContent = on ? (en ? 'Sound on' : 'تشغيل الصوت') : (en ? 'Mute' : 'كتم الصوت');
+    }
+  };
+
+  window.Intro = {
+    show: function (force) {
+      const c = cfg();
+      if (!c.ENABLED) return;
+      if (!force && seen()) return;
+      if (el) return;
+      closing = false;
+      el = build();
+      requestAnimationFrame(() => el && el.classList.add('intro-in'));
+      start(el);
+    },
+    close: close
+  };
+
+  /* الأزرار بتتسجّل في نفس نظام الأكشنز بتاع التطبيق */
+  const wire = () => {
+    if (typeof ACTIONS === 'undefined') return;
+    Object.keys(ACTIONS_EXTRA).forEach((k) => { ACTIONS[k] = ACTIONS_EXTRA[k]; });
+    window.removeEventListener('lv-ready', wire);
+  };
+  wire();
+  window.addEventListener('lv-ready', wire);
+
+  /* التشغيل: بعد ما التطبيق يرندر (عشان يبان تحته) */
+  const boot = () => {
+    try {
+      if (typeof Intro === 'undefined') return;
+      if (document.getElementById('intro')) return;
+      Intro.show(false);
+    } catch (e) {}
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(boot, 60));
+  else setTimeout(boot, 60);
+
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+})();

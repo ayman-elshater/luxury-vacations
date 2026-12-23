@@ -367,7 +367,7 @@ function seedData() {
   const d = (n) => new Date(now + n * day).toISOString().slice(0, 10);
 
   /* ---------- الحجوزات ---------- */
-  /* الجدول تحت هو المصدر الوحيد لكل أرقام الحجز: الإيجار والمصاريف والجدية
+  /* الجدول تحت هو المصدر الوحيد لكل أرقام الحجز: الإيجار والمصاريف وجدية الحجز
      وجدول السداد والمدفوع كله بيتحسب من (سعر الليلة × عدد الليالي) — مفيش رقم
      محسوب بإيد في أي حجز. الترتيب: [الوحدة، المستأجر، الدخول بالأيام نسبة للنهاردة، الليالي، الحالة، سعر الليلة المطبّق] */
   const RAW_BOOKINGS = [
@@ -677,7 +677,7 @@ function seedData() {
   const BOOKING_STATE = ['completed', 'confirmed', 'awaiting_owner', 'handed_over', 'cancelled_tenant', 'cancelled_owner', 'cancelled_timeout'];
   const BOOKING_LOG = {
     completed: ['تم حجز العقار ودفع جدية الحجز (محاكاة).', 'أكد المالك الحجز ودفع ضمان الحجز (محاكاة).',
-      'أبلغ المالك بتسليم العقار.', 'أكد المستأجر الاستلام: تم تحويل الجدية للمالك وإرجاع الضمان.'],
+      'أبلغ المالك بتسليم العقار.', 'أكد المستأجر الاستلام: تم تحويل جدية الحجز للمالك وإرجاع الضمان.'],
     handed_over: ['تم حجز العقار ودفع جدية الحجز (محاكاة).', 'أكد المالك الحجز ودفع ضمان الحجز (محاكاة).',
       'أبلغ المالك بتسليم العقار.'],
     confirmed: ['تم حجز العقار ودفع جدية الحجز (محاكاة).', 'أكد المالك الحجز ودفع ضمان الحجز (محاكاة).'],
@@ -752,7 +752,7 @@ function seedData() {
     if (wait) out.push({ id: 'n1', to: 'u-owner1', read: false, at: wait.createdAt,
       text: 'حجز جديد ' + wait.code + ' على «' + propOf(wait.propertyId).title + '». جدية الحجز ' + money(wait.deposit) + ' محتجزة ومضمونة لك، بانتظار تأكيدك.' });
     if (done) out.push({ id: 'n2', to: 'u-owner1', read: false, at: iso(now - 5 * day),
-      text: 'أكدت ' + tenantName(done.tenantId) + ' استلام «' + propOf(done.propertyId).title + '». تم تحويل الجدية لك وإرجاع الضمان.' });
+      text: 'أكدت ' + tenantName(done.tenantId) + ' استلام «' + propOf(done.propertyId).title + '». تم تحويل جدية الحجز لك وإرجاع الضمان.' });
     return out;
   })();
 
