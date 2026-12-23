@@ -194,6 +194,12 @@ applyLangAttrs();
 /* ---- قواعد الصفحات: المحفظة · أضف عقار · سياسة الحجز ---- */
 const pct = (v) => String(v).replace(/\u066A/g, '%');
 EN_RULES.unshift(
+  [/^مصاريف إدارية (\S+) مرتجعة \((.+)\) — (.+)$/, (m, a, b, c) => 'Admin fee ' + pct(a) + ' refunded (' + tEnDeep(b) + ') — ' + tEnDeep(c)],
+  [/^مصاريف إدارية (\S+) — لا تُسترد — (.+)$/, (m, a, b) => 'Admin fee ' + pct(a) + ' — not refunded — ' + tEnDeep(b)],
+  [/^جدية حجز مرتجعة — (.+)$/, (m, a) => 'Booking deposit refunded — ' + tEnDeep(a)],
+  [/^جدية حجز اتحوّلت للمالك — (.+)$/, (m, a) => 'Booking deposit transferred to the owner — ' + tEnDeep(a)],
+  [/^تعويض من ضمان المالك — (.+)$/, (m, a) => 'Compensation from the owner guarantee — ' + tEnDeep(a)],
+
   [/^(\S+) عقار · (\S+) حجز يحتاج إجراء منك$/, (m, a, b) => a + ' properties · ' + b + ' bookings need your action'],
   [/^=\s*مبلغ مخصوم منك\s*·$/, () => '= an amount deducted from you  ·'],
   [/^=\s*رصيد لك\s*·$/, () => '= a balance for you  ·'],
