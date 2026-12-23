@@ -154,7 +154,7 @@ function anChart(buckets, valueOf, fmtVal, title, subLabel, totalLabel, valOf) {
   const val = valOf || ((v) => anShort(v));
   const bars = buckets.map((b, i) => {
     const vt = vals[i] ? String(val(vals[i])) : '·';
-    const vert = dense && vt.length > 4;
+    const vert = vt.length > 4;
     return `<div class="an-col">
       <div class="an-val${vert ? ' vert' : ''}" style="font-size:${dense ? 8 : 8.5}px">${esc(vt)}</div>
       <div class="an-bar" style="height:${Math.max(vals[i] ? 5 : 2, Math.round((vals[i] / max) * 78))}px;${vals[i] ? '' : 'opacity:.22'}"></div>
