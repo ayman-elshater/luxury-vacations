@@ -150,7 +150,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;heigh
 .amen{font-size:12px;background:#f2f0ea;border-radius:9px;padding:5px 9px;color:#3c5157}
 .kv{display:flex;justify-content:space-between;gap:10px;padding:7px 0;font-size:14px}
 .kv+.kv{border-top:1px dashed var(--line)}
-.kv b{font-weight:800}
+.kv b{font-weight:800;white-space:nowrap}
 .kv.total{font-size:16px;color:var(--sea-800)}
 
 /* ---------- bottom nav ---------- */
