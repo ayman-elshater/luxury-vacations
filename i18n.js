@@ -28,6 +28,24 @@ const EN_RULES = [
   [/^الحجوزات \((\S+)\)$/, (m, a) => 'Bookings (' + a + ')'],
   [/^عقاراتي \((\S+)\)$/, (m, a) => 'My listings (' + a + ')'],
   [/^(\S+) تنبيهات جديدة$/, (m, a) => a + ' new notifications'],
+  [/^مستحق عليك (.+) على حجز (\S+) \((.+)\) — متأخر (\S+) يوم\.?$/, (m, a, b, c, d) => a + ' is due on booking ' + b + ' (' + tEnDeep(c) + ') — ' + d + (toLatinDigitsStr(d) === '1' ? ' day' : ' days') + ' overdue.'],
+  [/^حجز (\S+) على «(.+)» اتلغى — عدّت مهلة السداد \((.+)\)\.?$/, (m, a, b, c) => 'Booking ' + a + ' for «' + tEnDeep(b) + '» was cancelled — the payment deadline passed (' + c + ').'],
+  [/^تفاصيل الحجز (\S+)$/, (m, a) => 'Booking details ' + a],
+  [/^إيجار (\S+) ليالي$/, (m, a) => 'Rent for ' + a + ' nights'],
+  [/^(\S+) مراحل$/, (m, a) => a + ' stages'],
+  [/^(.+) · (.+)$/, (m, a, b) => tEnDeep(a) + ' · ' + tEnDeep(b)],
+  [/^حجز (\S+) اتلغى تلقائيًا لأن ضمان الوحدة ما اتدفعش خلال (\S+) ساعة\. الوحدة «(.+)» اتقفلت من العرض لحد ما ترفع ضمانها\.?$/,
+    (m, a, b, c) => 'Booking ' + a + ' was cancelled automatically because the unit guarantee was not paid within ' + b + ' hours. The unit «' + tEnDeep(c) + '» is closed until its guarantee is topped up.'],
+  [/^حجز جديد (\S+) على «(.+)» بانتظار تأكيدك خلال (\S+) ساعة\.?$/,
+    (m, a, b, c) => 'New booking ' + a + ' for «' + tEnDeep(b) + '» — awaiting your confirmation within ' + c + ' hours.'],
+  [/^حجز جديد (\S+) على «(.+)»\. جدية الحجز (\S+) ج\.م محتجزة ومضمونة لك — بانتظار تأكيدك\.?$/,
+    (m, a, b, c) => 'New booking ' + a + ' for «' + tEnDeep(b) + '». The ' + c + ' EGP deposit is held and guaranteed for you — awaiting your confirmation.'],
+  [/^أكدت (.+) استلام «(.+)»\. تم تحويل الجدية لك وإرجاع ضمانك\.?$/,
+    (m, a, b) => tEnDeep(a) + ' confirmed handover of «' + tEnDeep(b) + '». The deposit was transferred to you and your guarantee returned.'],
+  [/^تم تأكيد حجزك (\S+) على «(.+)»\. جديتك محتجزة، والمالك دفع ضمانه\.?$/,
+    (m, a, b) => 'Your booking ' + a + ' for «' + tEnDeep(b) + '» is confirmed. Your deposit is held and the owner has paid the guarantee.'],
+  [/^انتهت مهلة تأكيد المالك لحجزك (\S+) على «(.+)»/,
+    (m, a, b) => 'The owner confirmation window for booking ' + a + ' on «' + tEnDeep(b) + '» has ended'],
   [/^نسخة تجريبية — البيانات وهمية ومفيش أي مدفوعات حقيقية\. متستخدمش بياناتك أو صورك الحقيقية\.?\s*(.*)$/,
     (m, rest) => 'Demo version — sample data only, no real payments. Please do not use your real details or photos.' + (rest ? ' ' + rest : '')],
   [/^الحجز بأسابيع كاملة من (.+) إلى (.+)، من أسبوع وحتى (.+) أسبوع\.$/, (m, a, b, c) => 'Booked in full weeks from ' + tEnDeep(a) + ' to ' + tEnDeep(b) + ', one week up to ' + c + ' weeks.'],
@@ -55,9 +73,10 @@ const EN_RULES = [
   [/^(\S+) · (\S+) تقييم$/, (m, a, b) => a + ' · ' + b + ' reviews']
 ];
 
+const EN_KEYS_LONG_FIRST = Object.keys(EN_DICT).sort((a, b) => b.length - a.length);
 function tEnDeep(str) {
   let out = String(str);
-  Object.keys(EN_DICT).forEach((k) => {
+  EN_KEYS_LONG_FIRST.forEach((k) => {
     if (out.indexOf(k) > -1) out = out.split(k).join(EN_DICT[k]);
   });
   return out;
