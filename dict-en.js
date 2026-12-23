@@ -670,6 +670,8 @@ const EN_DICT = {
   "إيراد التطبيق": "App revenue",
   "ملخص الإيراد": "Revenue summary",
   "إدارة": "Admin",
+  "جديات محتجزة": "Deposits held",
+  "يحتاج إجراء": "Needs action",
   "مالك": "Owner",
   "قيمة الإقامة المبيعة": "Accommodation value sold",
   "قيمة الإقامة": "Accommodation value",
