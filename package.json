@@ -1,0 +1,13 @@
+{
+  "name": "luxury-vacations",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Luxury Vacations — booking app with a real server and database",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=22.5"
+  }
+}

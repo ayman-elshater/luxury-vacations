@@ -574,9 +574,10 @@ VIEWS.login = function () {
 
     <div class="card pad" style="margin-top:12px">
       <h3 style="font-size:14px;margin-bottom:8px">دخول بحساب موجود</h3>
-      <label class="field"><span>رقم الموبايل</span><input id="lgPhone" inputmode="numeric" placeholder="01xxxxxxxxx"></label>
-      <label class="field"><span>رمز الدخول</span><input id="lgPin" inputmode="numeric" placeholder="1234" maxlength="4"></label>
+      <label class="field"><span>اسم المستخدم (رقم الموبايل)</span><input id="lgUser" inputmode="numeric" autocomplete="username" placeholder="01xxxxxxxxx"></label>
+      <label class="field"><span>كلمة المرور</span><input id="lgPass" type="password" autocomplete="current-password" placeholder="••••••"></label>
       <button class="btn block" data-act="do-login">دخول</button>
+      <p class="tiny muted" style="margin-top:6px">كل حساب له كلمة مروره الخاصة. بيانات الدخول محفوظة على السيرفر مش على الجهاز.</p>
     </div>
 
     <div class="card pad" style="margin-top:12px">
@@ -587,8 +588,9 @@ VIEWS.login = function () {
       <label class="field"><span>نوع الحساب</span>
         <select id="rgRole"><option value="tenant">مستأجر</option><option value="owner">مالك عقار</option></select>
       </label>
+      <label class="field"><span>كلمة المرور (٦ حروف على الأقل)</span><input id="rgPass" type="password" autocomplete="new-password" placeholder="••••••"></label>
       <button class="btn block" data-act="do-register">إنشاء الحساب</button>
-      <p class="tiny muted" style="margin-top:6px">في النسخة التجريبية البيانات بتتخزن على جهازك فقط.</p>
+      <p class="tiny muted" style="margin-top:6px">الحساب والحجوزات بتتخزن على السيرفر، وتقدر تدخل من أي جهاز.</p>
     </div>
   `, { active: '', back: true, title: 'الدخول' });
   return { html, title: 'الدخول' };
@@ -611,19 +613,20 @@ ACTIONS.notifs = function () {
 
 ACTIONS['set-theme'] = function (el) { applyTheme(el.dataset.t); render(); };
 ACTIONS['owner-tab'] = function (t, d) { go(d.tab === 'props' ? '#/owner/props' : (d.tab === 'bookings' ? '#/owner/bookings' : (d.tab === 'analytics' ? '#/owner/analytics' : '#/owner'))); };
-ACTIONS['switch-demo'] = function (t, d) {
+ACTIONS['switch-demo'] = async function (t, d) {
   const role = d.role || 'tenant';
-  const u = DB.users.find((x) => x.role === role);
-  DB.session = { userId: u.id };
-  saveDB();
+  const uname = role === 'owner' ? '01000000002' : role === 'admin' ? '01000000009' : '01000000001';
+  try {
+    await apiLogin(uname, '1234');
+  } catch (e) { toast(e.message || 'الدخول التجريبي متوقف'); return; }
   closeSheet();
   go(role === 'owner' ? '#/owner' : role === 'admin' ? '#/admin' : '#/home');
-  toast('تجربة: دخلت بحساب ' + (role === 'owner' ? 'مالك' : role === 'admin' ? 'إدارة' : 'مستأجر') + ' — ' + u.name);
+  const u = me();
+  toast('تجربة: دخلت بحساب ' + (role === 'owner' ? 'مالك' : role === 'admin' ? 'إدارة' : 'مستأجر') + (u ? ' — ' + u.name : ''));
   render();
 };
-ACTIONS.logout = function () {
-  DB.session = null;
-  saveDB();
+ACTIONS.logout = async function () {
+  await apiLogout();
   go('#/home');
   toast('تم تسجيل الخروج');
   render();
@@ -636,35 +639,44 @@ ACTIONS['reset-demo'] = function () {
       <button class="btn danger" style="flex:1" data-act="reset-confirm">امسح وأعد التهيئة</button>
     </div>`);
 };
-ACTIONS['reset-confirm'] = function () { closeSheet(); resetDB(); render(); };
-ACTIONS['do-login'] = function () {
-  const phone = toLatinDigits((document.getElementById('lgPhone').value || '').trim());
-  const pin = toLatinDigits((document.getElementById('lgPin').value || '').trim());
-  const u = DB.users.find((x) => x.phone === phone && x.pin === pin);
-  if (!u) { toast('رقم الموبايل أو الرمز غلط'); return; }
-  DB.session = { userId: u.id };
-  saveDB();
-  go(u.role === 'owner' ? '#/owner' : '#/home');
-  toast('أهلًا ' + u.name);
+ACTIONS['reset-confirm'] = async function () {
+  closeSheet();
+  toast('البيانات بقت على السيرفر — بنحدّثها من هناك');
+  await apiSync();
+  go('#/home');
   render();
 };
-ACTIONS['do-register'] = function () {
+ACTIONS['do-login'] = async function () {
+  const username = toLatinDigits((document.getElementById('lgUser').value || '').trim());
+  const pass = (document.getElementById('lgPass').value || '').trim();
+  if (!username || !pass) { toast('اكتب اسم المستخدم وكلمة المرور'); return; }
+  try {
+    const r = await apiLogin(username, pass);
+    const u = (r && r.user) || me();
+    go(u && u.role === 'owner' ? '#/owner' : '#/home');
+    toast('أهلًا ' + ((u && u.name) || ''));
+    render();
+  } catch (e) {
+    toast(e.message || 'تعذر تسجيل الدخول');
+  }
+};
+ACTIONS['do-register'] = async function () {
   const name = (document.getElementById('rgName').value || '').trim();
-  const phone = (document.getElementById('rgPhone').value || '').trim();
-  const nid = (document.getElementById('rgNid').value || '').trim();
+  const phone = toLatinDigits((document.getElementById('rgPhone').value || '').trim());
+  const nid = toLatinDigits((document.getElementById('rgNid').value || '').trim());
+  const pass = (document.getElementById('rgPass').value || '').trim();
   const role = document.getElementById('rgRole').value;
   if (name.length < 3) { toast('اكتب الاسم بالكامل'); return; }
   if (!/^01\d{9}$/.test(phone)) { toast('رقم الموبايل لازم ١١ رقم يبدأ بـ 01'); return; }
   if (nid && nid.length !== 14) { toast('الرقم القومي لازم ١٤ رقم'); return; }
-  if (DB.users.some((u) => u.phone === phone)) { toast('الرقم مسجل بالفعل'); return; }
-  const u = {
-    id: uid('u'), role, name, phone, pin: '1234', nationalId: nid || '',
-    instaPay: '', since: today(), verified: !!nid
-  };
-  DB.users.push(u);
-  DB.session = { userId: u.id };
-  saveDB();
-  toast('تم إنشاء الحساب');
-  go(role === 'owner' ? '#/owner/new' : '#/home');
-  render();
+  if (pass.length < 6) { toast('كلمة المرور ٦ حروف على الأقل'); return; }
+  try {
+    await apiReq('POST', '/api/register', { name: name, phone: phone, password: pass, role: role, nationalId: nid });
+    await apiSync();
+    toast('تم إنشاء الحساب');
+    go(role === 'owner' ? '#/owner/new' : '#/home');
+    render();
+  } catch (e) {
+    toast(e.message || 'تعذر إنشاء الحساب');
+  }
 };

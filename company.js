@@ -1,6 +1,7 @@
 /* ---------- البنود ١١–١٣: حسابات الشركات ---------- */
 (function () {
   function ensureCompany() {
+    if (typeof DB === 'undefined' || !DB || !DB.users) return null;
     DB.users = DB.users || [];
     let c = DB.users.find((u) => u.role === 'company');
     if (!c) {
@@ -15,6 +16,7 @@
   // وحدتين تجريبيتين للشركة عشان البروفايل يبان فيه شغل
   (function seedCompanyProps() {
     const c = ensureCompany();
+    if (!c) return;
     const mine = DB.properties.filter((p) => p.ownerId === c.id);
     if (!mine.length) {
       const take = DB.properties.filter((p) => p.ownerId !== c.id).slice(-2);

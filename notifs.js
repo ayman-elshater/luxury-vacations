@@ -59,7 +59,7 @@ function nfSync() {
         nfPush(u.id, 'cx-' + b.id,
           'حجز ' + b.code + ' على «' + name + '» اتلغى — عدّت مهلة السداد (' + toAr(lateDays) + ' يوم).',
           '#/booking/' + b.id, 'info', nfAt(addDays(nfRealDue(b, earliest), 2), 11, 0));
-        DB.bookings.forEach((bb) => { if (bb.id === b.id && bb.state !== 'cancelled') bb.state = 'cancelled'; });
+        DB.bookings.forEach((bb) => { if (bb.id === b.id && bb.state !== 'cancelled') { bb.state = 'cancelled'; if (typeof pushBooking === 'function') pushBooking(bb); } });
         return;
       }
       if (dueSteps.length && !(steps.length === 1 && covered && b.nights <= 1)) {

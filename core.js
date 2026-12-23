@@ -226,6 +226,7 @@ function sweepOwnerTimeouts() {
     if (ownerDeadline(b).getTime() > now) return;
     const p = prop(b.propertyId);
     b.state = 'cancelled_timeout';
+    if (typeof pushBooking === 'function') pushBooking(b);
     b.cancelledAt = new Date(now).toISOString();
     (b.pays || []).forEach((x) => { if (x.kind === 'deposit' || x.kind === 'fee') x.status = 'refunded'; });
     if (p) p.lockReason = 'owner_guarantee_unpaid';
@@ -473,6 +474,7 @@ function sweepPaymentDues() {
         else if (x.kind === 'guarantee') x.status = 'returned';
       });
       b.state = 'cancelled_late_payment';
+      if (typeof pushBooking === 'function') pushBooking(b);
       b.cancelledAt = new Date().toISOString();
       b.log.push({ at: b.cancelledAt, text: 'مرحلة سداد عدّى ميعادها بدون دفع: إلغاء تلقائي بحكم الإلغاء المتأخر — يُرد للمستأجر ' + money(refund) + '، وللمالك ' + money(toOwner) + '، وللتطبيق ' + money(fee) + '.' });
       pushNotif(b.tenantId, `اتلغى حجزك ${b.code} على «${p ? p.title : ''}» لأن مرحلة سداد ما اتدفعتش في ميعادها. هيرجع لك ${money(refund)}.`);
@@ -705,6 +707,7 @@ function boot() {
     localStorage.setItem('sahely_seen', '1');
   }
   render();
+  if (typeof apiBoot === 'function') apiBoot();
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('./sw.js?v=6').then((reg) => {
       reg.update().catch(() => {});

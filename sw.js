@@ -3,7 +3,7 @@
    استراتيجية الشبكة أولًا: التطبيق بيجيب أحدث نسخة من الشبكة دايمًا،
    والكاش بيُستخدم للعمل بدون إنترنت فقط. رفع رقم الكاش مع كل نشر
    بيمسح النسخة القديمة من الأجهزة اللي فتحت التطبيق قبل كده. */
-const CACHE = 'lv-v144';
+const CACHE = 'lv-v145';
 const ASSETS = [
   './',
   './index.html',
@@ -11,6 +11,7 @@ const ASSETS = [
   './data.js',
   './config.js',
   './locations.js',
+  './api.js',
   './core.js',
   './identity.js',
   './payments.js',

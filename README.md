@@ -1,12 +1,34 @@
-# ساحلي — Sahely booking app (prototype)
+# Luxury Vacations — ساحلي (نسخة السيرفر)
 
-تطبيق ويب تجريبي (PWA) لحجز الشاليهات والفيلات على السواحل المصرية.
-Demo prototype: owners list coastal properties, tenants search and book, a booking deposit is held until the tenant confirms handover, with an owner guarantee deposit as protection.
+تطبيق حجز شاليهات وفيلات السواحل المصرية: المستأجر يحجز ويدفع جدية محتجزة، والمالك يؤكد ويدفع ضمان، والإدارة تتابع.
 
-- Payments are a sandbox simulation. No real money moves. A licensed Egyptian gateway (Paymob / Fawry) must be connected before real collection.
-- No card numbers are stored anywhere in the app.
-- All imagery is generated SVG scenery: sea, sand, umbrellas. No people.
-- Demo accounts: tenant 01000000001 / 1234, owner 01000000002 / 1234, admin 01000000009 / 1234.
-- Data is stored locally on the device (localStorage + IndexedDB). No server.
+- **النسخة الحية:** https://luxury-vacations-production.up.railway.app
+- **النسخة القديمة (ثابتة، بيانات المتصفح فقط):** https://ayman-elshater.github.io/luxury-vacations/ — محفوظة على فرع `demo-static`
 
-Live: https://ayman-elshater.github.io/sahely-booking/
+## المعمارية
+
+- `server.js` — سيرفر Node بدون أي مكتبات خارجية: بيخدم ملفات الواجهة + API، وقاعدة بيانات SQLite على مجلد `DATA_DIR` (افتراضي `./data`).
+- `api.js` — طبقة الربط في الواجهة: تسجيل الدخول، مزامنة الحالة، حفظ الحجوزات.
+- الحجوزات والحسابات على السيرفر: كل مالك يشوف حجوزات وحداته بس، ومنع الحجز المزدوج داخل معاملة واحدة.
+- التهيئة الأولى من `seed.json` (بيانات تجريبية: ١١ حساب، ١٣ وحدة، ٣٠٢ حجز).
+
+## التشغيل
+
+```bash
+npm start                      # DATA_DIR=./data PORT=3000
+DATA_DIR=/data PORT=8080 node server.js
+```
+
+`DEMO_MODE=0` يخفي أزرار الدخول التجريبي السريع (وقت الإطلاق الحقيقي).
+
+## الحسابات التجريبية
+
+username = رقم الموبايل، password = `1234`:
+مالك ١ `01000000002` · مالك ٢ `01000000003` · مستأجر `01000000001` · إدارة `01000000009`.
+التسجيل الجديد من التطبيق بيطلب كلمة مرور ٦ حروف على الأقل.
+
+## ملاحظات
+
+- الدفع محاكاة (Sandbox). مفيش بوابة دفع حقيقية متوصلة، ومفيش أرقام كروت بتتخزن.
+- الشات والمفضلة والمحفظة وطلبات الفحص وحسابات الشركات لسه محفوظة على المتصفح، مش على السيرفر.
+- التفاصيل الكاملة في `SERVER-NOTES.md`.

@@ -141,25 +141,24 @@ function initSigPad(canvas) {
   canvas.addEventListener('pointerleave', () => { drawing = false; });
 }
 
-function createBooking(p, from, to, q, sig, it) {
+async function createBooking(p, from, to, q, sig, it) {
   const u = me();
-  const code = 'BK-' + (1044 + DB.bookings.length);
-  const b = {
-    id: uid('b'), code, propertyId: p.id, tenantId: u.id, ownerId: p.ownerId,
-    checkIn: from, checkOut: to, nights: q.nights, nightly: q.nightly, rent: q.rent,
-    deposit: q.deposit, guarantee: q.guarantee, state: 'awaiting_owner',
-    confirmDeadline: new Date(Date.now() + OWNER_CONFIRM_MS).toISOString(),
-    createdAt: new Date().toISOString(), sig,
-    fee: q.fee, rate: q.rate, total: q.rent, dueNow: q.total,
-    schedule: q.schedule, summer: q.summer,
-    pays: [
-      { kind: 'deposit', stepKey: 'dep', amount: q.total, status: 'held', ref: it.id, intentId: it.id, at: new Date().toISOString() }
-    ],
-    log: [{ at: new Date().toISOString(), text: 'تم حجز العقار ودفع جدية الحجز (محاكاة). بانتظار تأكيد المالك.' }]
-  };
+  let b = null;
+  try {
+    const res = await apiReq('POST', '/api/bookings', {
+      propertyId: p.id, checkIn: from, checkOut: to,
+      base: q.base, fee: q.fee, rent: q.rent, deposit: q.deposit, guarantee: q.guarantee,
+      schedule: q.schedule, summer: q.summer, sig: sig
+    });
+    b = res.booking;
+  } catch (e) {
+    toast(e.message || 'تعذر إتمام الحجز');
+    if (e.status === 409 || e.status === 400) { await apiSync(); render(); }
+    return;
+  }
   it.bookingId = b.id;
+  const code = b.code;
   DB.bookings.unshift(b);
-  pushNotif(p.ownerId, `حجز جديد ${code} على «${p.title}» من ${fmtDateShort(from)} إلى ${fmtDateShort(to)}. جدية الحجز ${money(q.deposit)} محتجزة ومضمونة لك — بانتظار تأكيدك.`);
   saveDB();
 
   openSheet(`<div class="center" style="padding:8px 0 4px">
@@ -264,7 +263,7 @@ ACTIONS['owner-confirm'] = function (t, d) {
             unlockUnit(b.propertyId);
             b.log.push({ at: new Date().toISOString(), text: 'أكد المالك الحجز ودفع ضمان الحجز (محاكاة).' });
             pushNotif(b.tenantId, `تم تأكيد حجزك ${b.code} على «${p.title}». جديتك محتجزة، والمالك دفع ضمانه.`);
-            saveDB();
+            pushBooking(b); saveDB();
             toast('تم تأكيد الحجز');
             render();
           }
@@ -290,7 +289,7 @@ ACTIONS['owner-decline'] = function (t, d) {
         b.pays.forEach((x) => { if (x.kind === 'deposit') x.status = 'refunded'; });
         b.log.push({ at: new Date().toISOString(), text: 'رفض المالك الحجز: تم رد جدية الحجز كاملة للمستأجر.' });
         pushNotif(b.tenantId, `رفض المالك حجزك ${b.code} على «${p.title}». جديتك (${money(b.deposit)}) هترجع لك كاملة.`);
-        saveDB(); closeSheet(); toast('تم رفض الحجز ورد الجدية'); render();
+        pushBooking(b); saveDB(); closeSheet(); toast('تم رفض الحجز ورد الجدية'); render();
       });
     }
   });
@@ -322,7 +321,7 @@ ACTIONS['owner-cancel'] = function (t, d) {
         });
         b.log.push({ at: new Date().toISOString(), text: 'ألغى المالك الحجز: يُرد للمستأجر ' + money(oc.refund) + ' (ما عدا المصاريف الإدارية)، ويتعوّض ' + money(oc.compensation) + ' من ضمان المالك.' });
         pushNotif(b.tenantId, `ألغى المالك حجزك ${b.code} على «${p.title}». هيرجع لك ${money(oc.refund)} + تعويض ${money(oc.compensation)} من ضمان المالك.`);
-        saveDB(); closeSheet(); toast('تم الإلغاء ورد المبلغ والتعويض'); render();
+        pushBooking(b); saveDB(); closeSheet(); toast('تم الإلغاء ورد المبلغ والتعويض'); render();
       });
     }
   });
@@ -343,7 +342,7 @@ ACTIONS['owner-handover'] = function (t, d) {
         b.state = 'handed_over';
         b.log.push({ at: new Date().toISOString(), text: 'أبلغ المالك بتسليم العقار للمستأجر.' });
         pushNotif(b.tenantId, `المالك أبلغ بتسليم «${p.title}» لحجزك ${b.code}. أكد الاستلام في التطبيق عشان الجدية تتحول له.`);
-        saveDB(); closeSheet(); toast('تم تسجيل التسليم'); render();
+        pushBooking(b); saveDB(); closeSheet(); toast('تم تسجيل التسليم'); render();
       });
     }
   });
@@ -418,7 +417,7 @@ ACTIONS['tenant-cancel'] = function (t, d) {
           b.cancelRequest = { kind: 'force_majeure', at: now, by: me().id, status: 'pending' };
           b.log.push({ at: now, text: 'طلب المستأجر إلغاء بظروف قاهرة — بانتظار قرار المالك (رجوع كامل ١٠٠٪ لو اتوافق).' });
           pushNotif(b.ownerId, `طلب إلغاء بظروف قاهرة على حجز ${b.code} — «${p.title}». لو وافقت، يرجع للمستأجر المبلغ كامل ${money(paid)} (الجدية + المصاريف الإدارية).`);
-          saveDB(); closeSheet(); toast('تم إرسال الطلب للمالك'); render();
+          pushBooking(b); saveDB(); closeSheet(); toast('تم إرسال الطلب للمالك'); render();
           return;
         }
 
@@ -435,7 +434,7 @@ ACTIONS['tenant-cancel'] = function (t, d) {
         pushNotif(b.ownerId, o.key === 'free'
           ? `المستأجر لغى حجز ${b.code} على «${p.title}» في ميعاد الإلغاء المجاني (قبل ${toAr(o.fi.days)} يوم من الدخول). الجدية رجعت له، ومفيش تعويض لك.`
           : `المستأجر لغى حجز ${b.code} على «${p.title}» بعد ميعاد الإلغاء المجاني. الليلة الأولى ${money(o.toOwner)} اتحولت لك، والمصاريف الإدارية ${money(o.appKeeps)} للتطبيق.`);
-        saveDB(); closeSheet(); toast('تم إلغاء الحجز — هيرجع لك ' + money(o.refund)); render();
+        pushBooking(b); saveDB(); closeSheet(); toast('تم إلغاء الحجز — هيرجع لك ' + money(o.refund)); render();
       });
     }
   });
@@ -473,7 +472,7 @@ ACTIONS['owner-approve-cancel'] = function (t, d) {
         b.log.push({ at: now, text: 'وافق المالك على طلب الإلغاء بظروف قاهرة: رجوع كامل ' + money(paid) + ' (الجدية + المصاريف الإدارية).' });
         delete b.cancelRequest;
         pushNotif(b.tenantId, `وافق المالك على طلب إلغاء حجزك ${b.code} بظروف قاهرة. هيرجع لك المبلغ كامل ${money(paid)} (الجدية + المصاريف الإدارية).`);
-        saveDB(); closeSheet(); toast('تمت الموافقة ورد المبلغ كامل'); render();
+        pushBooking(b); saveDB(); closeSheet(); toast('تمت الموافقة ورد المبلغ كامل'); render();
       });
     }
   });
@@ -496,7 +495,7 @@ ACTIONS['owner-reject-cancel'] = function (t, d) {
         b.log.push({ at: now, text: 'رفض المالك طلب الإلغاء بظروف قاهرة. الحجز زي ما هو.' });
         delete b.cancelRequest;
         pushNotif(b.tenantId, `المالك رفض طلب إلغاء حجزك ${b.code} بظروف قاهرة. الحجز زي ما هو، وتقدر تلغي إلغاء عادي من «حجوزاتي» بقواعد السياسة.`);
-        saveDB(); closeSheet(); toast('تم رفض الطلب'); render();
+        pushBooking(b); saveDB(); closeSheet(); toast('تم رفض الطلب'); render();
       });
     }
   });
@@ -521,7 +520,7 @@ ACTIONS['tenant-received'] = function (t, d) {
         });
         b.log.push({ at: new Date().toISOString(), text: 'أكد المستأجر الاستلام: تم تحويل الجدية للمالك وإرجاع ضمانه.' });
         pushNotif(b.ownerId, `أكد المستأجر استلام «${p.title}» (${b.code}). تم تحويل الجدية ${money(b.deposit)} لك وإرجاع ضمانك.`);
-        saveDB(); closeSheet(); toast('تم تأكيد الاستلام'); render();
+        pushBooking(b); saveDB(); closeSheet(); toast('تم تأكيد الاستلام'); render();
       });
       root.querySelector('#notReceived').addEventListener('click', () => {
         b.state = 'cancelled_owner';
@@ -531,14 +530,14 @@ ACTIONS['tenant-received'] = function (t, d) {
         });
         b.log.push({ at: new Date().toISOString(), text: 'أبلغ المستأجر بعدم الاستلام: تم رد الجدية كاملة + تعويض من ضمان المالك.' });
         pushNotif(b.ownerId, `أبلغ المستأجر بعدم استلام «${p.title}» (${b.code}). تم رد جدية ${money(b.deposit)} له وتعويضه ${money(b.guarantee)} من ضمانك.`);
-        saveDB(); closeSheet(); toast('تم تسجيل عدم الاستلام'); render();
+        pushBooking(b); saveDB(); closeSheet(); toast('تم تسجيل عدم الاستلام'); render();
       });
     }
   });
 };
 
 /* ---------- حفظ عقار جديد ---------- */
-ACTIONS['save-property'] = function () {
+ACTIONS['save-property'] = async function () {
   const u = me();
   if (!u) { go('#/login'); return; }
   if (u.role !== 'owner') { toast('سجّل دخول كمالك الأول'); return; }
@@ -574,13 +573,17 @@ ACTIONS['save-property'] = function () {
     desc: 'عقار مسجّل من التطبيق. الصور توضيحية، وتُستبدل بصور العقار الحقيقية بعد ربط الخادم.',
     rating: 4.5, reviews: 0, active: true
   };
-  DB.properties.unshift(p);
-  u.instaPay = insta;
-  if (nid) u.nationalId = nid;
-  saveDB();
-  toast('تم حفظ العقار');
-  go('#/property/' + p.id);
-  render();
+  try {
+    const res = await apiReq('POST', '/api/properties', { property: p });
+    const saved = res.property;
+    DB.properties.unshift(saved);
+    await apiSync();
+    toast('تم حفظ العقار');
+    go('#/property/' + saved.id);
+    render();
+  } catch (e) {
+    toast(e.message || 'تعذر حفظ العقار');
+  }
 };
 
 

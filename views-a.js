@@ -9,6 +9,7 @@ const inspFor = (pid) => DB.inspections.filter((r) => r.propertyId === pid).sort
 
 function isAvailable(p, from, to) {
   if (!from || !to) return true;
+  if (typeof isBusyRange === 'function' && isBusyRange(p.id, from, to)) return false;
   return !DB.bookings.some((b) =>
     b.propertyId === p.id && BLOCKING.indexOf(b.state) > -1 &&
     !(to <= b.checkIn || from >= b.checkOut));
