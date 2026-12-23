@@ -216,7 +216,7 @@ VIEWS.home = function () {
     </div>
 
     <div id="install-banner" class="banner-install" style="display:none">
-      <div style="flex:1">ثبّت «ساحلي» على شاشتك الرئيسية للوصول السريع.</div>
+      <div style="flex:1">ثبّت «Luxury Vacations» على شاشتك الرئيسية للوصول السريع.</div>
       <button data-act="install">تثبيت</button>
     </div>
 
@@ -733,7 +733,7 @@ function ownerInspectionBlock(p) {
     inner = `<div class="note warn small">طلب الفحص مسجّل وغير مدفوع. رسوم الفحص ${money(r.fee)} — التوثيق بيبدأ بعد الدفع.</div>
       <button class="btn block" style="margin-top:9px" data-act="request-inspection" data-id="${p.id}">ادفع رسوم الفحص ${money(r.fee)}</button>`;
   } else if (r && r.status === 'paid') {
-    inner = `<div class="note info small">الرسوم مدفوعة، ومفتش ساحلي (${esc(r.inspector || 'قيد التعيين')}) هيزور العقار. الشارة تتفعّل بعد تسجيل الزيارة.</div>`;
+    inner = `<div class="note info small">الرسوم مدفوعة، ومفتش Luxury Vacations (${esc(r.inspector || 'قيد التعيين')}) هيزور العقار. الشارة تتفعّل بعد تسجيل الزيارة.</div>`;
   } else if (r && r.status === 'failed') {
     inner = `<div class="note danger small">زيارة الفحص سجلت عدم مطابقة. راجع الملاحظات أو اطلب فحص جديد.</div>
       <button class="btn block" style="margin-top:9px" data-act="request-inspection" data-id="${p.id}">اطلب فحص جديد ${money(CONFIG.INSPECTION_FEE_EGP)}</button>`;
