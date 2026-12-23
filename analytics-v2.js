@@ -83,20 +83,40 @@ const anDay = (iso) => {
   return fmt(q[2]) + ' ' + monthNames()[q[1] - 1] + ' ' + (EN_ON() ? String(q[0]) : toAr(String(q[0])));
 };
 
-function anChart(buckets, valueOf, fmtVal, title, peakLabel) {
+function anMonthOpts(sel) {
+  return monthNames().map((m, i) => `<option value="${i + 1}"${i + 1 === sel ? ' selected' : ''}>${m}</option>`).join('');
+}
+function anYearOpts(sel, y0, y1) {
+  let out = '';
+  for (let y = y0; y <= y1; y++) out += `<option value="${y}"${y === sel ? ' selected' : ''}>${fmt(y)}</option>`;
+  return out;
+}
+
+function anUnitWord(period) {
+  return ({ day: 'يوم', week: 'أسبوع', month: 'شهر', year: 'سنة' })[period] || 'شهر';
+}
+
+function anShort(n) {
+  const v = Number(n) || 0;
+  if (Math.abs(v) >= 1000000) return fmt(Math.round(v / 100000) / 10) + ' مليون';
+  if (Math.abs(v) >= 1000) return fmt(Math.round(v / 1000)) + ' ألف';
+  return fmt(Math.round(v));
+}
+
+function anChart(buckets, valueOf, fmtVal, title, subLabel, totalLabel) {
   const vals = buckets.map((x) => valueOf(x));
   const max = Math.max.apply(null, vals.concat([1]));
-  const has = vals.some((v) => v > 0);
-  const peakName = has ? esc(buckets[vals.indexOf(max)].label) : '—';
-  const peakVal = fmtVal(has ? max : 0);
+  const sum = vals.reduce((s, v) => s + v, 0);
   const bars = buckets.map((b, i) => `<div class="an-col">
-      <div class="an-bar" style="height:${Math.max(vals[i] ? 6 : 2, Math.round((vals[i] / max) * 82))}px;${vals[i] ? '' : 'opacity:.22'}"></div>
+      <div class="an-val">${vals[i] ? anShort(vals[i]) : '—'}</div>
+      <div class="an-bar" style="height:${Math.max(vals[i] ? 6 : 2, Math.round((vals[i] / max) * 72))}px;${vals[i] ? '' : 'opacity:.22'}"></div>
       <div class="an-lab">${esc(b.label)}</div>
     </div>`).join('');
   return `<div class="card pad">
       <div class="row between" style="align-items:baseline"><b style="font-size:13.5px">${title}</b>
-        <span class="tiny muted">${peakLabel} ${peakName} · ${peakVal}</span></div>
+        <span class="tiny muted">${subLabel}</span></div>
       <div class="an-chart">${bars}</div>
+      <div class="tiny muted" style="margin-top:6px">مجموع الأعمدة: <b>${fmtVal(sum)}</b>${totalLabel ? ' — ' + totalLabel : ''}</div>
     </div>`;
 }
 
@@ -104,7 +124,8 @@ function anRank(rows, emptyText) {
   if (!rows.length) return `<p class="small muted">${emptyText}</p>`;
   const max = Math.max.apply(null, rows.map((r) => r.v).concat([1]));
   return rows.map((r) => `<div class="an-rank">
-      <div class="an-rank-h"><b>${esc(r.name)}</b><span>${fmtNum(r.v)} · ${toArSafe(Math.round(r.share))}٪</span></div>
+      <div class="an-rank-h"><b>${esc(r.name)}</b></div>
+      <div class="an-rank-v">${fmtNum(r.v)} · ${toArSafe(Math.round(r.share))}٪</div>
       <div class="an-track"><span style="width:${Math.max(3, Math.round((r.v / max) * 100))}%"></div>
     </div>`).join('');
 }
@@ -125,6 +146,10 @@ function anInner(u, isOwner) {
     .filter((b) => b.from <= b.to);
   const buckets = clipped.length ? clipped : [{ key: 'range', label: anDay(from) + ' — ' + anDay(to), from, to }];
 
+  const years = mine.map((b) => Number(String(b.checkIn || '').slice(0, 4))).filter((y) => y > 2000);
+  const y1 = Math.max.apply(null, years.concat([Number(String(to).slice(0, 4))]));
+  const y0 = Math.min.apply(null, years.concat([Number(String(from).slice(0, 4))]));
+
   const inWin = mine.filter((b) => anIn(b, from, to));
   const winDates = mine.map((b) => b.checkIn).filter(Boolean).sort();
   const winFrom = winDates.filter((x) => x >= from)[0] || from;
@@ -134,10 +159,10 @@ function anInner(u, isOwner) {
 
   const feeChart = anChart(buckets,
     (b) => inWin.filter((x) => anIn(x, b.from, b.to)).reduce((s, x) => s + (x.fee || 0), 0),
-    (v) => fmtNum(v), 'الإيراد على الفترة', 'الذروة');
+    (v) => money(v), 'إيراد التطبيق ١٠٪ لكل ' + anUnitWord(AN_PERIOD), 'نفس رقم البطاقة', 'مطابق لسطر «إيراد التطبيق ١٠٪» في البطاقة');
   const nightChart = anChart(buckets,
     (b) => inWin.filter((x) => anIn(x, b.from, b.to)).reduce((s, x) => s + (x.nights || 0), 0),
-    (v) => fmt(v), 'الليالي المبيعة', 'الذروة');
+    (v) => fmt(v) + ' ليلة', 'الليالي المبيعة لكل ' + anUnitWord(AN_PERIOD), 'من البطاقة', 'مطابق لعدد الليالي في البطاقة');
 
   // تقسيم بالمنطقة
   const byArea = {};
@@ -188,8 +213,18 @@ function anInner(u, isOwner) {
     <div class="card pad" style="margin-bottom:10px">
       <div class="row between" style="align-items:baseline;margin-bottom:6px"><b style="font-size:13.5px">فلتر التاريخ</b><span class="tiny muted">بيحرّك كل الأرقام تحت</span></div>
       <div class="grid2">
-        <label class="field"><span>من</span><input type="date" id="anFrom" value="${from}" lang="ar"></label>
-        <label class="field"><span>لـ</span><input type="date" id="anTo" value="${to}" lang="ar"></label>
+        <label class="field"><span>من</span>
+          <div class="row" style="gap:6px">
+            <select id="anFromM">${anMonthOpts(+from.slice(5, 7))}</select>
+            <select id="anFromY">${anYearOpts(+from.slice(0, 4), y0, y1)}</select>
+          </div>
+        </label>
+        <label class="field"><span>لـ</span>
+          <div class="row" style="gap:6px">
+            <select id="anToM">${anMonthOpts(+to.slice(5, 7))}</select>
+            <select id="anToY">${anYearOpts(+to.slice(0, 4), y0, y1)}</select>
+          </div>
+        </label>
       </div>
       <div class="small" style="margin-top:6px">الفترة المختارة: <b>${anDay(winFrom)} — ${anDay(winTo)}</b> · ${fmt(winNights)} ليلة</div>
       <div class="row" style="gap:8px;margin-top:8px">
@@ -245,10 +280,15 @@ VIEWS.analytics = function () {
 };
 
 ACTIONS['an-apply'] = function () {
-  const f = document.getElementById('anFrom'), t = document.getElementById('anTo');
-  const fv = f ? f.value : '', tv = t ? t.value : '';
-  if (fv && tv && fv > tv) { toast('تاريخ البداية بعد النهاية'); return; }
-  AN_FROM = fv || null; AN_TO = tv || null;
+  const g = (id) => { const el = document.getElementById(id); return el ? Number(el.value) : 0; };
+  const fm = g('anFromM'), fy = g('anFromY'), tm = g('anToM'), ty = g('anToY');
+  if (!fm || !fy || !tm || !ty) return;
+  const pad = (n) => String(n).padStart(2, '0');
+  const fromISO = fy + '-' + pad(fm) + '-01';
+  const lastDay = new Date(ty, tm, 0).getDate();
+  const toISO = ty + '-' + pad(tm) + '-' + pad(lastDay);
+  if (fromISO > toISO) { toast('الشهر الأول بعد الشهر الأخير'); return; }
+  AN_FROM = fromISO; AN_TO = toISO;
   render();
 };
 ACTIONS['an-reset'] = function () { AN_FROM = null; AN_TO = null; render(); };
