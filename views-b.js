@@ -39,9 +39,9 @@ function bookingCard(b, asOwner) {
       }).join('')}
     </div>
     ${!fullyPaid(b) && b.state === 'confirmed' ? `<button class="btn sand sm" style="margin-top:8px" data-act="pay-step" data-id="${b.id}">سدّد المرحلة المستحقة</button>` : ''}` : ''}
-    ${b.state === 'awaiting_owner' ? `<div class="tiny" style="margin-top:8px;color:#a8722a"><b>مهلة التأكيد ٢٤ ساعة:</b> ${deadlineText(b)} — لو ما اتدفعش ضمان الوحدة قبلها الحجز يتلغي ويرجع للمستأجر المبلغ كامل.</div>` : ''}
+    ${b.state === 'awaiting_owner' ? `<div class="tiny" style="margin-top:8px;color:#a8722a"><b>مهلة التأكيد ٢٤ ساعة:</b> <span>${deadlineText(b)}</span> — <span>لو ما اتدفعش ضمان الوحدة قبلها الحجز يتلغي ويرجع للمستأجر المبلغ كامل.</span></div>` : ''}
     ${b.cancelRequest ? `<div class="tiny" style="margin-top:8px;color:#a8722a"><b>طلب إلغاء بظروف قاهرة — ${esc(CONFIG.POLICY.FORCE_MAJEURE_STATUS)}</b><div class="muted">اتبعت ${cairoStamp(b.cancelRequest.at)} · رجوع كامل ١٠٠٪ لو اتوافق عليه</div></div>` : ''}
-    <div class="row" style="gap:8px;margin-top:11px">
+    <div class="row" style="gap:8px;margin-top:11px;flex-wrap:wrap">
       <button class="btn ghost sm" style="flex:1" data-act="booking-details" data-id="${b.id}">التفاصيل</button>
       <a class="btn ghost sm" href="#/chat/${b.id}">${chatUnlocked(b) ? 'المحادثة' : '🔒 المحادثة'}</a>
       ${bookingActions(b, asOwner)}
@@ -57,7 +57,7 @@ function bookingActions(b, asOwner) {
     }
     if (b.state === 'awaiting_owner') {
       return `<button class="btn danger sm" data-act="owner-decline" data-id="${b.id}">رفض</button>
-              <button class="btn sm" style="flex:1.3" data-act="owner-confirm" data-id="${b.id}">تأكيد ودفع الضمان</button>`;
+              <button class="btn sm" style="flex:1 0 100%;white-space:nowrap" data-act="owner-confirm" data-id="${b.id}">تأكيد ودفع الضمان</button>`;
     }
     if (b.state === 'confirmed') {
       return `<button class="btn danger sm" data-act="owner-cancel" data-id="${b.id}">إلغاء</button>
@@ -128,8 +128,8 @@ VIEWS.owner = function (parts) {
             <div style="width:70px;height:52px;border-radius:10px;overflow:hidden;flex:0 0 auto">${propPhoto(p)}</div>
             <div style="flex:1;min-width:0">
               <div style="font-weight:800">${esc(p.title)}</div>
-              <div class="small muted">${esc(locName(p.location))} · ${activeOffer(p) ? `<s>${money(p.nightly)}</s> <b style="color:#127d3f">${money(activeOffer(p).price)}</b>` : money(p.nightly)} / ليلة · ${fmt(p.area)} م²</div>
-              ${activeOffer(p) ? `<div class="tiny" style="color:#127d3f;margin-top:2px">عرض ساري لحد ${fmtDateShort(activeOffer(p).to)} · أقل مدة ${activeOffer(p).minNights} ليلة</div>` : ''}
+              <div class="small muted"><span>${esc(locName(p.location))}</span> · <span>${activeOffer(p) ? `<s>${money(p.nightly)}</s> <b style="color:#127d3f">${money(activeOffer(p).price)}</b>` : money(p.nightly)} / الليلة</span> · <span>${fmt(p.area)} م²</span></div>
+              ${activeOffer(p) ? `<div class="tiny" style="color:#127d3f;margin-top:2px"><span>عرض ساري لحد ${fmtDateShort(activeOffer(p).to)}</span> · <span>أقل مدة ${activeOffer(p).minNights} ليلة</span></div>` : ''}
               <div style="margin-top:4px">${p.verification === 'inspected'
                 ? `<span class="badge ok" style="font-size:10px;padding:2px 6px">✓ ${esc(CONFIG.VERIFICATION.BADGE_TEXT)}</span>`
                 : `<span class="unverified">${esc(CONFIG.VERIFICATION.UNVERIFIED_TEXT)}</span>`}
