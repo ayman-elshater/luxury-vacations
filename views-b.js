@@ -113,10 +113,10 @@ VIEWS.owner = function (parts) {
         <b style="font-size:13.5px">إيراد التطبيق ١٠٪</b><span class="tiny muted">التحليل الكامل</span>
       </div>
       <div style="margin-top:6px">
-        <div class="kv"><span>الإيراد المؤكد<div class="tiny muted"><span>${fmt(anRev.confN)} حجز</span></div></span><b style="color:var(--m-in);font-size:16px">${money(anRev.conf)}</b></div>
-        <div class="kv"><span>منتظر تأكيد المالك<div class="tiny muted"><span>${fmt(anRev.pendN)} حجز</span></div></span><b style="color:var(--m-hold);font-size:16px">${money(anRev.pend)}</b></div>
-        ${other ? `<div class="kv"><span>بانتظار إجراءات<div class="tiny muted"><span>${fmt(otherN)} حجز</span></div></span><b style="font-size:16px">${money(other)}</b></div>` : ''}
-        <div class="kv total"><span>الإجمالي<div class="tiny muted"><span>${fmt(anRev.totalN)} حجز</span></div></span><b style="font-size:17px">${money(anRev.total)}</b></div>
+        <div class="kv"><span>الإيراد المؤكد<div class="tiny muted"><span>${fmt(anRev.confN)} حجز</span></div></span><b style="color:var(--m-in);font-size:18px">${money(anRev.conf)}</b></div>
+        <div class="kv"><span>منتظر تأكيد المالك<div class="tiny muted"><span>${fmt(anRev.pendN)} حجز</span></div></span><b style="color:var(--m-hold);font-size:18px">${money(anRev.pend)}</b></div>
+        ${other ? `<div class="kv"><span>بانتظار إجراءات<div class="tiny muted"><span>${fmt(otherN)} حجز</span></div></span><b style="font-size:18px">${money(other)}</b></div>` : ''}
+        <div class="kv total"><span>الإجمالي<div class="tiny muted"><span>${fmt(anRev.totalN)} حجز</span></div></span><b style="font-size:20px">${money(anRev.total)}</b></div>
         <div class="tiny muted" style="margin-top:4px">الإجمالي = المؤكد + المنتظر${other ? ' + بانتظار إجراءات' : ''}</div>
       </div>
     </a>` : '';
@@ -141,7 +141,7 @@ VIEWS.owner = function (parts) {
   const mineMax = Math.max.apply(null, mineRows.map((r) => r.rev).concat([1]));
   const mineHtml = `<div class="card pad" style="margin-bottom:12px">
       <div class="tiny muted">إجمالي إيراد وحداتك</div>
-      <div style="font-size:27px;font-weight:800;margin-top:2px">${money(mineTotal)}</div>
+      <div style="font-size:30px;font-weight:800;margin-top:4px;letter-spacing:.5px">${money(mineTotal)}</div>
       <div class="tiny muted" style="margin-top:2px">${fmt(props.length)} وحدة · ${fmt(mineN)} حجز · ${fmt(mineNights)} ليلة</div>
       <div class="tiny muted" style="margin-top:4px">قبل خصم إيراد التطبيق ١٠٪</div>
     </div>
@@ -152,7 +152,7 @@ VIEWS.owner = function (parts) {
       ${mineRows.map((r) => `<a href="#/property/${r.p.id}" style="display:block;color:inherit;padding:9px 0;border-top:1px solid var(--line)">
         <div class="row between" style="align-items:baseline;gap:8px">
           <span style="font-weight:700;font-size:13.5px">${esc(r.p.title)}</span>
-          <b style="font-size:15px">${money(r.rev)}</b>
+          <b style="font-size:16.5px">${money(r.rev)}</b>
         </div>
         <div class="tiny muted" style="margin-top:2px">${esc(locName(r.p.location))} · ${fmt(r.n)} حجز · ${fmt(r.nights)} ليلة · ${money(r.p.nightly)} / الليلة</div>
         <div style="height:6px;border-radius:99px;background:var(--line);margin-top:5px;overflow:hidden">
