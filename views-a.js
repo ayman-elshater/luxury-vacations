@@ -302,6 +302,15 @@ function activeFilterCount() {
   return n;
 }
 
+/* نص شيب فلتر السعر بالكلام (من ١٥ ألف لـ٢٥ ألف) عشان يبان واضح في الحجم الصغير —
+   الأرقام لوحدها بتتلخبط (ال٥ العربية دايرة زي ال٠). الأرقام في باقي التطبيق زي ما هي. */
+function priceBandLabel(min, max) {
+  const word = (n) => (n >= 10000 && n % 1000 === 0) ? fmt(n / 1000) + ' ألف' : money(n);
+  if (min > 0 && max > 0) return 'من ' + word(min) + ' لـ' + word(max);
+  if (min > 0) return 'من ' + word(min);
+  return 'لحد ' + word(max);
+}
+
 function activeFilterChips() {
   const chips = [];
   if (FILTERS.city) { const c = cityById(FILTERS.city); chips.push(['city', 'المدينة: ' + (c ? c.ar : FILTERS.city)]); }
@@ -310,7 +319,7 @@ function activeFilterChips() {
   if (FILTERS.type) chips.push(['type', 'النوع: ' + (UNIT_TYPES.find((t) => t.id === FILTERS.type) || {}).ar]);
   FILTERS.amenities.forEach((a) => chips.push(['am:' + a, a]));
   if (FILTERS.bedrooms) chips.push(['beds', FILTERS.bedrooms + '+ غرف']);
-  if (FILTERS.minPrice > 0 || FILTERS.maxPrice < 10000) chips.push(['price', money(FILTERS.minPrice) + ' — ' + money(FILTERS.maxPrice)]);
+  if (FILTERS.minPrice > 0 || FILTERS.maxPrice < 10000) chips.push(['price', priceBandLabel(FILTERS.minPrice, FILTERS.maxPrice)]);
   if (FILTERS.minArea > 0) chips.push(['area', 'من ' + fmt(FILTERS.minArea) + ' م²']);
   if (FILTERS.maxDistance < 3000) chips.push(['dist', 'حتى ' + fmt(FILTERS.maxDistance) + ' م من البحر']);
   if (FILTERS.from && FILTERS.to) chips.push(['dates', fmtDateShort(FILTERS.from) + ' ' + dateArrow() + ' ' + fmtDateShort(FILTERS.to)]);
