@@ -619,5 +619,8 @@ const EN_DICT = {
   ": هي ضمان محتجز من المالك لصالحك، بيتحوّل لك تعويض لو المالك أخل بالحجز. عمرها ما بتظهر كدخل في سجل حركاتك.": ": it is a guarantee held from the owner for you, paid to you as compensation if the owner breaks the booking. It never appears as income in your transaction history.",
   "الحساب الحالي حساب مستأجر. سجّل دخول كمالك من صفحة الحساب.": "The current account is a tenant account. Sign in as an owner from the Account page.",
   "دخول تجريبي كمالك": "Demo sign-in as owner",
-  "شاليه مرسى مطروح": "Marsa Matrouh Chalet"
+  "شاليه مرسى مطروح": "Marsa Matrouh Chalet",
+  "اتخصم من الضمان قبل كده": "Deducted from the guarantee before",
+  "اتسدد من الخصم": "Repaid against that deduction",
+  "الناقص المطلوب سداده (المقفولة)": "Shortfall to pay (closed units)"
 };
