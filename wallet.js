@@ -30,8 +30,9 @@ function unitGuarantee(propertyId) {
   const repaid = (DB.guaranteeRepays || [])
     .filter((r) => r.propertyId === propertyId)
     .reduce((s, r) => s + r.amount, 0);
-  const shortfall = Math.max(0, deducted - repaid);
-  return { required, held, deducted, repaid, shortfall, locked: shortfall > 0 };
+  const shortfall = Math.max(0, deducted - repaid);          // اتخصم ولسه ما اترجعش (تاريخي)
+  const gap = Math.max(0, required - held);                  // الناقص فعليًا دلوقتي
+  return { required, held, deducted, repaid, shortfall, gap, locked: shortfall > 0 && gap > 0 };
 }
 const unitLocked = (p) => { const g = unitGuarantee(p.id); return !!((g && g.locked) || p.lockReason === 'owner_guarantee_unpaid'); };
 
@@ -145,14 +146,15 @@ function unitsGuaranteeBlock(u) {
   const items = ownerProps(u.id).map((p) => ({ p, g: unitGuarantee(p.id) }));
   if (!items.length) return '';
   const reqAll = items.reduce((s, x) => s + x.g.required, 0);
-  const shortAll = items.reduce((s, x) => s + x.g.shortfall, 0);
+  const gapAll = items.reduce((s, x) => (x.g.locked || x.p.lockReason === 'owner_guarantee_unpaid') ? s + x.g.gap : s, 0);
   const heldAll = items.reduce((s, x) => s + x.g.held, 0);
-  const lockedN = items.filter((x) => x.g.locked).length;
+  const lockedN = items.filter((x) => x.g.locked || x.p.lockReason === 'owner_guarantee_unpaid').length;
 
   const cards = items.map(({ p, g }) => {
-    const remaining = Math.max(0, g.required - g.held);        // المتبقي = المطلوب − المحتجز
+    const remaining = g.gap;                                   // المتبقي = المطلوب − المحتجز
     const timeoutLock = p.lockReason === 'owner_guarantee_unpaid';
-    const state = (g.shortfall > 0 || timeoutLock) ? 'locked' : (remaining === 0 ? 'funded' : 'idle');
+    const locked = g.locked || timeoutLock;
+    const state = locked ? 'locked' : (remaining === 0 ? 'funded' : 'idle');
     const badge = state === 'locked' ? ['danger', timeoutLock ? 'مقفولة — ما اتأكدش في ٢٤ ساعة' : 'مقفولة لحد السداد']
       : state === 'funded' ? ['ok', 'متاحة للعرض — الضمان مرفوع']
       : ['warn', 'متاحة للعرض — الضمان لسه ما اترفعش'];
@@ -166,10 +168,10 @@ function unitsGuaranteeBlock(u) {
       <div class="kv"><span>محتجز حاليًا</span><b style="color:${g.held ? '#127d3f' : '#a8722a'}">${money(g.held)}</b></div>
       <div class="kv"><span>المتبقي (المطلوب − المحتجز)</span>
         <b style="color:${remaining === 0 ? '#127d3f' : (state === 'locked' ? '#b3261e' : '#a8722a')}">${money(remaining)}</b></div>
-      ${g.repaid ? `<div class="kv"><span>اتسدد قبل كده</span><b>${money(g.repaid)}</b></div>` : ''}
-      ${g.shortfall > 0 ? `<button class="btn sand sm" style="margin-top:8px" data-act="repay-unit" data-id="${p.id}">سدّد المتبقي ${money(g.shortfall)}</button>` : ''}
-      ${timeoutLock ? `<button class="btn sand sm" style="margin-top:8px" data-act="fund-unit" data-id="${p.id}">ارفع ضمان الوحدة ${money(Math.max(0, g.required - g.held))} وافتحها للعرض</button>
-        <div class="tiny" style="margin-top:6px;color:#b3261e">الوحدة مقفولة من العرض لأن حجز عليها اتلغى بعد ٢٤ ساعة بدون تأكيدك.</div>` : ''}
+      ${g.deducted ? `<div class="kv"><span>اتخصم من الضمان قبل كده</span><b style="color:#b3261e">${money(g.deducted)}</b></div>` : ''}
+      ${g.repaid ? `<div class="kv"><span>اتسدد من الخصم</span><b>${money(g.repaid)}</b></div>` : ''}
+      ${(locked && remaining > 0) ? `<button class="btn sand sm" style="margin-top:8px" data-act="fund-unit" data-id="${p.id}">ارفع ضمان الوحدة ${money(remaining)} وافتحها للعرض</button>` : ''}
+      ${(locked && timeoutLock) ? `<div class="tiny" style="margin-top:6px;color:#b3261e">الوحدة مقفولة من العرض لأن حجز عليها اتلغى بعد ٢٤ ساعة بدون تأكيدك.</div>` : ''}
       ${state === 'idle' ? `<div class="tiny muted" style="margin-top:6px">الضمان بيترفع مع تأكيد أول حجز على الوحدة، والوحدة متاحة للعرض في الوقت ده.</div>` : ''}
     </div>`;
   }).join('');
@@ -182,7 +184,7 @@ function unitsGuaranteeBlock(u) {
       <div class="hr"></div>
       <div class="kv"><span>إجمالي الضمان المطلوب (${items.length} وحدة)</span><b>${money(reqAll)}</b></div>
       <div class="kv"><span>المحتجز فعليًا</span><b style="color:#127d3f">${money(heldAll)}</b></div>
-      <div class="kv"><span>الناقص المطلوب سداده (خصم لم يُسدد)</span><b style="color:${shortAll ? '#b3261e' : '#127d3f'}">${money(shortAll)}</b></div>
+      <div class="kv"><span>الناقص المطلوب سداده (المقفولة)</span><b style="color:${gapAll ? '#b3261e' : '#127d3f'}">${money(gapAll)}</b></div>
       <div class="kv"><span>وحدات مقفولة من العرض</span><b>${lockedN} من ${items.length}</b></div>
     </div>`;
 }
