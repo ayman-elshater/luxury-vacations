@@ -150,6 +150,12 @@ function translateDOM(root) {
       }
     });
   }); } catch (e) {}
+  try {
+    if (document.title && /[\u0600-\u06FF]/.test(document.title)) {
+      const nt = tEn(document.title);
+      if (nt !== document.title) document.title = nt;
+    }
+  } catch (e) {}
 }
 
 /* تحويل أي رقم عربي لاتيني في النصوص الإنجليزية (بعد الترجمة) */
@@ -194,6 +200,8 @@ applyLangAttrs();
 /* ---- قواعد الصفحات: المحفظة · أضف عقار · سياسة الحجز ---- */
 const pct = (v) => String(v).replace(/\u066A/g, '%');
 EN_RULES.unshift(
+  [/^(.+) — ساحلي$/, (m, a) => tEnDeep(a) + ' — Sahely'],
+  [/^ساحلي — حجز شاليهات وفيلات السواحل$/, () => 'Sahely — Chalet and villa booking on the coast'],
   [/^مصاريف إدارية (\S+) مرتجعة \((.+)\) — (.+)$/, (m, a, b, c) => 'Admin fee ' + pct(a) + ' refunded (' + tEnDeep(b) + ') — ' + tEnDeep(c)],
   [/^مصاريف إدارية (\S+) — لا تُسترد — (.+)$/, (m, a, b) => 'Admin fee ' + pct(a) + ' — not refunded — ' + tEnDeep(b)],
   [/^جدية حجز مرتجعة — (.+)$/, (m, a) => 'Booking deposit refunded — ' + tEnDeep(a)],
