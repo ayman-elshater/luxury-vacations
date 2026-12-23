@@ -25,6 +25,7 @@ const amt = (v, dir, tone) => {
     : (tone || (dir === 'in' ? '#127d3f' : dir === 'out' ? '#b3261e' : dir === 'hold' ? '#a8722a' : 'inherit'));
   return '<span style="color:' + col + ';white-space:nowrap">' + (sg ? sg + '&nbsp;' : '') + money(n) + '</span>';
 };
+const dateArrow = () => (typeof isEN === 'function' && isEN() ? '→' : '←');
 const uid = (p) => (p || 'id') + '-' + Math.random().toString(36).slice(2, 8);
 const isoDate = (d) => new Date(d).toISOString().slice(0, 10);
 const today = () => isoDate(Date.now());
