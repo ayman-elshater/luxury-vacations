@@ -446,3 +446,18 @@ html[data-theme="dark"] .kv span .tiny.muted,html[data-theme="dark"] .tiny.muted
 html[data-theme="dark"] img{filter:brightness(.94)}
 html[data-theme="dark"] .hr,html[data-theme="dark"] .kv+.kv{border-color:var(--line)}
 html[data-theme="dark"] .empty{color:var(--muted)}
+
+/* أسطح لسه بتاخد أبيض ثابت — تتحول لكارت الثيم في الدارك */
+html[data-theme="dark"] .prop,
+html[data-theme="dark"] .stat,
+html[data-theme="dark"] .chip,
+html[data-theme="dark"] .pay-method,
+html[data-theme="dark"] .city-card,
+html[data-theme="dark"] .pol-item,
+html[data-theme="dark"] .msg .bubble,
+html[data-theme="dark"] .btn.sand,
+html[data-theme="dark"] .seg button.on{background:var(--card);color:var(--ink)}
+html[data-theme="dark"] .stat b,html[data-theme="dark"] .stat span{color:var(--ink)}
+html[data-theme="dark"] .stat span{color:#c6d6d9}
+html[data-theme="dark"] .chip{color:var(--sea-700)}
+html[data-theme="dark"] .prop .pc-title,html[data-theme="dark"] .prop b{color:var(--ink)}
