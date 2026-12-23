@@ -1,3 +1,4 @@
+/* build v115 */
 /* ساحلي — القاموس الإنجليزي: النص العربي مرة واحدة هنا ومقابله الإنجليزي.
    أي نص مش موجود بيظهر عربي (الدفعة الجاية بتكمّل). */
 'use strict';
@@ -43,7 +44,7 @@ const EN_DICT = {
   'إقامة': 'Stay',
   'كل الأرقام دي من الحجوزات المسجلة بنفس دوال داشبورد المالك: قيمة الحجز = الإقامة + ١٠٪، والإيراد = المصاريف الإدارية المتخزنة على كل حجز. الحجوزات بتتوزّع على الفترة حسب تاريخ الدخول، ومفيش عد مزدوج بين الشاشتين.': 'Every figure comes from the recorded bookings using the same functions as the owner dashboard: booking value = stay + 10%, and revenue = the admin fee stored on each booking. Bookings fall into the period by their check-in date, and nothing is counted twice between the two screens.',
   /* الشريط العلوي والتنقّل */
-  'ساحلي': 'Sahely',
+  'Luxury Vacations': 'Luxury Vacations',
   'رجوع': 'Back',
   'التنبيهات': 'Notifications',
   'حسابي': 'Account',
@@ -273,7 +274,7 @@ const EN_DICT = {
   "الصور المعروضة توضيحية من إنشاء التطبيق، ويتم استبدالها بصور المالك الحقيقية بعد التوثيق.": "Photos are app-generated placeholders; they are replaced with the owner’s real photos after verification.",
   "صور العقارات في هذه النسخة رسومات توضيحية من إنشاء التطبيق، ويمكن استبدالها بصور حقيقية للمالك.": "Property photos in this version are app-generated placeholders and can be replaced with the owner’s real photos.",
   "قيمة الليلة الأولى + 10٪ مصاريف إدارية للتطبيق. المصاريف الإدارية لا تُسترد.": "First night’s price + 10% app admin fee. The admin fee is non-refundable.",
-  "ثبّت «ساحلي» على شاشتك الرئيسية للوصول السريع.": "Install Sahely on your home screen for quick access.",
+  "ثبّت «Luxury Vacations» على شاشتك الرئيسية للوصول السريع.": "Install Luxury Vacations on your home screen for quick access.",
   "صور المدن من ويكيميديا كومنز —": "City photos from Wikimedia Commons —",
   "المصادر والرخص": "Sources and licences",
   "نسخة تجريبية:": "Demo version:",
@@ -285,7 +286,7 @@ const EN_DICT = {
   "وحدة واحدة": "1 unit",
   "وحدتين": "2 units",
   "موثّق بالفحص:": "Verified by inspection:",
-  "مفتش من ساحلي زار العقار وتأكد إنه موجود ومطابق للوصف.": "A Sahely inspector visited the property and confirmed it exists and matches the description.",
+  "مفتش من Luxury Vacations زار العقار وتأكد إنه موجود ومطابق للوصف.": "A Luxury Vacations inspector visited the property and confirmed it exists and matches the description.",
   "الجدية: قيمة الليلة الأولى + ١٠٪ مصاريف إدارية للتطبيق. المصاريف الإدارية لا تُسترد في أي حال من الأحوال.": "Deposit: the first night price + 10% app admin fee. The admin fee is never refundable.",
   "الصور المعروضة توضيحية من إنشاء التطبيق، ويتم استبدالها بصور المالك الحقيقية عند التسجيل.": "Shown photos are app-generated placeholders; they are replaced with the real owner photos once the listing is registered.",
   "اختار تاريخ الوصول والخروج": "Choose check-in and check-out dates",

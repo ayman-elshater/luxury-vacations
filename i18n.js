@@ -1,3 +1,4 @@
+/* build v115 */
 /* ===========================================================
    ساحلي — الطبقة الثانية للغة (إنجليزي)
    الفكرة: النص العربي هو المصدر الوحيد في الكود، والقاموس هنا
@@ -242,8 +243,8 @@ EN_RULES.unshift(
   [/^(\S+) ليلة × (.+)$/, (m, a, b) => a + (a === '1' ? ' night × ' : ' nights × ') + b],
   [/^(.+) — مستحق مع الحجز$/, (m, a) => tEnDeep(a) + ' — due at booking'],
   [/^بعد خصم (\S+) رسوم فحص$/, (m, a) => 'after ' + a + ' inspection fees'],
-  [/^(.+) — ساحلي$/, (m, a) => tEnDeep(a) + ' — Sahely'],
-  [/^ساحلي — حجز شاليهات وفيلات السواحل$/, () => 'Sahely — Chalet and villa booking on the coast'],
+  [/^(.+) — Luxury Vacations$/, (m, a) => tEnDeep(a) + ' — Luxury Vacations'],
+  [/^Luxury Vacations — حجز شاليهات وفيلات السواحل$/, () => 'Luxury Vacations — Chalet and villa booking on the coast'],
   [/^مصاريف إدارية (\S+) مرتجعة \((.+)\) — (.+)$/, (m, a, b, c) => 'Admin fee ' + pct(a) + ' refunded (' + tEnDeep(b) + ') — ' + tEnDeep(c)],
   [/^مصاريف إدارية (\S+) — لا تُسترد — (.+)$/, (m, a, b) => 'Admin fee ' + pct(a) + ' — not refunded — ' + tEnDeep(b)],
   [/^جدية حجز مرتجعة — (.+)$/, (m, a) => 'Booking deposit refunded — ' + tEnDeep(a)],
