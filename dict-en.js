@@ -284,5 +284,7 @@ const EN_DICT = {
   "شاليه هادي في العلمين الجديدة، قريب من الشاطئ وأبراج العلمين، أسعار مناسبة للعائلات.": "Quiet chalet in New Alamein, close to the beach and the Alamein Towers, good value for families.",
   "شاليه بإطلالة على البحر في قرية سياحية، الحجز أسبوع كامل من الجمعة للجمعة.": "Sea-view chalet in a resort, booked as a full week from Friday to Friday.",
   "جدية الليلة الأولى محتجزة لصالحك ومش بتتحوّل للمالك غير بعد ما تأكد استلام العقار، ولو ألغيت الحجز بتتحوّل له كتعويض.": "The first-night deposit is held for you; it only goes to the owner after you confirm handover, and if you cancel it is passed to the owner as compensation.",
-  "مفيش بوابة دفع حقيقية متوصلة.": "No real payment gateway is connected."
+  "مفيش بوابة دفع حقيقية متوصلة.": "No real payment gateway is connected.",
+  "دفع داخل بوابة تجريبية (Sandbox)": "Sandbox checkout",
+  "حجوزاتي": "Bookings"
 };
