@@ -156,8 +156,8 @@ function anChart(buckets, valueOf, fmtVal, title, subLabel, totalLabel, valOf) {
     const vt = vals[i] ? String(val(vals[i])) : '·';
     const vert = vt.length > 4;
     return `<div class="an-col">
-      <div class="an-val${vert ? ' vert' : ''}" style="font-size:${dense ? 8 : 8.5}px">${esc(vt)}</div>
-      <div class="an-bar" style="height:${Math.max(vals[i] ? 5 : 2, Math.round((vals[i] / max) * 78))}px;${vals[i] ? '' : 'opacity:.22'}"></div>
+      <div class="an-val${vert ? ' vert' : ''}" style="font-size:${vert ? 9 : 9.5}px">${esc(vt)}</div>
+      <div class="an-bar" style="height:${Math.max(vals[i] ? 5 : 2, Math.round((vals[i] / max) * 72))}px;${vals[i] ? '' : 'opacity:.22'}"></div>
       <div class="an-lab" style="font-size:${dense ? 7 : 8.5}px">${i % every === 0 ? esc(b.label) : ''}</div>
     </div>`; }).join('');
   return `<div class="card pad">
