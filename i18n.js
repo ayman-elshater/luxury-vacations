@@ -91,7 +91,11 @@ function tEn(str) {
   const key = s.trim();
   if (!key) return str;
   const hit = EN_DICT[key] != null ? EN_DICT[key] : EN_INDEX[normAr(key)];
-  if (hit != null) return hit;
+  if (hit != null) {
+    const lead = (s.match(/^\s*/) || [''])[0];
+    const trail = (s.match(/\s*$/) || [''])[0];
+    return lead + hit + trail;
+  }
   for (let i = 0; i < EN_RULES.length; i++) {
     const m = key.match(EN_RULES[i][0]);
     if (m) return s.replace(key, tEnDeep(EN_RULES[i][1].apply(null, m)));
