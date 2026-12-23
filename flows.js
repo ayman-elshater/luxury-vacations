@@ -31,7 +31,7 @@ ACTIONS['start-booking'] = function () {
       <div class="kv"><span>${nightsWord(q.nights)} × ${money(q.nightly)}</span><b>${money(q.base)}</b></div>
       <div class="kv"><span>مصاريف إدارية ${toAr(CONFIG.POLICY.ADMIN_FEE_PERCENT)}٪ من إجمالي الإقامة — لا تُسترد</span><b>${money(q.fee)}</b></div>
       <div class="kv total"><span>إجمالي الحجز</span><b>${money(q.rent)}</b></div>
-      <div class="kv"><span>المطلوب الآن</span><b style="color:#a8722a">${money(q.total)}</b></div>
+      <div class="kv"><span>المطلوب الآن</span><b style="color:var(--m-hold)">${money(q.total)}</b></div>
       ${q.rent - q.total > 0 ? `<div class="kv"><span>الباقي حسب جدول السداد</span><b>${money(q.rent - q.total)}</b></div>` : `<div class="tiny muted" style="margin:4px 0 2px">مفيش باقي — كل المبلغ مستحق مع الحجز.</div>`}
       <div class="hr"></div>
       <div class="tiny" style="font-weight:800;margin-bottom:4px">جدول السداد — ${esc(CONFIG.POLICY.TZ_LABEL)}</div>
@@ -361,9 +361,9 @@ ACTIONS['tenant-cancel'] = function (t, d) {
     const sign = (v, tone, sg) => amt(v, sg === '+' ? 'in' : 'out', tone);
     return `
       <div class="kv" style="padding-top:0"><span>المدفوع منك حتى الآن (جدية + مصاريف)</span><b>${money(o.paid)}</b></div>
-      <div class="kv"><span>يُرد لك</span>${sign(o.refund, '#127d3f', '+')}</div>
-      <div class="kv"><span>يُخصم ويُحوّل للمالك</span>${sign(o.toOwner, '#b3261e', '−')}</div>
-      <div class="kv"><span>مصاريف إدارية تبقى للتطبيق — لا تُرد</span>${sign(o.appKeeps, '#b3261e', '−')}</div>
+      <div class="kv"><span>يُرد لك</span>${sign(o.refund, 'var(--m-in)', '+')}</div>
+      <div class="kv"><span>يُخصم ويُحوّل للمالك</span>${sign(o.toOwner, 'var(--m-out)', '−')}</div>
+      <div class="kv"><span>مصاريف إدارية تبقى للتطبيق — لا تُرد</span>${sign(o.appKeeps, 'var(--m-out)', '−')}</div>
       <div class="hr"></div>
       <div class="tiny"><b>مين بياخد إيه:</b> أنت ${money(o.refund)} · المالك ${money(o.toOwner)} · التطبيق ${money(o.appKeeps)}</div>
       <div class="tiny muted" style="margin-top:2px">${money(o.paid)} = ${money(o.refund)} + ${money(o.toOwner)} + ${money(o.appKeeps)}</div>
@@ -652,9 +652,9 @@ ACTIONS['pay-step'] = function (t, d) {
     ${sheetHead('سداد مرحلة', b.code)}
     <div class="card pad flat">
       <div class="kv" style="padding-top:0"><span>المرحلة</span><b>${esc(st.label)}</b></div>
-      <div class="kv"><span>المطلوب الآن</span><b style="color:#a8722a">${money(st.amount)}</b></div>
+      <div class="kv"><span>المطلوب الآن</span><b style="color:var(--m-hold)">${money(st.amount)}</b></div>
       <div class="kv"><span>الميعاد</span><b>${fmtDate(st.due)} · ${esc(CONFIG.POLICY.TZ_LABEL)}</b></div>
-      <div class="kv"><span>حالة الميعاد</span><b style="color:${stt === 'late' ? '#b3261e' : '#a8722a'}">${stt === 'late' ? 'متأخر' : stt === 'due' ? 'مستحق النهاردة' : 'لسه في الميعاد'}</b></div>
+      <div class="kv"><span>حالة الميعاد</span><b style="color:${stt === 'late' ? 'var(--m-out)' : 'var(--m-hold)'}">${stt === 'late' ? 'متأخر' : stt === 'due' ? 'مستحق النهاردة' : 'لسه في الميعاد'}</b></div>
       <div class="hr"></div>
       <div class="kv"><span>المدفوع من إجمالي ${money(b.total)}</span><b>${money(paidAmount(b))}</b></div>
       <div class="kv"><span>الباقي بعد السداد</span><b>${money(Math.max(0, left - st.amount))}</b></div>
