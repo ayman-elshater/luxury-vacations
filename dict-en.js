@@ -669,6 +669,8 @@ const EN_DICT = {
   ". جدية حجز الليلة الأولى": ". First-night deposit",
   "إيراد التطبيق": "App revenue",
   "ملخص الإيراد": "Revenue summary",
+  "إدارة": "Admin",
+  "مالك": "Owner",
   "قيمة الإقامة المبيعة": "Accommodation value sold",
   "قيمة الإقامة": "Accommodation value",
   "إيراد التطبيق ١٠٪": "App revenue 10%",
