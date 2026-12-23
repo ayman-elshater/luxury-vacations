@@ -525,7 +525,7 @@ VIEWS.property = function (parts) {
         <span class="badge ok">${I.star} ${toAr(p.rating)} · ${toAr(p.reviews)} تقييم</span>
       </div>
       ${p.verification === 'inspected'
-        ? `<div class="note ok small" style="margin-top:9px"><b>${esc(CONFIG.VERIFICATION.BADGE_TEXT)}:</b> ${esc(CONFIG.VERIFICATION.MEANING)}${p.inspectedAt ? ' — ' : ''}${p.inspectedAt ? '<span>' + fmtDateShort(isoDate(p.inspectedAt)) + '</span>' : ''}</div>`
+        ? `<div class="note ok small" style="margin-top:9px"><b>${esc(CONFIG.VERIFICATION.BADGE_TEXT)}:</b> ${esc(CONFIG.VERIFICATION.MEANING)}${p.inspectedAt ? '<span>آخر فحص: ' + fmtDateShort(isoDate(p.inspectedAt)) + '</span>' : ''}</div>`
         : `<div class="note small" style="margin-top:9px;background:#f1efe8;color:#5e7378;border:1px solid var(--line)">${esc(CONFIG.VERIFICATION.UNVERIFIED_TEXT)}</div>`}
       <h2 style="font-size:20px;margin:9px 0 4px">${esc(p.title)}</h2>
       <p class="small muted">${esc(p.desc)}</p>
