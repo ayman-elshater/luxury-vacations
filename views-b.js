@@ -273,11 +273,7 @@ VIEWS.account = function () {
         <span style="width:38px;height:38px;border-radius:12px;background:var(--sea-800);color:#fff;display:grid;place-items:center;flex:0 0 auto">${I.check}</span>
         <span style="flex:1;min-width:0"><span style="font-weight:800;display:block">لوحة الإدارة</span><span class="tiny muted">الإيرادات والتحليلات · الحجوزات · الفحص · الهويات</span></span>
         <span class="muted">›</span>
-      </a>` : `<button class="card pad" data-act="switch-demo" data-role="admin" style="width:100%;text-align:start;display:flex;align-items:center;gap:10px">
-        <span style="width:38px;height:38px;border-radius:12px;background:var(--sea-800);color:#fff;display:grid;place-items:center;flex:0 0 auto">${I.check}</span>
-        <span style="flex:1;min-width:0"><span style="font-weight:800;display:block">لوحة الإدارة (تجربة)</span><span class="tiny muted">ادخل بحساب الإدارة تشوف إيرادات التطبيق والتحليلات</span></span>
-        <span class="muted">›</span>
-      </button>`}
+      </a>` : ''}
 
     <div class="card pad" style="margin-top:12px">
       <div class="kv"><span>الرقم القومي</span><b dir="ltr">••••••••••${esc(String(u.nationalId).slice(-3))}</b></div>
@@ -519,7 +515,7 @@ VIEWS.login = function () {
       <h3 style="font-size:14px;margin-bottom:8px">دخول تجريبي سريع</h3>
       <button class="btn block" data-act="switch-demo" data-role="tenant">مستأجر — أحمد سامي · 01000000001</button>
       <button class="btn aqua block" style="margin-top:8px" data-act="switch-demo" data-role="owner">مالك — محمود عبد العال · 01000000002</button>
-      <button class="btn ghost block" style="margin-top:8px" data-act="switch-demo" data-role="admin">إدارة — لفحص العقارات وتوثيقها</button>
+      <button class="btn ghost block" style="margin-top:8px" data-act="switch-demo" data-role="admin">إدارة — الإيرادات والتحليلات وتوثيق العقارات</button>
       <p class="tiny muted" style="margin-top:8px;text-align:center">رمز الدخول التجريبي: 1234</p>
     </div>
 
