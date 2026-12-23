@@ -194,7 +194,7 @@ VIEWS.wallet = function () {
   const rowTone = { in: '#127d3f', out: '#b3261e', hold: '#a8722a', neutral: 'var(--muted)' };
   const rowHtml = (r) => `<div class="kv">
       <span style="flex:1;min-width:0">${esc(r.label)} — ${esc(r.property)}<div class="tiny muted">${fmtTime(r.at)} · ${esc(r.booking)}</div></span>
-      <b style="white-space:nowrap;margin-right:6px">${amt(r.amount, r.dir)}${r.dir === 'neutral' ? '<div class="tiny muted" style="font-weight:600">مش دخل ولا خارج</div>' : ''}</b>
+      <b style="white-space:nowrap;margin-inline-start:6px">${amt(r.amount, r.dir)}${r.dir === 'neutral' ? '<div class="tiny muted" style="font-weight:600">مش دخل ولا خارج</div>' : ''}</b>
     </div>`;
   const inRows = w.rows.filter((r) => r.dir === 'in');
   const otherRows = w.rows.filter((r) => r.dir !== 'in');
@@ -212,7 +212,7 @@ VIEWS.wallet = function () {
     <div class="card pad">
       ${w.guaranteeHeld.map((g) => `<div class="kv">
         <span>${esc(g.property)}<div class="tiny muted">${esc(g.booking)} · من المالك</div></span>
-        <b style="color:#a8722a;white-space:nowrap;margin-right:6px">${money(g.amount)}</b>
+        <b style="color:#a8722a;white-space:nowrap;margin-inline-start:6px">${money(g.amount)}</b>
       </div>`).join('')}
       <div class="note info small" style="margin-top:8px">الأرقام دي <b>مش رصيد ليك ومش بتتحسب في محفظتك</b>: هي ضمان محتجز من المالك لصالحك، بيتحوّل لك تعويض لو المالك أخل بالحجز. عمرها ما بتظهر كدخل في سجل حركاتك.</div>
     </div>` : '';
