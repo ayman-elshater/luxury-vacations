@@ -584,7 +584,7 @@ function shell(inner, opts) {
         ${typeof langBtn === 'function' ? langBtn() : ''}
         ${u && u.role === 'tenant' && typeof cartSvg === 'function' ? `<button class="icon-btn" data-act="cart" aria-label="سلة السداد">${cartSvg()}${cartCount() ? `<span class="cnt">${fmt(cartCount())}</span>` : ''}</button>` : ''}
         ${u ? `<button class="icon-btn" data-act="favorites" aria-label="المفضلة">${heartSvg(favCount() > 0, 20)}${favCount() ? `<span class="cnt">${fmt(favCount())}</span>` : ''}</button>` : ''}
-        ${u ? `<button class="icon-btn" data-act="notifs" aria-label="التنبيهات">${I.bell}${unread ? `<span class="cnt">${fmt(unread)}</span>` : ''}</button>` : ''}
+        ${u ? `<button class="icon-btn" data-act="notifs" aria-label="التنبيهات"${(typeof notifOn === 'function' && !notifOn()) ? ' style="opacity:.55"' : ''}>${I.bell}${(unread && (typeof notifOn !== 'function' || notifOn())) ? `<span class="cnt">${fmt(unread)}</span>` : ''}</button>` : ''}
         ${u ? `<button class="icon-btn" data-act="account" aria-label="حسابي">${I.user}</button>`
             : `<button class="icon-btn" data-act="login" aria-label="دخول" style="width:auto;padding:0 12px;font-size:13px;font-weight:800">دخول</button>`}
       </div>

@@ -165,7 +165,8 @@ function hsTypeName(id) { const t = UNIT_TYPES.find((x) => x.id === id); return 
 /* قرى كل وجهة — بمعرّفات locations.js، مش من حقول الوحدة،
    عشان تشتغل حتى لو الوحدة مسجّلة من غير region/city. */
 const HS_DEST_LOCS = {
-  'north-coast': ['marassi', 'hacienda-bay', 'hacienda-white', 'amwaj', 'sidi-abdelrahman', 'ras-elhekma', 'alamein', 'alex-stanley', 'alex'],
+  /* القرى الراقية المعروفة بس، مرتبة بالشهرة، والمناطق العامة في الآخر */
+  'north-coast': ['marassi', 'hacienda-bay', 'hacienda-white', 'telal', 'almaza-bay', 'mazarine', 'porto-golf', 'amwaj', 'ghazala-bay', 'lavista', 'fouka-bay', 'alamein', 'sidi-abdelrahman', 'ras-elhekma'],
   'red-sea': ['gouna-lagoon']
 };
 function hsDestLocations(dest, onlyWithUnits) {
@@ -174,7 +175,8 @@ function hsDestLocations(dest, onlyWithUnits) {
   return ids.filter((id) => (!onlyWithUnits ? true : live.some((p) => p.location === id)));
 }
 function hsVillages(dest) {
-  return hsDestLocations(dest, true).map((id) => ({ id: id, ar: locName(id) }));
+  /* كل قرى الوجهة من القائمة (مش بس اللي فيها وحدات)، عشان القايمة تبقى كاملة */
+  return hsDestLocations(dest, false).map((id) => ({ id: id, ar: locName(id) }));
 }
 function hsVillageOptions(dest, cur) {
   return '<option value="">الكل</option>' + hsVillages(dest).map((v) =>
@@ -257,7 +259,7 @@ VIEWS.home = function () {
       ${propPhoto(top)}
       <div class="hs-bov"></div>
       <div class="hs-btx"><b>${esc(top.title)} — ${esc(locName(top.location))}</b>
-        <span class="hs-p">${money(top.nightly)} ج.م / ليلة</span>
+        <span class="hs-p">${money(top.nightly)} / الليلة</span>
         <span class="hs-s">${esc(unitType(top) === 'villa' ? 'فيلا' : 'شاليه')} · ${toAr(top.rating)} ★ من ${toAr(top.reviews || 0)} تقييم</span></div>
     </a>` : ''}
 
@@ -271,7 +273,7 @@ VIEWS.home = function () {
         <div class="hs-bd">
           <div class="hs-t">${esc(p.title)}</div>
           <div class="hs-v">${esc(unitType(p) === 'villa' ? 'فيلا' : 'شاليه')} · ${toAr(p.guests || 0)} نزلاء</div>
-          <div class="hs-pr"><b>${money(p.nightly)}</b><small>ج.م / ليلة</small></div>
+          <div class="hs-pr"><b>${money(p.nightly)}</b><small>/ الليلة</small></div>
         </div>
       </a>`).join('')}
     </div>

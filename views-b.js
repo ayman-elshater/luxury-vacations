@@ -321,6 +321,14 @@ VIEWS.account = function () {
     </div>
 
     <div class="card pad" style="margin-top:12px">
+      <div class="row between"><b style="font-size:13.5px">${esc(lg('الإشعارات', 'Notifications'))}</b><span class="tiny muted">${notifOn() ? esc(lg('مفتوحة', 'On')) : esc(lg('مقفولة', 'Off'))}</span></div>
+      <button class="row between" data-act="toggle-notifs" style="width:100%;text-align:start;background:none;border:0;padding:0;margin-top:10px;cursor:pointer">
+        <span style="text-align:start"><span style="font-weight:800;display:block;font-size:13.5px">${esc(lg('تنبيهات الحجوزات', 'Booking alerts'))}</span><span class="tiny muted">${esc(lg('لما تقفلها، جرس التنبيهات مش هيوريك عدّاد.', 'When off, the bell shows no counter.'))}</span></span>
+        <span class="sw ${notifOn() ? 'on' : ''}"><i></i></span>
+      </button>
+    </div>
+
+    <div class="card pad" style="margin-top:12px">
       <div class="kv"><span>الرقم القومي</span><b dir="ltr">••••••••••${esc(String(u.nationalId).slice(-3))}</b></div>
       ${u.role === 'owner' ? `<div class="kv"><span>إنستاباي</span><b dir="ltr">${esc(u.instaPay || '—')}</b></div>` : ''}
       <div class="kv"><span>عضو منذ</span><b>${fmtMonthYear(u.since)}</b></div>
@@ -342,20 +350,39 @@ VIEWS.account = function () {
       </div>
     </div>
 
-    <div class="stack" style="margin-top:12px">
+    <div class="acc-h">${esc(lg('الحجوزات والوحدات', 'Bookings and units'))}</div>
+    <div class="stack">
       ${u.role === 'owner'
         ? `<a class="card pad row between" href="#/owner" style="color:inherit"><span style="font-weight:800">لوحة المالك</span><span class="muted">›</span></a>
            <a class="card pad row between" href="#/owner/new" style="color:inherit"><span style="font-weight:800">أضف عقار</span><span class="muted">›</span></a>`
-        : `<a class="card pad row between" href="#/bookings" style="color:inherit"><span style="font-weight:800">حجوزاتي</span><span class="muted">›</span></a>
-           <button class="card pad row between" data-act="switch-demo" data-role="owner" style="width:100%;text-align:start"><span style="font-weight:800">جرّب حساب المالك</span><span class="muted">›</span></button>`}
+        : `<a class="card pad row between" href="#/bookings" style="color:inherit"><span style="font-weight:800">حجوزاتي</span><span class="muted">›</span></a>`}
       <a class="card pad row between" href="#/wallet" style="color:inherit"><span style="font-weight:800">المحفظة</span><span class="muted">›</span></a>
       <a class="card pad row between" href="#/favorites" style="color:inherit"><span style="font-weight:800">المفضلة</span><span class="muted">›</span></a>
-      <a class="card pad row between" href="#/about" style="color:inherit"><span style="font-weight:800">عن النسخة التجريبية</span><span class="muted">›</span></a>
-      <button class="card pad row between" data-act="switch-demo" data-role="tenant" style="width:100%;text-align:start"><span style="font-weight:800">جرّب حساب المستأجر</span><span class="muted">›</span></button>
-      <button class="card pad row between" data-act="reset-demo" style="width:100%;text-align:start;align-items:flex-start"><span><span style="font-weight:800;color:var(--danger);display:block">إعادة ضبط البيانات التجريبية</span><span class="tiny muted" style="display:block;margin-top:2px">بيمسح أي حجوزات أو عقارات عملتها بنفسك على الجهاز ده، ويرجّع الديمو الأصلي زي أول مرة.</span></span><span class="muted">›</span></button>
-      <button class="card pad row between" data-act="change-pass" style="width:100%;text-align:start"><span style="font-weight:800">تغيير كلمة المرور</span><span class="muted">›</span></button>
-      <button class="card pad row between" data-act="logout" style="width:100%;text-align:start"><span style="font-weight:800">تسجيل الخروج</span><span class="muted">›</span></button>
     </div>
+
+    <div class="acc-h">${esc(lg('المساعدة والقانونية', 'Help and legal'))}</div>
+    <div class="stack">
+      <a class="card pad row between" href="#/help" style="color:inherit"><span style="font-weight:800">${esc(lg('مساعدة ودعم', 'Help and support'))}</span><span class="muted">›</span></a>
+      <a class="card pad row between" href="#/privacy" style="color:inherit"><span style="font-weight:800">${esc(lg('سياسة الخصوصية', 'Privacy Policy'))}</span><span class="muted">›</span></a>
+      <a class="card pad row between" href="#/terms" style="color:inherit"><span style="font-weight:800">${esc(lg('الشروط والأحكام', 'Terms and Conditions'))}</span><span class="muted">›</span></a>
+      <a class="card pad row between" href="#/policy" style="color:inherit"><span style="font-weight:800">${esc(lg('سياسة الحجز والإلغاء', 'Booking and cancellation policy'))}</span><span class="muted">›</span></a>
+    </div>
+
+    <div class="acc-h">${esc(lg('عن النسخة', 'About this version'))}</div>
+    <div class="stack">
+      <a class="card pad row between" href="#/about" style="color:inherit"><span style="font-weight:800">${esc(lg('عن النسخة التجريبية', 'About the demo'))}</span><span class="muted">›</span></a>
+      <button class="card pad row between" data-act="switch-demo" data-role="owner" style="width:100%;text-align:start"><span style="font-weight:800">${esc(lg('جرّب حساب المالك', 'Try the owner account'))}</span><span class="muted">›</span></button>
+      <button class="card pad row between" data-act="switch-demo" data-role="tenant" style="width:100%;text-align:start"><span style="font-weight:800">${esc(lg('جرّب حساب المستأجر', 'Try the renter account'))}</span><span class="muted">›</span></button>
+      <button class="card pad row between" data-act="reset-demo" style="width:100%;text-align:start;align-items:flex-start"><span><span style="font-weight:800;color:var(--danger);display:block">${esc(lg('إعادة ضبط البيانات التجريبية', 'Reset demo data'))}</span><span class="tiny muted" style="display:block;margin-top:2px">${esc(lg('بيمسح أي حجوزات أو عقارات عملتها بنفسك على الجهاز ده، ويرجّع الديمو الأصلي زي أول مرة.', 'Clears anything you created on this device and puts the demo back as it was.'))}</span></span><span class="muted">›</span></button>
+    </div>
+
+    <div class="acc-h">${esc(lg('الحساب', 'Account'))}</div>
+    <div class="stack">
+      <button class="card pad row between" data-act="change-pass" style="width:100%;text-align:start"><span style="font-weight:800">${esc(lg('تغيير كلمة المرور', 'Change password'))}</span><span class="muted">›</span></button>
+      <button class="card pad row between" data-act="logout" style="width:100%;text-align:start"><span style="font-weight:800">${esc(lg('تسجيل الخروج', 'Log out'))}</span><span class="muted">›</span></button>
+    </div>
+
+    <p class="tiny muted" style="text-align:center;margin-top:18px">${esc(lg('الإصدار', 'Version'))} ${esc(APP_VERSION)} · ${esc(lg('بيلد', 'build'))} ${esc(APP_BUILD)}</p>
   `, { active: 'account' });
   return {
     html, title: 'حسابي',
