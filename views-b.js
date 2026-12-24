@@ -739,7 +739,7 @@ VIEWS.login = function () {
       <div style="width:64px;height:64px;border-radius:18px;background:linear-gradient(160deg,#19b0ab,#0d5560);display:grid;place-items:center;margin:0 auto 10px">
         <span style="width:34px;height:34px;display:block">${I.logo}</span>
       </div>
-      <h2 style="font-size:20px">أهلًا بيك في <span class="goldshine">Luxury Vacations</span></h2>
+      <h2 style="font-size:20px">أهلًا بك في <span class="goldshine">Luxury Vacations</span></h2>
       <p class="small muted">سجّل دخول أو اعمل حساب جديد</p>
     </div>
 
@@ -747,7 +747,8 @@ VIEWS.login = function () {
       ${(typeof API_DEMO === 'undefined' || API_DEMO) ? `<h3 style="font-size:14px;margin-bottom:8px">دخول تجريبي سريع</h3>` : `<h3 style="font-size:14px;margin-bottom:8px">دخول</h3>`}
       ${(typeof API_DEMO === 'undefined' || API_DEMO) ? `<button class="btn block" data-act="switch-demo" data-role="tenant">مستأجر — سلمى فتحي · 01000000014</button>
       <button class="btn aqua block" style="margin-top:8px" data-act="switch-demo" data-role="owner">مالك — عادل منصور · 01000000013</button>
-      <p class="tiny muted" style="margin-top:8px;text-align:center">رمز الدخول التجريبي: 123456</p>` : `<p class="tiny muted" style="margin:0">أدخل اسم المستخدم وكلمة المرور الخاصة بك.</p>`}
+      <button class="btn ghost block" style="margin-top:8px" data-act="switch-demo" data-role="company">شركة — ساحل للاستثمار العقاري · 01000000020</button>
+      <p class="tiny muted" style="margin-top:8px;text-align:center">الدخول التجريبي بضغطة واحدة — من غير كلمة مرور.</p>` : `<p class="tiny muted" style="margin:0">أدخل اسم المستخدم وكلمة المرور الخاصة بك.</p>`}
     </div>
 
     <div class="card pad" style="margin-top:12px">
@@ -807,17 +808,17 @@ ACTIONS['set-theme'] = function (el) { applyTheme(el.dataset.t); render(); };
 ACTIONS['owner-tab'] = function (t, d) { go(d.tab === 'props' ? '#/owner/props' : (d.tab === 'bookings' ? '#/owner/bookings' : (d.tab === 'analytics' ? '#/owner/analytics' : '#/owner'))); };
 ACTIONS['switch-demo'] = async function (t, d) {
   const role = d.role || 'tenant';
-  const uname = role === 'owner' ? '01000000013' : '01000000014';
+  const uname = role === 'owner' ? '01000000013' : (role === 'company' ? '01000000020' : '01000000014');
   try {
     await apiLogin(uname, '123456');
   } catch (e) { toast(e.message || 'الدخول التجريبي متوقف'); return; }
   closeSheet();
-  go(role === 'owner' ? '#/owner' : role === 'admin' ? '#/admin' : '#/home');
+  go(role === 'owner' ? '#/owner' : role === 'admin' ? '#/admin' : (role === 'company' ? '#/company' : '#/home'));
   const u = me();
   if (typeof isEN === 'function' && isEN()) {
     toast('Demo: signed in as ' + (role === 'owner' ? 'owner' : role === 'admin' ? 'admin' : 'tenant') + (u ? ', ' + u.name : ''));
   } else {
-  toast('تجربة: دخلت بحساب ' + (role === 'owner' ? 'مالك' : role === 'admin' ? 'إدارة' : 'مستأجر') + (u ? ' — ' + u.name : ''));
+  toast('تجربة: دخلت بحساب ' + (role === 'owner' ? 'مالك' : role === 'admin' ? 'إدارة' : (role === 'company' ? 'شركة' : 'مستأجر')) + (u ? ' — ' + u.name : ''));
   }
   render();
 };

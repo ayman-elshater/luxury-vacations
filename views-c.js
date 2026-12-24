@@ -16,11 +16,18 @@ let ADM_FILTER = null;
 function admRange() {
   if (ADM_FILTER) return ADM_FILTER;
   const to = today();
-  ADM_FILTER = { level: 'month', from: addDays(to, -364), to: to };
+  const d = new Date(to + 'T12:00:00');
+  d.setMonth(d.getMonth() - 11); d.setDate(1);
+  const from = d.toISOString().slice(0, 10);
+  ADM_FILTER = { level: 'month', from: from, to: to };
   return ADM_FILTER;
 }
+/* البداية لازم تكون قبل النهاية دايمًا — لو اتعكسوا بنبدّلهم */
 function admSetRange(level, from, to) {
-  ADM_FILTER = { level: level, from: from || today(), to: to || today() };
+  let a = from || today();
+  let b = to || today();
+  if (a > b) { const t = a; a = b; b = t; }
+  ADM_FILTER = { level: level, from: a, to: b };
 }
 
 function admBuckets(level, from, to) {
@@ -310,6 +317,7 @@ ACTIONS['adm-dates'] = function () {
     onMount: (root) => {
       root.querySelector('#admGo').addEventListener('click', () => {
         const a = root.querySelector('#admFrom').value, b = root.querySelector('#admTo').value;
+        if (a && b && a > b) toast('تاريخ البداية لازم يكون قبل النهاية — بدّلتهم');
         admSetRange(f.level, a || f.from, b || f.to);
         closeSheet();
         render();

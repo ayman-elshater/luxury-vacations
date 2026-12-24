@@ -39,14 +39,19 @@
 
   function docsOf(u) { const d = coOf(u).docs || []; return [d[0] || null, d[1] || null, d[2] || null]; }
 
+  const DEMO_DOCS = (typeof API_DEMO === 'undefined') ? true : !!API_DEMO;
+
   function docRow(u, i) {
     const d = docsOf(u)[i];
-    return '<label class="card pad flat row between" style="align-items:center;gap:8px">' +
+    const tail = DEMO_DOCS
+      ? '<span class="tiny muted">نموذج تجريبي</span>'
+      : '<input type="file" accept="image/*" data-act="co-doc" data-i="' + i + '" style="display:none">' +
+        '<button class="btn ghost sm" data-act="co-pick" data-i="' + i + '">' + (d ? 'تغيير' : 'اختيار') + '</button>';
+    return '<div class="card pad flat row between" style="align-items:center;gap:8px">' +
       '<span class="small">' + DOC_NAMES[i] + '</span>' +
-      '<span class="tiny ' + (d ? 'badge ok' : 'muted') + '">' + (d ? 'مرفوع' : 'ارفع صورة') + '</span>' +
-      '<input type="file" accept="image/*" data-act="co-doc" data-i="' + i + '" style="display:none">' +
-      '<button class="btn ghost sm" data-act="co-pick" data-i="' + i + '">' + (d ? 'تغيير' : 'اختيار') + '</button>' +
-      '</label>';
+      '<span class="tiny ' + (d ? 'badge ok' : 'muted') + '">' + (d ? 'مرفوع' : (DEMO_DOCS ? 'لسه' : 'ارفع صورة')) + '</span>' +
+      tail +
+      '</div>';
   }
 
   VIEWS.company = function () {
@@ -72,6 +77,8 @@
       '<label class="field"><span>رقم الترخيص (اختياري)</span><input id="coLic" value="' + esc(co.lic || '') + '"></label>' +
       '<div class="small muted" style="margin:8px 0 4px">مستندات مطلوبة: البطاقة الضريبية والسجل التجاري (الترخيص اختياري)</div>' +
       '<div class="stack" style="gap:6px">' + [0, 1, 2].map((i) => docRow(u, i)).join('') + '</div>' +
+      (DEMO_DOCS ? '<button class="btn ghost block" data-act="co-sample" style="margin-top:8px">استخدام النماذج التجريبية للمستندات</button>' +
+        '<div class="tiny muted" style="margin-top:4px">النسخة التجريبية بتستخدم نماذج جاهزة، ومفيش رفع صور حقيقية.</div>' : '') +
       '<button class="btn block" data-act="co-submit" style="margin-top:10px">' + (st === 'pending' ? 'تحديث الطلب' : 'إرسال طلب التوثيق') + '</button>' +
       '<div class="tiny muted" style="margin-top:6px">تُحفَظ المستندات مع حساب الشركة على السيرفر، ولا تظهر لغير الإدارة.</div>' +
       '</div>';
@@ -125,6 +132,39 @@
       } catch (err) { toast(err.message || 'الرفع فشل'); }
     });
   });
+
+  /* نماذج مستندات جاهزة للنسخة التجريبية (مفيش رفع صور حقيقية) */
+  function sampleDoc(title, sub) {
+    const c = document.createElement('canvas');
+    c.width = 640; c.height = 400;
+    const x = c.getContext('2d');
+    x.fillStyle = '#fbfaf7'; x.fillRect(0, 0, 640, 400);
+    x.strokeStyle = '#c9c5b9'; x.lineWidth = 6; x.strokeRect(12, 12, 616, 376);
+    x.fillStyle = '#0b3b45';
+    x.font = 'bold 30px sans-serif'; x.direction = 'rtl'; x.textAlign = 'center';
+    x.fillText(title, 320, 90);
+    x.font = '20px sans-serif'; x.fillStyle = '#5b6b6e';
+    x.fillText(sub, 320, 135);
+    x.strokeStyle = '#e3ded2'; x.lineWidth = 2;
+    for (let i = 0; i < 6; i++) { x.beginPath(); x.moveTo(80, 185 + i * 28); x.lineTo(560, 185 + i * 28); x.stroke(); }
+    x.beginPath(); x.arc(520, 330, 42, 0, Math.PI * 2); x.strokeStyle = '#2fc3bd'; x.lineWidth = 3; x.stroke();
+    x.font = 'bold 15px sans-serif'; x.fillStyle = '#2fc3bd';
+    x.fillText('نموذج', 520, 328); x.fillText('تجريبي', 520, 348);
+    return c.toDataURL('image/jpeg', 0.85);
+  }
+
+  ACTIONS['co-sample'] = async function () {
+    const subs = ['نموذج تجريبي — بيانات وهمية', 'نموذج تجريبي — بيانات وهمية', 'نموذج تجريبي — بيانات وهمية'];
+    try {
+      for (let i = 0; i < 3; i++) {
+        const dataUrl = sampleDoc(DOC_NAMES[i], subs[i]);
+        await apiReq('POST', '/api/company/doc', { index: i, name: 'sample-' + (i + 1) + '.jpg', dataUrl: dataUrl });
+      }
+      await apiSync();
+      render();
+      toast('تم تجهيز النماذج التجريبية');
+    } catch (e) { toast(e.message || 'تعذر تجهيز النماذج'); }
+  };
 
   ACTIONS['co-submit'] = async function () {
     const v = (id) => { const x = document.getElementById(id); return x ? x.value.trim() : ''; };

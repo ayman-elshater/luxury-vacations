@@ -1447,7 +1447,28 @@ function ensureDemoAdmin() {
   console.log('demo admin account created: ' + phone);
 }
 
+/* حسابات الدخول التجريبي السريع: لازم تدخل بضغطة واحدة من غير كلمة مرور */
+function ensureDemoAccounts() {
+  if (!DEMO_MODE) return;
+  const demo = [
+    { id: 'u-owner-demo', role: 'owner', phone: '01000000013', name: 'عادل منصور', pass: '123456' },
+    { id: 'u-tenant-demo', role: 'tenant', phone: '01000000014', name: 'سلمى فتحي', pass: '123456' }
+  ];
+  demo.forEach((d) => {
+    const row = db.prepare('SELECT * FROM accounts WHERE lower(username)=lower(?)').get(d.phone);
+    if (row) {
+      if (!checkPassword(d.pass, row.pass)) db.prepare('UPDATE accounts SET pass=? WHERE id=?').run(hashPassword(d.pass), row.id);
+      return;
+    }
+    const data = { name: d.name, phone: d.phone, nationalId: '', instaPay: '', since: todayCairo(), verified: true, idDoc: null };
+    db.prepare('INSERT INTO accounts(id,role,username,pass,data,created_at) VALUES(?,?,?,?,?,?)')
+      .run(d.id, d.role, d.phone, hashPassword(d.pass), JSON.stringify(data), nowISO());
+    console.log('demo account created: ' + d.phone + ' (' + d.role + ')');
+  });
+}
+
 seedIfEmpty();
 try { ensureDemoCompany(); } catch (e) { console.error('company seed', e && e.message); }
 try { ensureDemoAdmin(); } catch (e) { console.error('admin seed', e && e.message); }
+try { ensureDemoAccounts(); } catch (e) { console.error('demo accounts', e && e.message); }
 server.listen(PORT, () => console.log('Luxury Vacations server on :' + PORT + ' (demo=' + DEMO_MODE + ', data=' + DATA_DIR + ')'));

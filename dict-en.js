@@ -407,7 +407,7 @@ const EN_DICT = {
   "الضمان بيُحتجز ومش بيرجع لك غير بعد ما المستأجر يأكد استلام العقار بنفس الحالة المذكورة في الإعلان. ولو تراجعت عن التسليم او لغيت الحجز، بيتخصم الضمان تعويضًا للمستأجر ويحول له.": "The guarantee is held and is not returned to you until the renter confirms handover of the property in the condition stated in the listing. If you back out of the handover or cancel the booking, the guarantee is deducted as compensation for the renter and transferred to them.",
   "وتأكيدك الحجز وسدادك الضمان يعتبر اقرار منك بالموافقة على هذا الشرط.": "Confirming the booking and paying the guarantee counts as your acceptance of this condition.",
   "تقدر تسدد الآن": "You can pay now",
-  "أهلًا بيك في ": "Welcome to ",
+  "أهلًا بك في ": "Welcome to ",
   "مستحق النهاردة": "Due today",
   "ادفع": "Pay",
   "المراحل المتبقية": "Remaining instalments",
