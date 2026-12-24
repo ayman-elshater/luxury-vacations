@@ -1,12 +1,16 @@
 /* ===========================================================
-   ساحلي — تقرير إيرادات المالك للضرائب (طباعة + إكسيل)
+   تقرير إيرادات المالك للضرائب (طباعة + PDF + إكسيل)
    نفس أرقام الشاشة: الوحدة/القرية، عدد الليالي، الإيراد، الصافي.
    مفيش هنا أي حاجة عن مصاريف التطبيق أو عمولته — دي فلوس المنصة،
    والمستأجر اللي بيدفعها، ومش بتتخصم من إيراد المالك.
    =========================================================== */
 
-/* الحالة اللي بتتحسب إيراد: كل حجز مش ملغي */
-const TAX_DEAD_STATES = ['cancelled_tenant', 'cancelled_owner', 'cancelled_timeout', 'declined'];
+/* الحالات اللي بيدخل فيها فلوس للمالك فعلًا.
+   التطبيق بيحوّل جدية الحجز للمالك في حالة «مكتمل» بس — بعد ما المستأجر
+   يأكد استلام الوحدة (سجل الحجز بيقول: «تم تحويل جدية الحجز للمالك»).
+   أي حالة قبل كده (بانتظار المالك / بانتظار الضمان / مؤكد / تم التسليم)
+   فلوسها لسه محتجزة عند المنصة ومش دخل للمالك. والملغي والمرتجع برّه التقرير. */
+const TAX_PAID_STATES = ['completed'];
 
 function taxRentOf(b) { return (b.base != null ? b.base : (b.rent || 0) - (b.fee || 0)); }
 
@@ -21,7 +25,7 @@ function ownerTaxData(u) {
   const to = (typeof AN_TO !== 'undefined' && AN_TO) || anDefaultTo(mine);
   const rows = mine
     .filter((b) => anIn(b, from, to))
-    .filter((b) => TAX_DEAD_STATES.indexOf(b.state) === -1)
+    .filter((b) => TAX_PAID_STATES.indexOf(b.state) > -1)
     .slice()
     .sort((a, b) => (a.checkIn < b.checkIn ? -1 : 1))
     .map((b) => {
@@ -77,7 +81,6 @@ function taxReportHtml(d) {
       <span class="tax-logo">${I.logo}</span>
       <div>
         <b>Luxury Vacations</b>
-        <span class="tiny">ساحلي — حجز شاليهات وفيلات السواحل</span>
       </div>
     </div>
     <div class="tax-title">
@@ -116,8 +119,7 @@ function taxReportHtml(d) {
     <div><span>صافي المستحق للمالك</span><b>${money(d.rent)}</b></div>
   </div>
 
-  <p class="tax-note">المبالغ دي إيجار وحداتك اللي بيوصلك من الحجوزات على التطبيق في الفترة المختارة. المصاريف الإدارية للتطبيق يدفعها المستأجر زيادة على الإيجار، ومش بتتخصم من إيرادك ومش داخلة في الأرقام دي.</p>
-  <p class="tax-note">الحجوزات الملغية مش داخلة في التقرير.</p>
+  <p class="tax-note">التقرير بيضم الحجوزات اللي مبلغها اتحوّل لحسابك في الفترة المختارة. الحجوزات اللي لسه بانتظار التأكيد أو التسليم أو استلام المستأجر مش داخلة، والملغية مش داخلة.</p>
 
   <div class="tax-foot">
     <span>Luxury Vacations — نسخة تجريبية (بيانات وهمية)</span>
@@ -219,7 +221,7 @@ function taxXlsxBytes(d) {
   const stamp = isoDate(now.toISOString()) + ' ' + String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
   const rows = [];
   const add = (cells, bold) => rows.push({ cells: cells, bold: !!bold });
-  add(['Luxury Vacations — ساحلي'], true);
+  add(['Luxury Vacations'], true);
   add(['تقرير إيرادات المالك — لتقديمه في إقرار ضريبة الدخل'], true);
   add(['المالك', u.name]);
   add(['الفترة', d.from + ' — ' + d.to]);
@@ -235,7 +237,7 @@ function taxXlsxBytes(d) {
   });
   add(['', '', '', '', '', '', 'الإجمالي', '', d.nights, d.rent, ''], true);
   add([]);
-  add(['ملاحظة: المبالغ هي إيراد المالك من الحجوزات. المصاريف الإدارية للتطبيق يدفعها المستأجر ولا تُخصم من هذا الإيراد. الحجوزات الملغية غير محتسبة.']);
+  add(['ملاحظة: التقرير يضم الحجوزات التي حُوّل مبلغها إلى حساب المالك بعد تأكيد المستأجر استلام الوحدة. الحجوزات المنتظرة للتأكيد أو التسليم أو الاستلام غير محتسبة، والملغية غير محتسبة.']);
   add(['نسخة تجريبية — بيانات وهمية']);
 
   const sheetRows = rows.map((r, ri) => {
@@ -406,7 +408,7 @@ function taxPdfPageHead(ctx, d, first) {
   taxPdfText(ctx, 'LV', lgX + 23, 60, { font: taxPdfFont(17, 800), color: '#ffffff', align: 'center' });
   const brandR = lgX - 12;
   taxPdfText(ctx, 'Luxury Vacations', brandR, 48, { font: taxPdfFont(21, 800), color: '#08333c' });
-  taxPdfText(ctx, 'ساحلي — حجز شاليهات وفيلات السواحل', brandR, 72, { font: taxPdfFont(13), color: '#5c7a7d' });
+
 
   taxPdfText(ctx, 'تقرير إيرادات المالك', TAX_PDF_M, 50, { font: taxPdfFont(23, 800), color: '#08333c', align: 'left' });
   taxPdfText(ctx, first ? 'لتقديمه في إقرار ضريبة الدخل' : 'تكملة — ' + taxPeriodLabel(d), TAX_PDF_M, 74, { font: taxPdfFont(13), color: '#5c7a7d', align: 'left' });
@@ -504,7 +506,7 @@ function taxPdfSummary(ctx, d, top) {
 
 function taxPdfNotes(ctx, top) {
   const font = taxPdfFont(12.5);
-  const lines = taxPdfWrap(ctx, 'المبالغ دي إيجار وحداتك اللي بيوصلك من الحجوزات على التطبيق في الفترة المختارة. المصاريف الإدارية للتطبيق يدفعها المستأجر زيادة على الإيجار، ومش بتتخصم من إيرادك ومش داخلة في الأرقام دي. الحجوزات الملغية مش داخلة في التقرير.', TAX_PDF_W - TAX_PDF_M * 2, font);
+  const lines = taxPdfWrap(ctx, 'التقرير بيضم الحجوزات اللي مبلغها اتحوّل لحسابك في الفترة المختارة. الحجوزات اللي لسه بانتظار التأكيد أو التسليم أو استلام المستأجر مش داخلة، والملغية مش داخلة.', TAX_PDF_W - TAX_PDF_M * 2, font);
   let y = top + 22;
   lines.forEach((ln) => { taxPdfText(ctx, ln, TAX_PDF_W - TAX_PDF_M, y, { font: font, color: '#5c7a7d' }); y += 19; });
   return y;

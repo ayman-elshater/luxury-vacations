@@ -1,9 +1,9 @@
-/* build v188 */
+/* build v189 */
 /* ساحلي — service worker
    استراتيجية الشبكة أولًا: التطبيق بيجيب أحدث نسخة من الشبكة دايمًا،
    والكاش بيُستخدم للعمل بدون إنترنت فقط. رفع رقم الكاش مع كل نشر
    بيمسح النسخة القديمة من الأجهزة اللي فتحت التطبيق قبل كده. */
-const CACHE = 'lv-v227';
+const CACHE = 'lv-v228';
 const START_CACHE = 'lv-start-v1';
 const START_PAGE = '/_start/start.html';
 const ASSETS = [
