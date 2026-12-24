@@ -3,10 +3,11 @@
    بيشتغل أول ما حد يفتح التطبيق، والتطبيق بيحمّل تحته في نفس الوقت.
    فيه زرار «تخطي» ظاهر من أول لحظة، والصوت مقفول في الأول
    (قواعد المتصفح على الموبايل) وفيه زرار لتشغيل الصوت.
-   الفيلم للرئيسية بس، ومرة واحدة في التحميل: بيتقرر من الراوت اللي الراوتر نفسه
-   رندر عليه، مش من مؤقّت. لو الصفحة اتفتحت على صفحة داخلية (أو اتعمل لها refresh
-   وهي جوّه)، الفيلم مبيظهرش خالص — ولو المستخدم رجع الرئيسية بعد كده في نفس
-   التحميل، بيظهر ساعتها.
+   الفيلم مرة واحدة في الجلسة، وبس لو الدخول كان على الرئيسية: بيتقرر من الراوت
+   اللي الراوتر نفسه رندر عليه، مش من مؤقّت. الجلسة متعلّمة في sessionStorage،
+   فإعادة تحميل الرئيسية مابتشغّلوش تاني، والرجوع للرئيسية من صفحة داخلية في نفس
+   الجلسة مابيشغّلوش، والدخول على صفحة داخلية بيخلّي الجلسة كلها من غير فيلم.
+   فتح التطبيق من جديد (جلسة جديدة) بيرجّعه مرة واحدة.
    =========================================================== */
 
 (function () {
@@ -169,31 +170,36 @@
   wire();
   window.addEventListener('lv-ready', wire);
 
-  /* التشغيل: بنستنى الراوتر يقول إيه الراوت اللي رندر عليه، وبعد كده بس بنقرر.
-     - التحميل بدأ على الرئيسية → الفيلم بيشتغل.
-     - التحميل بدأ على صفحة داخلية (refresh أو لينك مباشر) → مفيش فيلم خالص،
-       وأول ما المستخدم يرجع الرئيسية في نفس التحميل بيشتغل ساعتها.
-     - مرة واحدة بس في التحميل. */
-  let played = false;
-  const tryStart = () => {
-    if (played || el) return;
+  /* التشغيل: قرار واحد في بداية الجلسة، على الراوت اللي الراوتر نفسه رندر عليه.
+     - الدخول على الرئيسية → الفيلم بيشتغل مرة واحدة، والجلسة بتتعلم.
+     - الدخول على أي صفحة تانية → مفيش فيلم في الجلسة كلها (والرجوع للرئيسية بعدها ساكت).
+     - إعادة تحميل أي صفحة، والرئيسية منها، مابتشغّلوش: الجلسة متعلّمة من أول دخول. */
+  const SESSION_KEY = 'lv_intro_entry';
+  const entrySeen = () => { try { return sessionStorage.getItem(SESSION_KEY) === '1'; } catch (e) { return false; } };
+  const markEntry = () => { try { sessionStorage.setItem(SESSION_KEY, '1'); } catch (e) {} };
+  let entryDecided = false;
+
+  const decideEntry = () => {
+    if (entryDecided) return;
+    entryDecided = true;
+    if (entrySeen()) return;
+    markEntry();
     if (resolvedRoute() !== 'home') return;
     const appEl = document.getElementById('app');
     const shown = appEl ? appEl.getAttribute('data-route') : '';
     if (shown && shown !== 'home') return;
-    played = true;
     if (document.getElementById('intro')) return;
     Intro.show();
   };
 
   window.addEventListener('lv-route', (e) => {
     const name = (e && e.detail && e.detail.name) || '';
-    if (name && name !== 'home') { if (el) close('route'); return; }
-    if (name === 'home') { try { tryStart(); } catch (e2) {} }
+    if (!entryDecided) { decideEntry(); return; }
+    if (name && name !== 'home' && el) close('route');
   });
 
   /* احتياطي لو الراوتر ما بعتش إشارة (خطأ في الرندر مثلًا): نفس الشروط بالظبط */
-  const fallback = () => setTimeout(() => { try { tryStart(); } catch (e) {} }, 500);
+  const fallback = () => setTimeout(() => { try { decideEntry(); } catch (e) {} }, 500);
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fallback);
   else fallback();
 
