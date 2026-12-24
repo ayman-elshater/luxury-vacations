@@ -76,6 +76,15 @@ function anBuckets(period) {
 }
 
 const anIn = (b, from, to) => (b.checkIn || '') >= from && (b.checkIn || '') <= to;
+
+/* نهاية الفترة الافتراضية: النهاردة أو آخر حجز جاي، أيهم أبعد.
+   الحجز بيتعمل قبل الإقامة، فلو الفترة وقفت عند النهاردة كل حجز لسه ما بدأش
+   كان بيتشال من كل الأرقام — والداشبورد كان بيقرا أصفار وده مش صح. */
+function anDefaultTo(mine) {
+  const t = today();
+  const last = (mine || []).map((b) => b.checkIn || '').filter(Boolean).sort().slice(-1)[0] || '';
+  return last > t ? last : t;
+}
 /* تاريخ بالسنة على الطرفين دايمًا — من غير فاصل آلاف في السنة */
 const anDay = (iso) => {
   const q = String(iso || '').split('-').map(Number);
@@ -192,7 +201,7 @@ function anOwnerInner(u) {
   const nowD = new Date(today() + 'T12:00:00');
   const defFrom = isoOf(new Date(nowD.getFullYear(), nowD.getMonth() - 11, 1));
   const from = AN_FROM || defFrom;
-  const to = AN_TO || today();
+  const to = AN_TO || anDefaultTo(mine);
   const buckets = anBucketsIn(AN_PERIOD, from, to);
   const years = mine.map((b) => Number(String(b.checkIn || '').slice(0, 4))).filter((y) => y > 2000);
   const y1 = Math.max.apply(null, years.concat([Number(String(to).slice(0, 4))]));
@@ -202,8 +211,10 @@ function anOwnerInner(u) {
   const winRent = inWin.reduce((s, b) => s + rentOf(b), 0);
   const winNights = inWin.reduce((s, b) => s + (b.nights || 0), 0);
   const avgNight = winNights ? Math.round(winRent / winNights) : 0;
+  /* منتظر تأكيدك = المالك لسه ما أكدش (حتى لو الضمان اتدفع).
+     مؤكد = المالك أكد (حتى لو ضمانه لسه ما اتدفعش: awaiting_guarantee = التأكيد تم والضمان ناقص). */
   const waiting = inWin.filter((b) => b.state === 'awaiting_owner').length;
-  const confirmed = inWin.filter((b) => ['confirmed', 'handed_over', 'completed'].indexOf(b.state) > -1).length;
+  const confirmed = inWin.filter((b) => ['confirmed', 'handed_over', 'completed', 'awaiting_guarantee'].indexOf(b.state) > -1).length;
 
   const rentChart = anChart(buckets,
     (b) => inWin.filter((x) => anIn(x, b.from, b.to)).reduce((s, x) => s + rentOf(x), 0),
@@ -273,7 +284,7 @@ function anOwnerInner(u) {
       <div class="small" style="margin-top:6px">الفترة المختارة: <b>${anDay(from)} — ${anDay(to)}</b> · ${fmt(winNights)} ليلة</div>
       <div class="row" style="gap:8px;margin-top:8px">
         <button class="btn sand sm" data-act="an-apply">طبّق الفلتر</button>
-        <button class="btn ghost sm" data-act="an-reset">آخر ١٢ شهر</button>
+        <button class="btn ghost sm" data-act="an-reset">الفترة الافتراضية</button>
       </div>
     </div>
 
@@ -307,7 +318,7 @@ function anOwnerInner(u) {
       ${topUnit ? `<div class="an-top"><b>أعلى وحدة: ${esc(topUnit.name)}</b><div class="tiny">${money(topUnit.v)} · ${toArSafe(Math.round(topUnit.share))}٪ من إيجار الفترة · ${fmt(topUnit.n)} ليلة</div></div>` : ''}
     </div>
 
-    <p class="footnote">كل الأرقام من حجوزات وحداتك، بإيجار الليالي فقط. الحجوزات بتتوزّع على الفترة حسب تاريخ الدخول.</p>
+    <p class="footnote">كل الأرقام من حجوزات وحداتك، بإيجار الليالي فقط. الحجوزات بتتوزّع على الفترة حسب تاريخ الدخول. الفترة الافتراضية من ١٢ شهر فات لآخر حجز جاي، عشان الحجوزات اللي لسه جاية تتحسب.</p>
   `;
 }
 
@@ -321,7 +332,7 @@ function anInner(u, isOwner) {
   const nowD = new Date(today() + 'T12:00:00');
   const defFrom = isoOf(new Date(nowD.getFullYear(), nowD.getMonth() - 11, 1));
   const from = AN_FROM || defFrom;
-  const to = AN_TO || today();
+  const to = AN_TO || anDefaultTo(mine);
   const buckets = anBucketsIn(AN_PERIOD, from, to);
   const years = mine.map((b) => Number(String(b.checkIn || '').slice(0, 4))).filter((y) => y > 2000);
   const y1 = Math.max.apply(null, years.concat([Number(String(to).slice(0, 4))]));
@@ -406,7 +417,7 @@ function anInner(u, isOwner) {
       <div class="small" style="margin-top:6px">الفترة المختارة: <b>${anDay(from)} — ${anDay(to)}</b> · ${fmt(winNights)} ليلة</div>
       <div class="row" style="gap:8px;margin-top:8px">
         <button class="btn sand sm" data-act="an-apply">طبّق الفلتر</button>
-        <button class="btn ghost sm" data-act="an-reset">آخر ١٢ شهر</button>
+        <button class="btn ghost sm" data-act="an-reset">الفترة الافتراضية</button>
       </div>
     </div>
 

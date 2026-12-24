@@ -14,6 +14,8 @@ const EN_DICT = {
   'لحد': 'To',
   'طبّق الفلتر': 'Apply filter',
   'آخر ١٢ شهر': 'Last 12 months',
+  'الفترة الافتراضية': 'Default period',
+  'كل الأرقام من حجوزات وحداتك، بإيجار الليالي فقط. الحجوزات بتتوزّع على الفترة حسب تاريخ الدخول. الفترة الافتراضية من ١٢ شهر فات لآخر حجز جاي، عشان الحجوزات اللي لسه جاية تتحسب.': 'All figures come from your unit bookings, on the nightly rent only. Bookings fall into the period by check-in date. The default period runs from 12 months back to the last upcoming booking, so future stays are counted.',
   'السنة الحالية': 'This year',
   'الصيف': 'Summer',
   'كل الفترة': 'All time',
