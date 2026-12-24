@@ -535,6 +535,7 @@ const I = {
   area: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="17" rx="2"/><path d="M8 3.5v3M3.5 8h3M16 20.5v-3M20.5 16h-3"/></svg>',
   wave: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M2 8q2.5-2.5 5 0t5 0 5 0 5 0"/><path d="M2 13q2.5-2.5 5 0t5 0 5 0 5 0"/><path d="M2 18q2.5-2.5 5 0t5 0 5 0 5 0"/></svg>',
   heart: '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 20s-7-4.6-7-9.4A3.9 3.9 0 0 1 12 8a3.9 3.9 0 0 1 7 2.6C19 15.4 12 20 12 20z"/></svg>',
+  share: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="M8.3 10.7 15.7 6.4M8.3 13.3l7.4 4.3"/></svg>',
   star: '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="m12 3.5 2.7 5.6 6.1.8-4.5 4.2 1.1 6-5.4-3-5.4 3 1.1-6L3.2 9.9l6.1-.8z"/></svg>',
   check: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7"/></svg>',
   lock: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10" width="15" height="11" rx="3"/><path d="M8 10V7.5a4 4 0 0 1 8 0V10"/></svg>',
@@ -737,6 +738,59 @@ function render() {
 /* ---------- الأحداث ---------- */
 const ACTIONS = {};
 
+/* ---------- مشاركة الإعلان ---------- */
+function shareLink(id, isEn) {
+  return location.origin + '/s/' + encodeURIComponent(id) + (isEn ? '?l=en' : '');
+}
+function shareLead(p, isEn) {
+  const mine = me() && me().id === p.ownerId;
+  if (isEn) return mine ? 'My chalet on Luxury Vacations: ' : 'Have a look at this chalet on Luxury Vacations: ';
+  return mine ? 'شاليهي على Luxury Vacations: ' : 'شوف الشاليه ده على Luxury Vacations: ';
+}
+ACTIONS.share = async function (t, d) {
+  const p = prop(d.id);
+  if (!p) return;
+  const isEn = (typeof EN_ON === 'function' && EN_ON());
+  const url = shareLink(p.id, isEn);
+  const lead = shareLead(p, isEn);
+  const line = lead + p.title;
+  if (navigator.share) {
+    try {
+      await navigator.share({ title: p.title, text: line, url: url });
+      return;
+    } catch (e) {
+      /* المستخدم قفل شيت المشاركة بنفسه: مفيش داعي نعرض بديل */
+      if (e && e.name === 'AbortError') return;
+      /* أي سبب تاني (متصفح مش مدعوم، أو الشيت مرفوض): نكمّل بالشيت بتاعنا */
+    }
+  }
+  const wa = 'https://wa.me/?text=' + encodeURIComponent(line + '\n' + url);
+  const tg = 'https://t.me/share/url?url=' + encodeURIComponent(url) + '&text=' + encodeURIComponent(line);
+  const fb = 'https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(url);
+  openSheet(`${sheetHead(isEn ? 'Share the listing' : 'شير الإعلان', p.title)}
+    <div class="stack" style="gap:8px">
+      <a class="btn block" href="${wa}" target="_blank" rel="noopener">${isEn ? 'WhatsApp' : 'واتساب'}</a>
+      <a class="btn ghost block" href="${fb}" target="_blank" rel="noopener">${isEn ? 'Facebook' : 'فيسبوك'}</a>
+      <a class="btn ghost block" href="${tg}" target="_blank" rel="noopener">${isEn ? 'Telegram' : 'تليجرام'}</a>
+      <button class="btn ghost block" id="shareCopy">${isEn ? 'Copy the link' : 'انسخ اللينك'}</button>
+      <p class="tiny muted" style="margin:2px 0 0">${isEn ? 'The link opens the unit page with its name and its photo.' : 'اللينك بيفتح صفحة الوحدة باسمها وصورتها.'}</p>
+    </div>`, {
+    onMount: (sh) => {
+      const b = sh.querySelector('#shareCopy');
+      if (!b) return;
+      b.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(url);
+          toast(isEn ? 'Link copied' : 'اتنسخ اللينك');
+        } catch (e) {
+          toast(isEn ? 'Copy is not available, select the link from the address bar' : 'النسخ مش متاح، اختار اللينك من شريط العنوان');
+        }
+      });
+    }
+  });
+};
+
+
 document.addEventListener('click', (e) => {
   const t = e.target.closest('[data-act]');
   if (!t) return;
@@ -767,6 +821,15 @@ function boot() {
   if (!DB.session && !localStorage.getItem('sahely_seen')) {
     localStorage.setItem('sahely_seen', '1');
   }
+  /* لينك المشاركة /s/<id> بيفتح صفحة الوحدة نفسها */
+  try {
+    const sm = location.pathname.match(/^\/s\/([^\/?#]+)\/?$/);
+    if (sm && !location.hash) {
+      const sid = decodeURIComponent(sm[1]);
+      history.replaceState(null, '', '/#/property/' + encodeURIComponent(sid));
+      location.hash = '#/property/' + encodeURIComponent(sid);
+    }
+  } catch (e) {}
   render();
   if (typeof apiBoot === 'function') apiBoot();
   if ('serviceWorker' in navigator) {

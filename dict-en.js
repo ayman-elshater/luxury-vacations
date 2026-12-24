@@ -1093,4 +1093,11 @@ const EN_DICT = {
   "المحادثة": "Chat",
   "اكتب رسالتك": "Write your message",
   "السبب: منع تبادل أرقام التليفونات والاتفاق خارج التطبيق.": "Reason: sharing phone numbers and arranging anything outside the app is not allowed.",
+  "شير الإعلان": "Share the listing",
+  "شير": "Share",
+  "انسخ اللينك": "Copy the link",
+  "اتنسخ اللينك": "Link copied",
+  "النسخ مش متاح، اختار اللينك من شريط العنوان": "Copy is not available, select the link from the address bar",
+  "اللينك بيفتح صفحة الوحدة باسمها وصورتها.": "The link opens the unit page with its name and its photo.",
+  "اللينك بيفتح صفحة الوحدة باسمها وصورتها": "The link opens the unit page with its name and its photo",
 };

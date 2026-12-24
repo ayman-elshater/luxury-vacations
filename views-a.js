@@ -523,6 +523,7 @@ VIEWS.property = function (parts) {
       ${gal.length ? `<img class="ph-img" src="img/${gal[idx]}.jpg" alt="" onerror="this.remove()">` : `<div class="ph-none" style="background:var(--surface-2);min-height:200px"></div>`}
       <span class="tag">صورة توضيحية</span>
       <button type="button" class="fav fav-lg ${isFav(p.id) ? 'on' : ''}" data-act="toggle-fav" data-id="${p.id}" aria-pressed="${isFav(p.id) ? 'true' : 'false'}" aria-label="${isFav(p.id) ? 'شيل من المفضلة' : 'أضف للمفضلة'}">${heartSvg(isFav(p.id), 20)}</button>
+      <button type="button" class="fav fav-lg share-lg" data-act="share" data-id="${p.id}" aria-label="شير الإعلان" title="شير الإعلان">${I.share}</button>
     </div>
     ${gal.length > 1 ? `<div class="thumbs">
       ${gal.map((g, i) => `<button class="${i === idx ? 'on' : ''}" data-act="gal" data-id="${p.id}" data-i="${i}"><img src="img/${g}.jpg" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:10px;display:block" onerror="this.remove()"></button>`).join('')}
@@ -547,6 +548,9 @@ VIEWS.property = function (parts) {
 
       <div class="hr"></div>
       <div class="pill-row">${p.amenities.map((a) => `<span class="amen">${esc(a)}</span>`).join('')}</div>
+      <div class="row" style="gap:8px;margin-top:10px">
+        <button class="btn ghost" style="flex:1" data-act="share" data-id="${p.id}">${I.share} شير الإعلان</button>
+      </div>
 
       <div class="hr"></div>
       <div class="note info small">${ruleText}</div>

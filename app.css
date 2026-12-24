@@ -634,3 +634,7 @@ html[data-theme="dark"] .prop .pc-title,html[data-theme="dark"] .prop b{color:va
 @keyframes goldshine{0%{background-position:0% 50%}100%{background-position:200% 50%}}
 @media (prefers-reduced-motion: reduce){.goldshine{animation:none;background-position:35% 50%}}
 @media print{.goldshine{background:none!important;color:#8a6a1f!important;-webkit-text-fill-color:#8a6a1f!important;animation:none!important}}
+
+/* زر المشاركة جانب زر المفضلة على صورة الوحدة */
+.fav.fav-lg.share-lg{inset-inline-start:58px}
+[dir="ltr"] .fav.fav-lg.share-lg{inset-inline-start:auto;right:58px}

@@ -735,6 +735,101 @@ function openSSE(req, res) {
   res.on('error', done);
 }
 
+/* ---------------- مشاركة الإعلان ----------------
+   لينك المشاركة: /s/<id> — نفس التطبيق، بس الصفحة بتطلع برأس معاينة (og / twitter)
+   عشان واتساب وفيسبوك يوروا اسم الوحدة وصورتها بدل ما يوروا لينك جاف. */
+let SHARE_IMG = { photo: {}, gallery: {}, images: {} };
+try {
+  const src = fs.readFileSync(path.join(ROOT, 'unit-images.js'), 'utf8');
+  const win = {};
+  new Function('window', src)(win);
+  SHARE_IMG = { photo: win.UNIT_PHOTO || {}, gallery: win.UNIT_GALLERY || {}, images: win.UNIT_IMAGES || {} };
+} catch (e) { /* الخريطة اختيارية */ }
+
+function htmlEsc(v) {
+  return String(v == null ? '' : v)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+/* صورة المعاينة: صورة الوحدة لو موجودة، وبعدها صورة القرية/المنطقة، وبعدها شعار التطبيق */
+const AREA_IMG = { gouna: 'city-gouna', alamein: 'alamein-beach', 'north-coast': 'marassi-beach' };
+function areaImageName(p) {
+  const key = String((p && (p.city || p.location)) || '').toLowerCase();
+  return AREA_IMG[key] || 'marassi-beach';
+}
+function shareImageName(p) {
+  if (!p) return '';
+  const own = p.photo ? String(p.photo) : '';
+  /* صورة مرفوعة كـ data: مش هتشتغل عند واتساب/فيسبوك، فنستعمل صورة القرية */
+  if (own && own.indexOf('data:') !== 0 && own.indexOf('blob:') !== 0) return own;
+  const id = p.id;
+  const mapped = SHARE_IMG.photo[id] || SHARE_IMG.images[id] || ((SHARE_IMG.gallery[id] || [])[0]) || '';
+  return String(mapped || areaImageName(p));
+}
+
+function serveShare(req, res, id, lang) {
+  const host = String(req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0].trim();
+  const proto = (String(req.headers['x-forwarded-proto'] || 'https').split(',')[0].trim() || 'https');
+  const base = host ? proto + '://' + host : '';
+  const prop = id ? propertyById(id) : null;
+  const en = String(lang || '').toLowerCase() === 'en';
+  const title = prop ? String(prop.title || 'Luxury Vacations') : 'Luxury Vacations';
+  const nightly = prop && prop.nightly ? Number(prop.nightly) : 0;
+  const guests = prop && prop.guests ? Number(prop.guests) : 0;
+  const place = prop ? String(prop.location || '') : '';
+  const bits = [];
+  if (prop) {
+    if (en) {
+      if (place) bits.push(place);
+      if (guests) bits.push(guests + (guests === 1 ? ' guest' : ' guests'));
+      if (nightly) bits.push(nightly.toLocaleString('en-US') + ' EGP a night');
+      bits.push('booking deposit held and guaranteed');
+    } else {
+      if (place) bits.push(place);
+      if (guests) bits.push(guests + ' أفراد');
+      if (nightly) bits.push(nightly.toLocaleString('en-US') + ' ج.م / ليلة');
+      bits.push('جدية الحجز محتجزة ومضمونة');
+    }
+  } else {
+    bits.push(en
+      ? 'Book a chalet or villa on the coast: the deposit is held, the owner is guaranteed, and the money moves only after handover is confirmed.'
+      : 'احجز شاليه أو فيلا على الساحل: جدية الحجز محتجزة، ضمان للمالك، وتأكيد استلام قبل تحويل المبلغ.');
+  }
+  const desc = bits.join(' · ');
+  const imgName = shareImageName(prop);
+  const image = /^https?:\/\//i.test(imgName)
+    ? imgName
+    : (imgName ? base + '/img/' + imgName.split('/').map(encodeURIComponent).join('/') + '.jpg' : base + '/icon-512.png');
+  const url = base + '/s/' + encodeURIComponent(id || '') + (en ? '?l=en' : '');
+  const meta = [
+    '<meta property="og:type" content="website">',
+    '<meta property="og:site_name" content="Luxury Vacations">',
+    '<meta property="og:title" content="' + htmlEsc(title) + '">',
+    '<meta property="og:description" content="' + htmlEsc(desc) + '">',
+    '<meta property="og:url" content="' + htmlEsc(url) + '">',
+    '<meta property="og:image" content="' + htmlEsc(image) + '">',
+    '<meta property="og:image:alt" content="' + htmlEsc(title) + '">',
+    '<meta property="og:locale" content="' + (en ? 'en_US' : 'ar_EG') + '">',
+    '<meta name="twitter:card" content="summary_large_image">',
+    '<meta name="twitter:title" content="' + htmlEsc(title) + '">',
+    '<meta name="twitter:description" content="' + htmlEsc(desc) + '">',
+    '<meta name="twitter:image" content="' + htmlEsc(image) + '">',
+    '<link rel="canonical" href="' + htmlEsc(url) + '">'
+  ].join('\n');
+  fs.readFile(path.join(ROOT, 'index.html'), 'utf8', (err, html) => {
+    if (err) { res.writeHead(500, { 'content-type': 'text/plain; charset=utf-8' }); res.end('error'); return; }
+    let out = html
+      .replace(/<title>[\s\S]*?<\/title>/i, '<title>' + htmlEsc(title) + ' — Luxury Vacations</title>')
+      .replace('</head>', meta + '\n</head>');
+    if (prop) {
+      out = out.replace('<head>', '<head>\n<script>try{if(!location.hash){history.replaceState(null,"","/#/property/' +
+        encodeURIComponent(prop.id) + '");}}catch(e){}</script>');
+    }
+    res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' });
+    res.end(req.method === 'HEAD' ? '' : out);
+  });
+}
+
 const server = http.createServer(async (req, res) => {
   const u = new URL(req.url, 'http://localhost');
   const p = u.pathname;
@@ -766,6 +861,11 @@ const server = http.createServer(async (req, res) => {
     res.writeHead(200, { 'content-type': 'text/calendar; charset=utf-8', 'content-disposition': 'inline; filename="' + id + '.ics"', 'cache-control': 'no-store' });
     res.end(body);
     return;
+  }
+
+  /* لينك مشاركة الوحدة: صفحة التطبيق برأس معاينة لواتساب وفيسبوك */
+  if (p.indexOf('/s/') === 0 && (req.method === 'GET' || req.method === 'HEAD')) {
+    return serveShare(req, res, decodeURIComponent(p.slice(3)).replace(/\/+$/, ''), u.searchParams.get('l'));
   }
 
   if (!p.startsWith('/api/')) return serveStatic(req, res, p);

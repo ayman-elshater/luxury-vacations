@@ -172,6 +172,7 @@ VIEWS.owner = function (parts) {
             </div>
             <div style="display:flex;flex-direction:column;gap:6px">
               <a class="btn ghost sm" href="#/property/${p.id}">عرض</a>
+              <button class="btn ghost sm" data-act="share" data-id="${p.id}">${I.share} شير</button>
               <button class="btn sand sm" data-act="offer-open" data-id="${p.id}">${activeOffer(p) ? 'عدّل العرض' : 'اعمل عرض'}</button>
             </div>
           </div>
