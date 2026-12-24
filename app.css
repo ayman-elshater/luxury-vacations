@@ -80,6 +80,11 @@ body{padding-top:var(--topbar-h,56px)}
 .btn.block{width:100%}
 .btn[disabled]{opacity:.5;pointer-events:none}
 .btn-outline{display:inline-flex;align-items:center;gap:6px;border:1.5px solid var(--line);background:#fff;border-radius:11px;padding:8px 12px;font-size:13px;font-weight:700;color:var(--sea-800)}
+/* أزرار تقرير الضرائب: التلاتة في سطر واحد حتى على شاشة ٣٦٠ بكسل */
+.tax-btns{display:flex;gap:6px;margin-top:8px}
+.tax-btns .btn{flex:1 1 0;min-width:0;padding:8px 5px;font-size:11.5px;border-radius:10px;white-space:nowrap;gap:4px}
+.tax-btns .btn svg{width:14px;height:14px}
+@media (max-width:340px){.tax-btns .btn{font-size:10.5px;padding:7px 3px}}
 
 /* ---------- cards ---------- */
 .card{background:var(--card);border-radius:var(--r);box-shadow:var(--shadow-sm);overflow:hidden}
