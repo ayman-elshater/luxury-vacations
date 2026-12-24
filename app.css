@@ -647,3 +647,6 @@ html[data-theme="dark"] .prop .pc-title,html[data-theme="dark"] .prop b{color:va
 .id-slot-box { border: 1.5px dashed var(--line); border-radius: 12px; min-height: 92px; display: grid; place-items: center; background: var(--surface-2); overflow: hidden; }
 .id-slot-box img { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: 10px; }
 @media (max-width: 380px) { .id-slots { grid-template-columns: 1fr; } }
+
+.id-slot-actions { display: flex; gap: 6px; margin-top: 6px; }
+.id-slot-actions .btn { position: relative; overflow: hidden; flex: 1 1 0; justify-content: center; }

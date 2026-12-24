@@ -123,11 +123,34 @@ function idSlotBox(u, side, inputId) {
   <div class="id-slot">
     <div class="id-slot-head">${L.title}${has ? ' <span class="ok-tick">✓</span>' : ''}</div>
     <div class="id-slot-box" id="slot_${side}">${has ? '' : '<span class="tiny muted">مكان الصورة</span>'}</div>
-    <label class="btn ghost sm" style="position:relative;overflow:hidden;margin-top:6px;width:100%;justify-content:center">${has ? L.replace : L.upload}
-      <input type="file" accept="image/*" id="${inputId}" style="position:absolute;inset:0;opacity:0;font-size:0">
-    </label>
+    <div class="id-slot-actions">
+      <label class="btn ghost sm">صوّر
+        <input type="file" accept="image/*" capture="environment" id="cam_${side}" style="position:absolute;inset:0;opacity:0;font-size:0">
+      </label>
+      <label class="btn ghost sm">من المعرض
+        <input type="file" accept="image/*" id="${inputId}" style="position:absolute;inset:0;opacity:0;font-size:0">
+      </label>
+    </div>
   </div>`;
 }
+
+/* الحجز مقفول لحد ما البطاقة (الوش والضهر) تترفع — للمستأجر بس */
+async function idReadyForBooking(userId) {
+  const doc = await reconcileIdState(userId);
+  return !!(doc && doc.front && doc.back);
+}
+
+function openIdGateSheet() {
+  openSheet(`${sheetHead('بطاقتك قبل الحجز', 'مطلوبة مرة واحدة قبل أول حجز')}
+    <p class="small">لازم ترفع صورة بطاقة الرقم القومي — الوش والضهر — قبل ما تحجز. ده شرط لحماية المالك والمستأجر، وبيترفع مرة واحدة بس.</p>
+    <div class="note info small" style="margin-top:10px">تقدر تصوّرها بكاميرا الموبايل، أو تختارها من معرض الصور أو من السحابة.</div>
+    <button class="btn block" data-act="go-account" style="margin-top:12px">افتح حسابي وارفع البطاقة</button>`);
+}
+
+ACTIONS['go-account'] = function () {
+  closeSheet();
+  go('#/account');
+};
 
 const ID_STATUS = {
   incomplete: { label: 'ناقصة — لازم الوش والضهر', tone: 'danger' },

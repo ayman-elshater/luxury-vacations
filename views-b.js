@@ -360,8 +360,9 @@ VIEWS.account = function () {
   return {
     html, title: 'حسابي',
     mount: () => {
-      ['front', 'back'].forEach((side) => {
-        const el = document.getElementById(side === 'front' ? 'idFileFront' : 'idFileBack');
+      /* لكل ناحية طريقين: الكاميرا أو المعرض/السحابة */
+      [['front', 'cam_front'], ['front', 'idFileFront'], ['back', 'cam_back'], ['back', 'idFileBack']].forEach(([side, id]) => {
+        const el = document.getElementById(id);
         if (!el) return;
         el.addEventListener('change', async () => {
           const file = el.files && el.files[0];

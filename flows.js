@@ -5,7 +5,7 @@
 /* الدفع بقى في js/payments.js (بوابة موحدة + webhook) */
 
 /* ---------- مسار الحجز ---------- */
-ACTIONS['start-booking'] = function () {
+ACTIONS['start-booking'] = async function () {
   const p = prop(document.querySelector('[data-act="start-booking"]').dataset.id);
   const from = document.getElementById('qFrom').value;
   const to = document.getElementById('qTo').value;
@@ -13,6 +13,11 @@ ACTIONS['start-booking'] = function () {
   if (q.error) { toast(q.error); return; }
   const u = me();
   if (!u) { go('#/login'); return; }
+  /* المستأجر ميحجزش غير بعد ما يرفع وش وضهر بطاقته */
+  if (u.role !== 'owner' && u.role !== 'admin') {
+    const ready = await idReadyForBooking(u.id);
+    if (!ready) { openIdGateSheet(); return; }
+  }
 
   const reviewHtml = (b) => `
     ${sheetHead('مراجعة الحجز', 'راجع التفاصيل قبل الدفع')}
