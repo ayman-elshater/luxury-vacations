@@ -365,7 +365,7 @@ function settleCancellation(b, o, at) {
   const ref = 'cancel-' + b.id;
   const out = (b.pays || []).filter((x) => x.kind === 'guarantee')
     .map((x) => Object.assign({}, x, { status: 'returned' }));
-  if (o.toOwner > 0) out.push({ kind: 'deposit', amount: o.toOwner, status: 'forfeited', ref: ref, at: when });
+  if (o.toOwner > 0) out.push({ kind: 'deposit', amount: o.toOwner, base: o.toOwner, fee: 0, status: 'forfeited', ref: ref, at: when });
   if (o.appKeeps > 0) out.push({ kind: 'fee', amount: o.appKeeps, status: 'kept', ref: ref, at: when });
   if (o.refund > 0) out.push({ kind: 'refund', amount: o.refund, status: 'refunded', ref: ref, at: when });
   b.pays = out;

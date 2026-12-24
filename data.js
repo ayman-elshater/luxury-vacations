@@ -750,7 +750,7 @@ function seedData() {
     const done = own.filter((b) => b.state === 'completed').slice(-1)[0];
     const out = [];
     if (wait) out.push({ id: 'n1', to: 'u-owner1', read: false, at: wait.createdAt,
-      text: 'حجز جديد ' + wait.code + ' على «' + propOf(wait.propertyId).title + '». جدية الحجز ' + money(wait.deposit) + ' محتجزة ومضمونة لك، بانتظار تأكيدك.' });
+      text: 'حجز جديد ' + wait.code + ' على «' + propOf(wait.propertyId).title + '». جدية الحجز ' + money(wait.nightly || wait.deposit) + ' محتجزة ومضمونة لك، بانتظار تأكيدك.' });
     if (done) out.push({ id: 'n2', to: 'u-owner1', read: false, at: iso(now - 5 * day),
       text: 'أكدت ' + tenantName(done.tenantId) + ' استلام «' + propOf(done.propertyId).title + '». تم تحويل جدية الحجز لك وإرجاع الضمان.' });
     return out;

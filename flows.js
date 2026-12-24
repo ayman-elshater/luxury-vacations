@@ -324,7 +324,7 @@ ACTIONS['owner-confirm'] = function (t, d) {
     <div class="card pad flat">
       <div class="kv"><span>العقار</span><b>${esc(p.title)}</b></div>
       <div class="kv"><span>التواريخ</span><b>${fmtDateShort(b.checkIn)} ${dateArrow()} ${fmtDateShort(b.checkOut)}</b></div>
-      <div class="kv"><span>جدية المستأجر (محتجزة ومضمونة لك)</span><b>${money(b.deposit)}</b></div>
+      <div class="kv"><span>جدية المستأجر (محتجزة ومضمونة لك)</span><b>${money(b.nightly || b.deposit)}</b></div>
       <div class="kv total"><span>ضمان المالك المطلوب الآن</span><b>${money(b.guarantee)}</b></div>
     </div>
     <div class="note warn small" style="margin-top:10px">
@@ -533,14 +533,12 @@ ACTIONS['owner-approve-cancel'] = function (t, d) {
     ${sheetHead('قبول طلب الإلغاء', b.code)}
     <div class="note warn small">
       قبول الطلب معناه <b>رجوع كامل ١٠٠٪</b> للمستأجر:
-      <div class="kv"><span>جدية الحجز</span><b>${money(b.deposit)}</b></div>
-      <div class="kv"><span>المصاريف الإدارية</span><b>${money(b.fee)}</b></div>
-      <div class="kv total"><span>الإجمالي اللي هيرجع له</span><b>${amt(paid, 'in')}</b></div>
+      <div class="kv total"><span>اللي هيرجع للمستأجر</span><b>كامل المبلغ اللي دفعه</b></div>
       المبلغ ده مش هيتحوّل لك، والوحدة ترجع متاحة للحجز.
     </div>
     <div class="row" style="gap:8px;margin-top:12px">
       <button class="btn ghost" style="flex:1" data-act="close-sheet">رجوع</button>
-      <button class="btn" style="flex:1.4" id="doApprove">موافقة ورد ${money(paid)}</button>
+      <button class="btn" style="flex:1.4" id="doApprove">موافقة ورد المبلغ</button>
     </div>`, {
     onMount: (root) => {
       root.querySelector('#doApprove').addEventListener('click', () => {
@@ -603,7 +601,7 @@ ACTIONS['tenant-received'] = function (t, d) {
           if (x.kind === 'guarantee') x.status = 'returned';
         });
         b.log.push({ at: new Date().toISOString(), text: 'أكد المستأجر الاستلام: تم تحويل جدية الحجز للمالك وإرجاع ضمانه.' });
-        pushNotif(b.ownerId, `أكد المستأجر استلام «${p.title}» (${b.code}). تم تحويل جدية الحجز ${money(b.deposit)} لك وإرجاع ضمانك.`);
+        pushNotif(b.ownerId, `أكد المستأجر استلام «${p.title}» (${b.code}). تم تحويل جدية الحجز ${money(b.nightly || b.deposit)} لك وإرجاع ضمانك.`);
         pushBooking(b); saveDB(); closeSheet(); toast('تم تأكيد الاستلام'); render();
       });
       root.querySelector('#notReceived').addEventListener('click', () => {
@@ -613,7 +611,7 @@ ACTIONS['tenant-received'] = function (t, d) {
           if (x.kind === 'guarantee') x.status = 'deducted';
         });
         b.log.push({ at: new Date().toISOString(), text: 'أبلغ المستأجر بعدم الاستلام: تم رد جدية الحجز كاملة + تعويض من ضمان المالك.' });
-        pushNotif(b.ownerId, `أبلغ المستأجر بعدم استلام «${p.title}» (${b.code}). تم رد جدية ${money(b.deposit)} له وتعويضه ${money(b.guarantee)} من ضمانك.`);
+        pushNotif(b.ownerId, `أبلغ المستأجر بعدم استلام «${p.title}» (${b.code}). تم رد جدية الليلة الأولى ${money(b.nightly || b.deposit)} له وتعويضه ${money(b.guarantee)} من ضمانك.`);
         pushBooking(b); saveDB(); closeSheet(); toast('تم تسجيل عدم الاستلام'); render();
       });
     }

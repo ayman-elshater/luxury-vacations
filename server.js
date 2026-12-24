@@ -567,7 +567,7 @@ function createBooking(acc, body) {
     state: 'awaiting_owner', summer: !!body.summer,
     confirmDeadline: new Date(Date.now() + OWNER_CONFIRM_MS).toISOString(),
     createdAt: nowISO(), sig, schedule,
-    pays: [{ kind: 'deposit', stepKey: 'dep', amount: Math.round(dueNow * 100) / 100, status: 'held', ref: rid('pi'), intentId: rid('pi'), at: nowISO() }],
+    pays: [{ kind: 'deposit', stepKey: 'dep', amount: Math.round(dueNow * 100) / 100, base: Math.round(nightly * 100) / 100, fee: Math.max(0, Math.round((dueNow - nightly) * 100) / 100), status: 'held', ref: rid('pi'), intentId: rid('pi'), at: nowISO() }],
     log: [{ at: nowISO(), text: 'تم حجز العقار ودفع جدية الحجز (محاكاة). بانتظار تأكيد المالك.' }]
   };
 

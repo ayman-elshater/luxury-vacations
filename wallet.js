@@ -36,6 +36,18 @@ function unitGuarantee(propertyId) {
 }
 const unitLocked = (p) => { const g = unitGuarantee(p.id); return !!((g && g.locked) || p.lockReason === 'owner_guarantee_unpaid'); };
 
+/* المالك بيشوف إيجار الليلة الأولى بس.
+   صف الجدية بيتسجل بمبلغ المستأجر الكامل (ليلة + مصاريف التطبيق ١٠٪)،
+   فبنطلع الجزء اللي بتاع الليلة، والمصاريف عمرها ما تظهر في رقم للمالك. */
+function depNightAmount(pay, b) {
+  if (pay && pay.base != null) return Number(pay.base);
+  const a = Number((pay && pay.amount) || 0);
+  if (pay && pay.status === 'forfeited') return a;            // اتعمل من الليلة الأولى أصلاً
+  const n = Number((b && b.nightly) || 0);
+  if (n > 0 && Math.abs(a - n * 1.1) <= 1) return n;
+  return Math.round((a / 1.1) * 100) / 100;
+}
+
 /* ---------- المحفظة ---------- */
 function walletOf(userId) {
   const u = user(userId);
@@ -54,32 +66,32 @@ function walletOf(userId) {
     (b.pays || []).forEach((pay) => {
       const base = { at: pay.at, booking: b.code, property: pTitle };
       if (pay.kind === 'deposit') {
+        const dAmt = isOwnerRole ? depNightAmount(pay, b) : Number(pay.amount);
         if (pay.status === 'held') {
-          heldParts.push(pay.amount);
-          rows.push(Object.assign(base, { label: 'جدية حجز محتجزة', amount: pay.amount, dir: 'hold' }));
+          heldParts.push(dAmt);
+          rows.push(Object.assign(base, { label: 'جدية حجز محتجزة', amount: dAmt, dir: 'hold' }));
         } else if (pay.status === 'released') {
           if (isOwnerRole) {
-            availParts.push({ v: pay.amount, label: 'جدية محوّلة لك' });
-            rows.push(Object.assign(base, { label: 'جدية حجز محوّلة لك', amount: pay.amount, dir: 'in' }));
+            availParts.push({ v: dAmt, label: 'جدية محوّلة لك' });
+            rows.push(Object.assign(base, { label: 'جدية حجز محوّلة لك', amount: dAmt, dir: 'in' }));
           } else {
-            movedParts.push(pay.amount);
-            rows.push(Object.assign(base, { label: 'جدية حجز اتحوّلت للمالك', amount: pay.amount, dir: 'out' }));
+            movedParts.push(dAmt);
+            rows.push(Object.assign(base, { label: 'جدية حجز اتحوّلت للمالك', amount: dAmt, dir: 'out' }));
           }
         } else if (pay.status === 'refunded') {
           if (isOwnerRole) {
-            // الفلوس دي رجعت للمستأجر، مش دخل للمالك
-            rows.push(Object.assign(base, { label: 'جدية حجز رجعت للمستأجر', amount: pay.amount, dir: 'neutral' }));
+            rows.push(Object.assign(base, { label: 'جدية حجز رجعت للمستأجر', amount: dAmt, dir: 'neutral' }));
           } else {
-            availParts.push({ v: pay.amount, label: 'جدية مرتجعة' });
-            rows.push(Object.assign(base, { label: 'جدية حجز مرتجعة', amount: pay.amount, dir: 'in' }));
+            availParts.push({ v: dAmt, label: 'جدية مرتجعة' });
+            rows.push(Object.assign(base, { label: 'جدية حجز مرتجعة', amount: dAmt, dir: 'in' }));
           }
         } else if (pay.status === 'forfeited') {
           if (isOwnerRole) {
-            availParts.push({ v: pay.amount, label: 'جدية مصادرة لصالحك' });
-            rows.push(Object.assign(base, { label: 'جدية حجز مصادرة لصالحك', amount: pay.amount, dir: 'in' }));
+            availParts.push({ v: dAmt, label: 'جدية مصادرة لصالحك' });
+            rows.push(Object.assign(base, { label: 'جدية حجز مصادرة لصالحك', amount: dAmt, dir: 'in' }));
           } else {
-            movedParts.push(pay.amount);
-            rows.push(Object.assign(base, { label: 'جدية حجز مصادرة (غير مستردة)', amount: pay.amount, dir: 'out' }));
+            movedParts.push(dAmt);
+            rows.push(Object.assign(base, { label: 'جدية حجز مصادرة (غير مستردة)', amount: dAmt, dir: 'out' }));
           }
         }
       }
@@ -332,8 +344,10 @@ VIEWS.wallet = function () {
       ${wd}
 
       <div class="note info small" style="margin-top:12px">
-        كل الأرقام دي محسوبة من عمليات التطبيق نفسها: جدية الحجز (ليلة + ١٠٪)، الاسترداد، التعويض، ضمان الوحدة، ورسوم الفحص.
-        مفيش عمولة ولا رسوم مضافة. التحويل الفعلي محتاج بوابة دفع مرخصة، وطلب السحب هنا بيتسجل كطلب.
+        ${w.isOwnerRole
+          ? 'كل الأرقام دي من عمليات التطبيق نفسها: إيجار الليالي، جدية الحجز المحتجزة لك، التعويض، ضمان وحدتك، ورسوم الفحص. مفيش أي مصاريف ولا عمولة على المالك.'
+          : 'كل الأرقام دي محسوبة من عمليات التطبيق نفسها: جدية الحجز (ليلة + ١٠٪)، الاسترداد، التعويض، ضمان الوحدة، ورسوم الفحص. مفيش عمولة ولا رسوم مضافة.'}
+        التحويل الفعلي محتاج بوابة دفع مرخصة، وطلب السحب هنا بيتسجل كطلب.
       </div>
     `, { active: 'wallet', back: true, title: 'المحفظة' }),
     title: 'المحفظة'
