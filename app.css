@@ -654,3 +654,30 @@ html[data-theme="dark"] .prop .pc-title,html[data-theme="dark"] .prop b{color:va
 
 .id-slot-actions { display: flex; gap: 6px; margin-top: 6px; }
 .id-slot-actions .btn { position: relative; overflow: hidden; flex: 1 1 0; justify-content: center; }
+
+/* ---------- تقرير إيرادات المالك للضرائب ---------- */
+.tax-print{display:none}
+@media print{
+  body.printing-tax{background:#fff;padding-top:0!important}
+  body.printing-tax #app, body.printing-tax #toast{display:none!important}
+  body.printing-tax .tax-print{display:block;color:#000;padding:0}
+  .tax-head{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #08333c;padding-bottom:8px;margin-bottom:10px}
+  .tax-brand{display:flex;gap:8px;align-items:center}
+  .tax-brand .tax-logo{width:34px;height:34px;display:grid;place-items:center;background:#08333c;color:#fff;border-radius:9px}
+  .tax-brand .tax-logo svg{width:20px;height:20px}
+  .tax-brand b{display:block;font-size:14px}
+  .tax-brand .tiny{font-size:10px;color:#444}
+  .tax-title{text-align:left}
+  .tax-title h1{font-size:17px;margin:0}
+  .tax-title .small{font-size:10.5px;color:#444}
+  .tax-meta{display:flex;flex-wrap:wrap;gap:10px 22px;margin:10px 0;font-size:12px}
+  .tax-meta span{display:block;color:#555;font-size:10.5px}
+  .tax-table{width:100%;border-collapse:collapse;font-size:11px}
+  .tax-table th,.tax-table td{border:1px solid #bbb;padding:4px 5px;text-align:right}
+  .tax-table th{background:#eef2f2;font-weight:700}
+  .tax-table .num{font-variant-numeric:tabular-nums;white-space:nowrap}
+  .tax-sum{display:flex;gap:26px;margin-top:10px;font-size:12.5px}
+  .tax-sum span{display:block;color:#555;font-size:10.5px}
+  .tax-note{font-size:10.5px;color:#333;margin-top:8px;line-height:1.6}
+  .tax-foot{display:flex;justify-content:space-between;font-size:10px;color:#444;border-top:1px solid #ccc;margin-top:14px;padding-top:6px}
+}

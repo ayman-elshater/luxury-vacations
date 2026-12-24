@@ -288,6 +288,15 @@ function anOwnerInner(u) {
       </div>
     </div>
 
+    <div class="card pad" style="margin-bottom:10px">
+      <div class="row between" style="align-items:baseline"><b style="font-size:13.5px">تقرير للضرائب</b><span class="tiny muted">بنفس أرقام الفترة المختارة فوق</span></div>
+      <p class="small muted" style="margin-top:5px">اطبع إيرادات الفترة، أو حمّلها ملف إكسيل (.xlsx) تقدمه للمحاسب.</p>
+      <div class="row" style="gap:8px;margin-top:8px">
+        <button class="btn sand sm" data-act="tax-print">اطبع التقرير</button>
+        <button class="btn ghost sm" data-act="tax-xlsx">تحميل إكسيل (.xlsx)</button>
+      </div>
+    </div>
+
     <div class="an-periods">${periodBtns}</div>
 
     <div class="stack">

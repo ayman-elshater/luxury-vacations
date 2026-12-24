@@ -7,42 +7,79 @@
 <title>Luxury Vacations — حجز شاليهات وفيلات</title>
 <meta name="description" content="احجز شاليه أو فيلا على الساحل: جدية الحجز محتجزة، ضمان للمالك، وتأكيد استلام قبل تحويل المبلغ.">
 <meta name="theme-color" content="#08333c">
-<link rel="manifest" href="manifest.webmanifest?v=184">
-<link rel="icon" href="icon-192.png?v=184" sizes="192x192">
-<link rel="apple-touch-icon" href="icon-192.png?v=184">
+<link rel="manifest" href="manifest.webmanifest?v=185">
+<link rel="icon" href="icon-192.png?v=185" sizes="192x192">
+<link rel="apple-touch-icon" href="icon-192.png?v=185">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Luxury Vacations">
 <meta name="mobile-web-app-capable" content="yes">
-<link rel="stylesheet" href="app.css?v=217">
+<link rel="stylesheet" href="app.css?v=219">
 </head>
 <body>
 <div id="app"></div>
 <div id="toast"></div>
-<script src="config.js?v=184"></script>
-<script src="locations.js?v=184"></script>
-<script src="data.js?v=184"></script>
-<script src="unit-images.js?v=184"></script>
-<script src="api.js?v=184"></script>
-<script src="pricing.js?v=184"></script>
-<script src="core.js?v=184"></script>
-<script src="dict-en.js?v=184"></script>
-<script src="i18n.js?v=184"></script>
-<script src="identity.js?v=184"></script>
-<script src="payments.js?v=184"></script>
-<script src="views-a.js?v=184"></script>
-<script src="views-b.js?v=184"></script>
-<script src="notifs.js?v=184"></script>
-<script src="host.js?v=184"></script>
-<script src="import-link.js?v=184"></script>
-<script src="analytics-v2.js?v=184"></script>
-<script src="company.js?v=184"></script>
-<script src="areas.js?v=184"></script>
-<script src="views-c.js?v=184"></script>
-<script src="chat.js?v=184"></script>
-<script src="wallet.js?v=184"></script>
-<script src="flows.js?v=184"></script>
-<script src="unit-settings.js?v=184"></script>
-<script src="intro.js?v=184"></script>
-</body>
+<script src="config.js?v=185"></script>
+<script src="locations.js?v=185"></script>
+<script src="data.js?v=185"></script>
+<script src="unit-images.js?v=185"></script>
+<script src="api.js?v=185"></script>
+<script src="pricing.js?v=185"></script>
+<script src="core.js?v=185"></script>
+<script src="dict-en.js?v=185"></script>
+<script src="i18n.js?v=185"></script>
+<script src="identity.js?v=185"></script>
+<script src="payments.js?v=185"></script>
+<script src="views-a.js?v=185"></script>
+<script src="views-b.js?v=185"></script>
+<script src="notifs.js?v=185"></script>
+<script src="host.js?v=185"></script>
+<script src="import-link.js?v=185"></script>
+<script src="analytics-v2.js?v=186"></script>
+<script src="tax-report.js?v=188"></script>
+<script src="company.js?v=185"></script>
+<script src="areas.js?v=185"></script>
+<script src="views-c.js?v=185"></script>
+<script src="chat.js?v=185"></script>
+<script src="wallet.js?v=185"></script>
+<script src="flows.js?v=185"></script>
+<script src="unit-settings.js?v=185"></script>
+<script src="intro.js?v=185"></script>
+<script>
+(function(){
+  try { if ('serviceWorker' in navigator) navigator.serviceWorker.register('/_start/sw.js', { scope: '/' }); } catch (e) {}
+  var overlay = null;
+  function show() {
+    if (overlay || document.getElementById('startOverlay')) return;
+    overlay = document.createElement('div');
+    overlay.id = 'startOverlay';
+    overlay.setAttribute('style', 'position:fixed;inset:0;z-index:2147483647;background:#f4f6f5;color:#0d2f33;display:grid;place-items:center;padding:24px;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif');
+    overlay.innerHTML = '<div style="max-width:420px;text-align:center"><div style="width:44px;height:44px;margin:0 auto 16px;border-radius:50%;border:3px solid rgba(13,85,96,.18);border-top-color:#0d5560;animation:sp 1s linear infinite"></div><style>@keyframes sp{to{transform:rotate(360deg)}}</style><h1 style="font-size:19px;margin:0 0 6px">التطبيق بيشتغل، لحظة…<span style="display:block;font-size:12.5px;direction:ltr;color:#5c7a7d">Starting up, one moment…</span></h1><p style="margin:0;color:#5c7a7d;font-size:13.5px;line-height:1.6">السيرفر كان نايم وبيصحى دلوقتي. الصفحة هتفتح لوحدها.<span style="display:block;font-size:12.5px;direction:ltr">The server was asleep and is waking now.</span></p></div>';
+    document.body.appendChild(overlay);
+    var started = Date.now();
+    (function poll() {
+      fetch('/_start/ready?t=' + Date.now(), { cache: 'no-store' })
+        .then(function (r) { if (r.ok) location.reload(); else throw 0; })
+        .catch(function () {
+          if (Date.now() - started > 60000) { if (overlay) overlay.innerHTML = '<div style="max-width:420px;text-align:center"><h1 style="font-size:19px;margin:0 0 6px">لسه بيصحى<span style="display:block;font-size:12.5px;direction:ltr;color:#5c7a7d">Still starting</span></h1><p style="margin:0 0 14px;color:#5c7a7d;font-size:13.5px">ممكن تاخد لحد دقيقة على الخطة المجانية.<span style="display:block;font-size:12.5px;direction:ltr">On the free plan this can take up to a minute.</span></p><button onclick="location.reload()" style="border:0;border-radius:12px;padding:11px 20px;font-size:14px;font-weight:700;background:#0d5560;color:#fff">حاول تاني · Try again</button></div>'; return; }
+          setTimeout(poll, 2000);
+        });
+    })();
+  }
+  window.__startGuard = show;
+  var origFetch = window.fetch;
+  if (origFetch) {
+    window.fetch = function (input, init) {
+      return origFetch.apply(this, arguments).then(function (r) {
+        if (r && (r.status === 502 || r.status === 503 || r.status === 504)) show();
+        return r;
+      }).catch(function (e) { show(); throw e; });
+    };
+  }
+  window.addEventListener('unhandledrejection', function (e) {
+    var m = String((e && e.reason && (e.reason.message || e.reason)) || '');
+    if (/failed to fetch|networkerror|load failed/i.test(m)) show();
+  });
+})();
+</script></body>
 </html>
