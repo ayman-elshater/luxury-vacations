@@ -513,6 +513,11 @@ let toastTimer;
 function toast(msg) {
   const t = document.getElementById('toast');
   t.textContent = msg;
+  try {
+    if (typeof isEN === 'function' && isEN() && typeof translateDOM === 'function') {
+      translateDOM(t); latinizeNumbers(t); translateDOM(t);
+    }
+  } catch (e) {}
   t.classList.add('show');
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
@@ -622,6 +627,11 @@ function openSheet(html, opts) {
   const sh = document.createElement('div');
   sh.className = 'sheet';
   sh.innerHTML = `<div class="grab"></div><div class="sheet-in">${html}</div>`;
+  try {
+    if (typeof isEN === 'function' && isEN() && typeof translateDOM === 'function') {
+      translateDOM(sh); latinizeNumbers(sh); translateDOM(sh);
+    }
+  } catch (e) {}
   document.body.appendChild(back);
   document.body.appendChild(sh);
   sheetEl = sh;

@@ -512,7 +512,7 @@ ACTIONS['tenant-cancel'] = function (t, d) {
         settleCancellation(b, o, now);
         b.log.push({ at: now, text: 'ألغى المستأجر الحجز (' + o.title + '): يُرد له ' + money(o.refund) + '، وللمالك ' + money(o.toOwner) + '، وللتطبيق ' + money(o.appKeeps) + '.' });
         saveDB(); closeSheet();
-        toast('تم إلغاء الحجز — هيرجع لك ' + money(o.refund));
+        toast((typeof isEN === 'function' && isEN() ? 'Booking cancelled, refunded to you: ' : 'تم إلغاء الحجز — هيرجع لك ') + money(o.refund));
         render();
         /* السيرفر بيسجّل الحجز ويبعت تنبيه واحد للمالك وتنبيه واحد للمستأجر،
            وبعدها بنزامن عشان التنبيهات تظهر في شاشة التنبيهات على الجهازين. */

@@ -432,6 +432,120 @@ VIEWS.about = function () {
   return { html, title: 'عن النسخة' };
 };
 
+/* ---------- Booking & cancellation policy — English rendering ---------- */
+function policyEnHtml(c, pay, fullDateEn) {
+  const en = (num, title, body, extra) => `
+    <div class="pol-item">
+      <div class="pol-num">${num}</div>
+      <div class="pol-body">
+        <h3>${esc(title)} ${extra || ''}</h3>
+        ${body}
+      </div>
+    </div>`;
+  const HOL = {
+    'عيد الميلاد المجيد': 'Coptic Christmas',
+    'عيد الشرطة وثورة ٢٥ يناير': 'Police Day and 25 January Revolution',
+    'عيد الفطر': 'Eid al-Fitr',
+    'عيد تحرير سيناء': 'Sinai Liberation Day',
+    'عيد العمال': 'Labour Day',
+    'شم النسيم': 'Sham El-Nessim',
+    'وقفة عرفات وعيد الأضحى': 'Arafat Day and Eid al-Adha',
+    'رأس السنة الهجرية': 'Islamic New Year',
+    'ثورة ٣٠ يونيو': '30 June Revolution',
+    'ثورة ٢٣ يوليو': '23 July Revolution',
+    'المولد النبوي': "Prophet's Birthday",
+    'عيد القوات المسلحة': 'Armed Forces Day'
+  };
+  const holName = (h) => HOL[h] || h || 'Official holiday';
+  const dayEn = (iso) => new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(iso + 'T12:00:00'));
+  return `
+    <h2 style="font-size:19px;margin-bottom:4px">Booking and cancellation policy</h2>
+    <p class="small muted" style="margin-bottom:12px">Five-star hotel standard · Last updated: ${fullDateEn(c.LAST_UPDATED)}</p>
+
+    <div class="card pad" style="margin-bottom:12px">
+      <div class="kv" style="padding-top:0"><span>All times are in</span><b>Egypt (${esc(c.TZ)})</b></div>
+      <div class="kv"><span>High season</span><b>May – September + official holidays</b></div>
+      <div class="kv"><span>Free cancellation — normal season</span><b>Up to ${c.FREE_CANCEL_DAYS_NORMAL} days before check-in</b></div>
+      <div class="kv"><span>Free cancellation — high season</span><b>Up to ${c.FREE_CANCEL_DAYS_HIGH} day${c.FREE_CANCEL_DAYS_HIGH === 1 ? '' : 's'} before check-in</b></div>
+      <div class="kv"><span>Admin fee</span><b>${c.ADMIN_FEE_PERCENT}% — non-refundable</b></div>
+      <p class="tiny muted" style="margin-top:8px">The clock shown in the app is labelled "Cairo time".</p>
+    </div>
+
+    ${en(1, 'Free cancellation',
+      `<p>You can cancel with no deduction if you cancel <b>${c.FREE_CANCEL_DAYS_NORMAL} days</b> before check-in in the normal season, or <b>${c.FREE_CANCEL_DAYS_HIGH} day${c.FREE_CANCEL_DAYS_HIGH === 1 ? '' : 's'}</b> in the high season (May – September or official holidays).</p>
+       <p style="margin-top:6px"><b>The booking deposit is refunded in full</b>, and the ${c.ADMIN_FEE_PERCENT}% admin fee is not refunded.</p>`)}
+    ${en(2, 'Late cancellation',
+      `<p>After the deadline: <b>the first night is deducted and goes to the owner</b>, the rest of what you paid is refunded, and the ${c.ADMIN_FEE_PERCENT}% admin fee is not refunded.</p>`)}
+    ${en(3, 'No-show',
+      `<p>Same as a late cancellation: one night to the owner, the rest of what you paid is refunded, and the admin fee is not refunded.</p>`)}
+    ${en(4, 'Changing the dates',
+      `<p>Once, <b>free of charge</b>, up to ${c.FREE_MODIFY_DAYS} days before check-in, provided the unit is available on the new dates and the new price is not lower than the old one.</p>
+       <p style="margin-top:6px">A second change, or a change after the deadline, counts as a cancellation and a new booking under the cancellation rules.</p>`)}
+    ${en(5, 'Exceptional circumstances',
+      `<p>Death, illness with documents, or an official travel ban: <b>full 100% refund</b> of the booking deposit and the admin fee.</p>
+       <p style="margin-top:6px">The request goes to the owner for review, and the money is refunded only after his approval.</p>`,
+      `<span class="badge warn" style="font-size:10.5px;padding:3px 8px">Pending the owner's decision</span>`)}
+    ${en(6, 'Owner cancellation',
+      `<p>If the owner cancels after confirmation: <b>your booking deposit is refunded in full</b>, you are compensated with one night from the owner guarantee, and the unit is taken off the listing until its guarantee covers the shortfall.</p>`)}
+    ${en(7, 'Chat between tenant and owner',
+      `<p>The chat opens only after 100% of the booking value is paid, including the admin fee. Before that the chat is closed to both sides: the tenant sees how much is still due, and the owner sees that payment is not complete yet.</p>
+       <p style="margin-top:6px">Exchanging phone numbers or any contact outside the app is not allowed, and messages are checked automatically.</p>`)}
+
+    <div class="section-title"><h2>Payment schedule</h2></div>
+    <div class="card pad">
+      <p class="small" style="line-height:1.9;margin:0">
+        Booking total = number of nights × (the owner's nightly price + ${c.ADMIN_FEE_PERCENT}% admin fee).
+        In <b>summer (May – September)</b>, and the season is set by the arrival date:
+      </p>
+      <div class="kv"><span>At booking</span><b>Deposit = one night's price including the ${c.ADMIN_FEE_PERCENT}%</b></div>
+      <div class="kv"><span>${pay.MILESTONE_1_DAYS_BEFORE} days before check-in</span><b>Paid reaches ${pay.MILESTONE_1_PCT}% of the total</b></div>
+      <div class="kv"><span>${pay.MILESTONE_2_DAYS_BEFORE} days before check-in</span><b>Paid reaches ${pay.MILESTONE_2_PCT}% (paid in full)</b></div>
+      <div class="kv"><span>Rest of the year</span><b>100% of the total at booking</b></div>
+      <div class="small" style="margin-top:10px;line-height:1.7"><b>A summer booking that contains an official holiday:</b> still ${pay.MILESTONE_1_PCT}% ${pay.MILESTONE_1_DAYS_BEFORE} days before check-in and ${pay.MILESTONE_2_PCT}% ${pay.MILESTONE_2_DAYS_BEFORE} days before check-in. Summer overrides the holiday.</div>
+      <div class="small" style="margin-top:6px;line-height:1.7"><b>An official holiday in a booking outside summer:</b> 100% at booking.</div>
+      <p class="small" style="line-height:1.9;margin-top:8px">
+        Any deadline that has already passed at the time of booking is due immediately with the booking, and if the booking deposit alone covers ${pay.MILESTONE_1_PCT}% the first stage is skipped.
+        <b>The deadline is the last day to pay, not the only day:</b> you can pay any stage, or the whole balance, at any time before its deadline, with no penalty, and the paid amount, the balance and the schedule update at once.
+        A booking is <b>fully confirmed</b> only at 100%, and before that it is "awaiting payment".
+        The owner's number, the unit address and the check-in details open at 100%.
+      </p>
+      <div class="note danger small" style="margin-top:8px">Any stage that passes its deadline unpaid: the booking is cancelled automatically under the late cancellation rule — the first night goes to the owner, the rest of what was paid is refunded to the tenant, the admin fee is not refunded, and the unit goes back to the listing.</div>
+      <div class="hr"></div>
+      <div class="tiny" style="font-weight:800;margin-bottom:6px">Example: 3 nights × ${money(1000)} a night (summer)</div>
+      <div class="kv" style="padding:5px 0"><span>Total (3 × ${money(1100)})</span><b>${money(3300)}</b></div>
+      <div class="kv" style="padding:5px 0"><span>At booking</span><b>${money(1100)}</b></div>
+      <div class="kv" style="padding:5px 0"><span>30 days before</span><b>${money(550)} <span class="muted tiny">(paid ${money(1650)} = 50%)</span></b></div>
+      <div class="kv" style="padding:5px 0"><span>7 days before</span><b>${money(1650)} <span class="muted tiny">(paid ${money(3300)} = 100%)</span></b></div>
+      <div class="kv" style="padding:5px 0"><span>The same booking in the rest of the year</span><b>${money(3300)} at booking</b></div>
+    </div>
+
+    <div class="section-title"><h2>Official holidays 2027</h2></div>
+    <div class="card pad">
+      <p class="small muted" style="margin-bottom:6px">Any night that falls on an official holiday in a booking outside summer = 100% of the total at booking. A booking that starts in summer follows 50/50 even if a holiday falls inside it.</p>
+      ${(CONFIG.PAYMENT.HOLIDAY_DATES || []).map((h) => `<div class="kv" style="padding:6px 0"><span>${esc(holName(h.name))}${h.tentative ? ' <span class="badge warn" style="font-size:10px;padding:2px 6px">Tentative, subject to moon sighting</span>' : ''}</span><b style="font-weight:700">${dayEn(h.date || h)}</b></div>`).join('')}
+    </div>
+
+    <div class="section-title"><h2>General rules</h2></div>
+    <div class="card pad">
+      <ul class="small" style="padding-inline-start:18px;line-height:1.9;margin:0">
+        <li>All deadlines are calculated in <b>Egypt time (${esc(c.TZ)})</b>, including the last day for free cancellation.</li>
+        <li>The cancellation screen shows you, <b>before you confirm</b>: what is refunded, what is deducted, and who gets what.</li>
+        <li>The ${c.ADMIN_FEE_PERCENT}% admin fee is non-refundable in all cases, except exceptional circumstances.</li>
+        <li>Booking deposit = the first night's price including its share of the admin fee, and the admin fee = ${c.ADMIN_FEE_PERCENT}% of the total stay value (number of nights × the nightly price).</li>
+        <li><b>The owner has 24 hours to confirm:</b> if the chalet owner does not confirm the booking within 24 hours, the booking is cancelled, the full amount including the admin fee is refunded to you, and the unit is taken off the listing. <a href="#/about">Details in "About this version"</a>.</li>
+        <li>Changes and cancellations are made from the "My bookings" screen in the app.</li>
+        <li>Chat is closed to both sides until 100% of the booking value is paid, and opens automatically when payment is complete.</li>
+      </ul>
+    </div>
+
+    <div class="row no-print" style="gap:8px;margin-top:12px">
+      <button class="btn ghost" style="flex:1" data-act="print-policy">Print / save PDF</button>
+      <a class="btn" style="flex:1" href="#/about">About this version</a>
+    </div>
+    <p class="footnote">Booking and cancellation policy · Last updated: ${fullDateEn(c.LAST_UPDATED)} · ${esc(c.TZ_LABEL)}</p>
+  `;
+}
+
 /* ---------- سياسة الحجز والإلغاء ---------- */
 VIEWS.policy = function () {
   const c = CONFIG.POLICY;
@@ -446,7 +560,8 @@ VIEWS.policy = function () {
       </div>
     </div>`;
 
-  const html = shell(`
+  const fullDateEn = (iso) => new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(iso + 'T12:00:00'));
+  const html = shell(EN_ON() ? policyEnHtml(c, pay, fullDateEn) : `
     <h2 style="font-size:19px;margin-bottom:4px">سياسة الحجز والإلغاء</h2>
     <p class="small muted" style="margin-bottom:12px">على نمط فنادق الخمس نجوم · آخر تحديث: ${fullDate(c.LAST_UPDATED)}</p>
 
@@ -531,8 +646,8 @@ VIEWS.policy = function () {
       <a class="btn" style="flex:1" href="#/about">عن النسخة</a>
     </div>
     <p class="footnote">سياسة الحجز والإلغاء · آخر تحديث: ${fullDate(c.LAST_UPDATED)} · ${esc(c.TZ_LABEL)}</p>
-  `, { active: '', back: true, title: 'سياسة الحجز والإلغاء' });
-  return { html, title: 'سياسة الحجز والإلغاء' };
+  `, { active: '', back: true, title: EN_ON() ? 'Booking and cancellation policy' : 'سياسة الحجز والإلغاء' });
+  return { html, title: EN_ON() ? 'Booking and cancellation policy' : 'سياسة الحجز والإلغاء' };
 };
 
 ACTIONS['print-policy'] = function () { try { window.print(); } catch (e) { toast('الطباعة مش متاحة على الجهاز ده'); } };
@@ -632,7 +747,11 @@ ACTIONS['switch-demo'] = async function (t, d) {
   closeSheet();
   go(role === 'owner' ? '#/owner' : role === 'admin' ? '#/admin' : '#/home');
   const u = me();
+  if (typeof isEN === 'function' && isEN()) {
+    toast('Demo: signed in as ' + (role === 'owner' ? 'owner' : role === 'admin' ? 'admin' : 'tenant') + (u ? ', ' + u.name : ''));
+  } else {
   toast('تجربة: دخلت بحساب ' + (role === 'owner' ? 'مالك' : role === 'admin' ? 'إدارة' : 'مستأجر') + (u ? ' — ' + u.name : ''));
+  }
   render();
 };
 ACTIONS.logout = async function () {
@@ -664,7 +783,7 @@ ACTIONS['do-login'] = async function () {
     const r = await apiLogin(username, pass);
     const u = (r && r.user) || me();
     go(u && u.role === 'owner' ? '#/owner' : '#/home');
-    toast('أهلًا ' + ((u && u.name) || ''));
+    toast((typeof isEN === 'function' && isEN() ? 'Welcome, ' : 'أهلًا ') + ((u && u.name) || ''));
     render();
   } catch (e) {
     toast(e.message || 'تعذر تسجيل الدخول');

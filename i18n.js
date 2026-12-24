@@ -225,6 +225,22 @@ applyLangAttrs();
 const pct = (v) => String(v).replace(/\u066A/g, '%');
 // --- analytics fragments (composed strings) ---
 EN_RULES.unshift(
+  [/^([\d,.]+) م$/, (m,a) => a + ' m']
+);
+
+EN_RULES.unshift(
+  [/^الحساب: (.+)$/, (m,a) => 'Account: ' + a]
+);
+
+EN_RULES.unshift(
+  [/^الرصيد المتاح: (.+)$/, (m,a) => 'Available balance: ' + a],
+  [/^من تاريخ$/, () => 'From date'],
+  [/^إلى تاريخ$/, () => 'To date'],
+  [/^السعر من \((.+)\)$/, (m,a) => 'Price from (' + tEnDeep(a) + ')'],
+  [/^السعر إلى \((.+)\)$/, (m,a) => 'Price up to (' + tEnDeep(a) + ')']
+);
+
+EN_RULES.unshift(
   [/^\s*— إجمالي الفترة: (.+)$/, (m,a) => ' — period total: ' + a],
   [/^(.+) · (\S+) حجز · (\S+) ليلة · (\S+)٪ من إيجار الفترة$/, (m,a,b,c,d) =>
      a + ' · ' + b + (toLatinDigitsStr(b)==='1'?' booking':' bookings') + ' · ' + c + (toLatinDigitsStr(c)==='1'?' night':' nights') + ' · ' + d + '% of period rent'],
