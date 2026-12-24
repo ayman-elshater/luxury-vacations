@@ -114,6 +114,21 @@ function paintCalendar(p) {
   box.innerHTML = calendarHTML(p);
 }
 
+/* الخانات المكتوبة والتقويم مصدر واحد: أي تغيير في الخانات يحدّث الاختيار على التقويم */
+function calSyncFromFields(p) {
+  const f = document.getElementById('qFrom');
+  const t = document.getElementById('qTo');
+  if (!f || !p) return;
+  const from = f.value || null;
+  let to = t ? (t.value || null) : null;
+  if (from && to && to <= from) to = null;
+  if (from !== CAL.from || to !== CAL.to) {
+    CAL.from = from;
+    CAL.to = to;
+    paintCalendar(p);
+  }
+}
+
 function mountCalendar(p) {
   const box = document.getElementById('calBox');
   if (!box) return;
@@ -131,6 +146,10 @@ function mountCalendar(p) {
     const iso = cell.dataset.calDay;
     if (!CAL.from || (CAL.from && CAL.to) || iso <= CAL.from) { CAL.from = iso; CAL.to = null; }
     else { CAL.to = iso; }
+    if (typeof dfieldSet === 'function') {
+      dfieldSet('qFrom', CAL.from || '');
+      dfieldSet('qTo', CAL.to || '');
+    }
     const fromEl = document.getElementById('qFrom');
     const toEl = document.getElementById('qTo');
     if (fromEl && toEl) {

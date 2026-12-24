@@ -686,12 +686,13 @@ function propBookingCard(p) {
       <h3 style="font-size:16px;margin-bottom:10px">احجز إقامتك</h3>
       <div id="calBox" class="cal-card"></div>
       <div style="display:grid;gap:10px">
-        <label class="field"><span>تاريخ الوصول</span>
+        <label class="field"><span>تاريخ الوصول (يوم / شهر / سنة)</span>
           ${dateField('qFrom', '', 'data-quote')}
         </label>
-        <label class="field"><span>تاريخ الخروج</span>
+        <label class="field"><span>تاريخ الخروج (يوم / شهر / سنة)</span>
           ${dateField('qTo', '', 'data-quote')}
         </label>
+        <p class="tiny muted" style="margin:-2px 0 0">اختر من التقويم فوق — دوسة على ليلة الوصول وبعدها دوسة على ليلة الخروج — أو اكتب التاريخ في الخانات، والاتنين متزامنين.</p>
       </div>
       <div id="quoteBox"></div>
     </div>`;
@@ -798,7 +799,10 @@ VIEWS.property = function (parts) {
           <button class="btn block" style="margin-top:10px" data-act="start-booking" data-id="${p.id}">احجز وادفع جدية الحجز</button>
           <p class="tiny muted" style="text-align:center;margin-top:6px">الدفع في هذه النسخة محاكاة ولا يتم تحصيل أي مبلغ.</p>`;
       };
-      $$('[data-quote]').forEach((el) => el.addEventListener('change', paint));
+      $$('[data-quote]').forEach((el) => el.addEventListener('change', () => {
+        paint();
+        if (typeof calSyncFromFields === 'function') calSyncFromFields(p);
+      }));
       paint();
       if (typeof mountCalendar === 'function') { CAL.propId = p.id; CAL.from = null; CAL.to = null; CAL.offset = 0; mountCalendar(p); }
     }

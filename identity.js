@@ -140,11 +140,48 @@ async function idReadyForBooking(userId) {
   return !!(doc && doc.front && doc.back);
 }
 
+const ID_DEMO = (typeof API_DEMO === 'undefined') ? true : !!API_DEMO;
+
+/* نموذج بطاقة تجريبي — صور من عندنا، مفيش صور حقيقية في الديمو */
+function sampleIdImage(label) {
+  const c = document.createElement('canvas');
+  c.width = 640; c.height = 400;
+  const x = c.getContext('2d');
+  x.fillStyle = '#fbfaf7'; x.fillRect(0, 0, 640, 400);
+  x.strokeStyle = '#c9c5b9'; x.lineWidth = 6; x.strokeRect(12, 12, 616, 376);
+  x.fillStyle = '#0b3b45'; x.direction = 'rtl'; x.textAlign = 'center';
+  x.font = 'bold 28px sans-serif'; x.fillText(label, 320, 80);
+  x.font = '19px sans-serif'; x.fillStyle = '#5b6b6e';
+  x.fillText('نموذج تجريبي — بيانات وهمية', 320, 118);
+  x.strokeStyle = '#e3ded2'; x.lineWidth = 2;
+  for (let i = 0; i < 5; i++) { x.beginPath(); x.moveTo(90, 165 + i * 30); x.lineTo(550, 165 + i * 30); x.stroke(); }
+  x.fillStyle = '#dfeae9'; x.fillRect(70, 150, 110, 140);
+  x.font = 'bold 15px sans-serif'; x.fillStyle = '#2fc3bd';
+  x.fillText('Luxury Vacations', 320, 360);
+  return c.toDataURL('image/jpeg', 0.85);
+}
+
+ACTIONS['id-sample'] = async function () {
+  const u = me();
+  if (!u) return;
+  try {
+    const at = new Date().toISOString();
+    await docPut(idKey(u.id, 'front'), { dataUrl: sampleIdImage('بطاقة الرقم القومي — الوش'), at: at });
+    await docPut(idKey(u.id, 'back'), { dataUrl: sampleIdImage('بطاقة الرقم القومي — الضهر'), at: at });
+    u.idDoc = { front: at, back: at, at: at, status: 'pending_review', ref: 'ID-DEMO' };
+    saveDB();
+    closeSheet();
+    toast('تم استخدام نموذج بطاقة تجريبي');
+    render();
+  } catch (e) { toast('تعذر تجهيز النموذج'); }
+};
+
 function openIdGateSheet() {
   openSheet(`${sheetHead('بطاقتك قبل الحجز', 'مطلوبة مرة واحدة قبل أول حجز')}
     <p class="small">لازم ترفع صورة بطاقة الرقم القومي — الوش والضهر — قبل ما تحجز. ده شرط لحماية المالك والمستأجر، وبيترفع مرة واحدة بس.</p>
     <div class="note info small" style="margin-top:10px">تقدر تصوّرها بكاميرا الموبايل، أو تختارها من معرض الصور أو من السحابة.</div>
-    <button class="btn block" data-act="go-account" style="margin-top:12px">افتح حسابي وارفع البطاقة</button>`);
+    ${ID_DEMO ? '<button class="btn block" data-act="id-sample" style="margin-top:12px">استخدام نموذج بطاقة تجريبي</button><div class="tiny muted" style="margin-top:4px;text-align:center">في النسخة التجريبية بنستخدم نموذج جاهز — متستخدمش صورة بطاقتك الحقيقية.</div>' : ''}
+    <button class="btn ghost block" data-act="go-account" style="margin-top:8px">افتح حسابي وارفع البطاقة</button>`);
 }
 
 ACTIONS['go-account'] = function () {

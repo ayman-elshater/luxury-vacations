@@ -144,6 +144,21 @@ function dateField(id, iso, extraAttr) {
     + '<input type="hidden" id="' + id + '" value="' + v + '"' + (extraAttr ? ' ' + extraAttr : '') + '>'
     + '</div>';
 }
+/* ضبط خانة تاريخ (ثلاث قوائم) من قيمة ISO — بنستخدمها لما التقويم يختار */
+function dfieldSet(id, iso) {
+  const box = document.querySelector('[data-dfield="' + id + '"]');
+  if (!box) return;
+  const v = /^\d{4}-\d{2}-\d{2}$/.test(String(iso || '')) ? String(iso) : '';
+  const parts = v ? v.split('-') : ['', '', ''];
+  const set = (part, val) => {
+    const sel = box.querySelector('[data-part="' + part + '"]');
+    if (sel) sel.value = val === '' ? '' : String(Number(val));
+  };
+  set('y', parts[0]); set('m', parts[1]); set('d', parts[2]);
+  const hid = box.querySelector('input[type="hidden"]');
+  if (hid) hid.value = v;
+}
+
 document.addEventListener('change', function (e) {
   const s = e.target && e.target.closest ? e.target.closest('[data-dfield] select') : null;
   if (!s) return;
