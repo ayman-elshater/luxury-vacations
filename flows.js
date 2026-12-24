@@ -201,7 +201,7 @@ function ownerSchedule(b) {
   return steps.map((st, i) => {
     const amt = i === steps.length - 1 ? Math.round(rent - acc) : Math.round(Number(st.amount || 0) * ratio);
     acc += amt;
-    return { key: st.key, label: OWNER_STEP_LABEL[st.key] || st.label, due: st.due, amount: amt };
+    return { key: st.key, label: OWNER_STEP_LABEL[st.key] || st.label, due: st.due, amount: amt, paid: stepStatus(b, st) === 'paid' };
   });
 }
 
@@ -247,7 +247,7 @@ ACTIONS['booking-details'] = function (t, d) {
     ${asOwner && ownerSchedule(b).length ? `
     <div class="card pad flat" style="margin-top:10px">
       <div class="small" style="font-weight:800;margin-bottom:4px">جدول السداد — نصيبك</div>
-      ${ownerSchedule(b).map((st) => `<div class="kv"><span>${esc(st.label)}<span class="tiny muted"> · ${fmtDate(st.due)}</span></span><b>${money(st.amount)}</b></div>`).join('')}
+      ${ownerSchedule(b).map((st) => `<div class="kv"><span>${esc(st.label)}<span class="tiny muted"> · ${fmtDate(st.due)}</span></span><b>${money(st.amount)} ${st.paid ? '<span class="badge ok" style="font-size:10px;padding:2px 6px">اتسدد</span>' : '<span class="badge muted" style="font-size:10px;padding:2px 6px">لسه</span>'}</b></div>`).join('')}
       <div class="hr"></div>
       <div class="kv"><span>إجمالي نصيبك من الحجز</span><b>${money(b.base != null ? b.base : b.rent - b.fee)}</b></div>
       <div class="tiny muted" style="margin-top:6px">نفس مواعيد جدول المستأجر، والأرقام دي نصيبك انت بس — إيجار الليالي من غير أي مصاريف أو عمولة.</div>
@@ -690,40 +690,69 @@ ACTIONS['request-inspection'] = function (t, d) {
 /* ---------- سداد مرحلة من جدول السداد ---------- */
 ACTIONS['pay-step'] = function (t, d) {
   const b = booking(d.id);
-  const st = (b.schedule || []).filter((x) => stepStatus(b, x) !== 'paid')[0];
-  if (!st) { toast('مفيش مرحلة مستحقة'); return; }
-  const stt = stepStatus(b, st);
-  const left = b.total - paidAmount(b);
+  if (!b) return;
+  const left = Math.max(0, Number(b.total || 0) - paidAmount(b));
+  if (left < 1) { toast('الحجز مسدد بالكامل'); return; }
+  const unpaid = (b.schedule || []).filter((x) => stepStatus(b, x) !== 'paid');
+  const today = todayCairo();
+  const rowHtml = (st) => {
+    const stt = stepStatus(b, st);
+    const early = st.due > today;
+    const note = early ? 'آخر ميعاد للسداد: ' + fmtDate(st.due) + ' — تقدر تسدد دلوقتي' : (stt === 'late' ? 'الميعاد فات (' + fmtDate(st.due) + ')' : 'مستحق النهاردة (' + fmtDate(st.due) + ')');
+    return `<div class="kv" style="align-items:flex-start;gap:10px">
+      <span style="flex:1"><b>${esc(st.label)}</b><div class="tiny muted" style="margin-top:2px">${note}</div></span>
+      <b>${money(st.amount)}</b>
+      <button class="btn sm" data-act="pay-one" data-id="${b.id}" data-key="${esc(st.key)}">ادفع</button>
+    </div>`;
+  };
   openSheet(`
-    ${sheetHead('سداد مرحلة', b.code)}
+    ${sheetHead('سداد الحجز ' + b.code, 'الميعاد آخر يوم للسداد — تقدر تسدد أي مرحلة أو الباقي كله في أي وقت')}
     <div class="card pad flat">
-      <div class="kv" style="padding-top:0"><span>المرحلة</span><b>${esc(st.label)}</b></div>
-      <div class="kv"><span>المطلوب الآن</span><b style="color:var(--m-hold)">${money(st.amount)}</b></div>
-      <div class="kv"><span>الميعاد</span><b>${fmtDate(st.due)} · ${esc(CONFIG.POLICY.TZ_LABEL)}</b></div>
-      <div class="kv"><span>حالة الميعاد</span><b style="color:${stt === 'late' ? 'var(--m-out)' : 'var(--m-hold)'}">${stt === 'late' ? 'متأخر' : stt === 'due' ? 'مستحق النهاردة' : 'لسه في الميعاد'}</b></div>
-      <div class="hr"></div>
-      <div class="kv"><span>المدفوع من إجمالي ${money(b.total)}</span><b>${money(paidAmount(b))}</b></div>
-      <div class="kv"><span>الباقي بعد السداد</span><b>${money(Math.max(0, left - st.amount))}</b></div>
+      <div class="kv" style="padding-top:0"><span>المدفوع من إجمالي ${money(b.total)}</span><b>${money(paidAmount(b))}</b></div>
+      <div class="kv"><span>الباقي عليك</span><b style="color:var(--m-hold)">${money(left)}</b></div>
     </div>
-    <div class="tiny muted" style="margin-top:8px">${money(paidAmount(b))} + ${money(st.amount)} + ${money(Math.max(0, left - st.amount))} = ${money(b.total)}</div>
+    <div class="card pad flat" style="margin-top:10px">
+      <div class="small" style="font-weight:800;margin-bottom:6px">المراحل المتبقية</div>
+      ${unpaid.map(rowHtml).join('') || '<div class="tiny muted">مفيش مراحل متبقية</div>'}
+      <div class="hr"></div>
+      <button class="btn block" data-act="pay-all" data-id="${b.id}">سدّد الباقي كله — ${money(left)}</button>
+      <div class="tiny muted" style="margin-top:6px">السداد المبكر مله أي غرامة، وبيحدّث المدفوع والباقي وجدول السداد على طول.</div>
+    </div>
     <div class="row" style="gap:8px;margin-top:12px">
       <button class="btn ghost" style="flex:1" data-act="close-sheet">رجوع</button>
-      <button class="btn" style="flex:1.4" id="doStep">ادفع ${money(st.amount)}</button>
-    </div>`, {
-    onMount: (root) => {
-      root.querySelector('#doStep').addEventListener('click', () => {
-        const it = payIntent({ bookingId: b.id, kind: st.key === 'dep' ? 'deposit' : 'balance', amount: st.amount, label: st.label + ' — ' + b.code });
-        closeSheet();
-        checkoutSheet({ intent: it, onDone: () => {
-          b.pays = b.pays || [];
-          b.pays.push({ kind: st.key, stepKey: st.key, amount: st.amount, status: 'paid', ref: it.id, intentId: it.id, at: new Date().toISOString() });
-          b.log = b.log || [];
-          b.log.push({ at: new Date().toISOString(), text: 'سداد مرحلة «' + st.label + '» بمبلغ ' + money(st.amount) + '.' });
-          pushNotif(b.ownerId, `سداد مرحلة في حجز ${b.code}: ${st.label} — ${money(st.amount)}.`);
-          if (fullyPaid(b)) pushNotif(b.tenantId, `تم سداد حجزك ${b.code} بالكامل. تفاصيل الوحدة ورقم المالك اتفتحوا لك.`);
-          saveDB(); toast('تم السداد'); render();
-        }});
-      });
+    </div>`);
+};
+
+function payNow(b, key, all) {
+  const stage = all ? null : (b.schedule || []).filter((x) => x.key === key)[0];
+  const amount = all ? Math.max(0, Number(b.total || 0) - paidAmount(b)) : Number(stage ? stage.amount : 0);
+  if (!amount) { toast('مفيش مبلغ للسداد'); return; }
+  const label = all ? ('الباقي بالكامل — ' + b.code) : (stage.label + ' — ' + b.code);
+  const it = payIntent({ bookingId: b.id, kind: all ? 'balance' : (key === 'dep' ? 'deposit' : 'balance'), amount: amount, label: label });
+  checkoutSheet({ intent: it, onDone: async () => {
+    try {
+      const res = await apiReq('POST', '/api/bookings/' + encodeURIComponent(b.id) + '/pay', all ? { all: true } : { key: key });
+      const i = DB.bookings.findIndex((x) => x.id === b.id);
+      if (i > -1 && res && res.booking) DB.bookings[i] = res.booking;
+      saveDB();
+      toast('تم السداد');
+      render();
+    } catch (e) {
+      toast(e.message || 'تعذر تسجيل السداد');
     }
-  });
+  }});
+}
+
+ACTIONS['pay-one'] = function (t, d) {
+  const b = booking(d.id);
+  if (!b) return;
+  closeSheet();
+  payNow(b, d.key, false);
+};
+
+ACTIONS['pay-all'] = function (t, d) {
+  const b = booking(d.id);
+  if (!b) return;
+  closeSheet();
+  payNow(b, null, true);
 };

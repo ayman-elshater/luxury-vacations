@@ -34,14 +34,14 @@ function bookingCard(b, asOwner) {
       ${b.schedule.map((st) => {
         const s2 = stepStatus(b, st);
         const tone = s2 === 'paid' ? 'ok' : s2 === 'late' ? 'danger' : s2 === 'due' ? 'warn' : 'muted';
-        const lab = s2 === 'paid' ? 'مدفوع' : s2 === 'late' ? 'متأخر' : s2 === 'due' ? 'مستحق' : 'لسه';
+        const lab = s2 === 'paid' ? 'مدفوع' : s2 === 'late' ? 'متأخر' : s2 === 'due' ? 'مستحق النهاردة' : 'تقدر تسدد دلوقتي';
         return `<div class="sched-row">
-          <div class="sched-l"><b>${esc(st.label)}</b><div class="tiny muted">${fmtDate(st.due)}</div></div>
+          <div class="sched-l"><b>${esc(st.label)}</b><div class="tiny muted">${s2 === 'wait' ? 'آخر ميعاد للسداد: ' : ''}${fmtDate(st.due)}</div></div>
           <div class="sched-r"><b>${money(st.amount)}</b><span class="badge ${tone}" style="font-size:10px;padding:2px 6px">${lab}</span></div>
         </div>`;
       }).join('')}
     </div>
-    ${!fullyPaid(b) && b.state === 'confirmed' ? `<button class="btn sand sm" style="margin-top:8px" data-act="pay-step" data-id="${b.id}">سدّد المرحلة المستحقة</button>` : ''}` : ''}
+    ${!fullyPaid(b) && ['awaiting_owner', 'awaiting_guarantee', 'confirmed', 'handed_over'].indexOf(b.state) > -1 ? `<button class="btn sand sm" style="margin-top:8px" data-act="pay-step" data-id="${b.id}">سدّد دلوقتي — الباقي ${money(Math.max(0, b.total - paidAmount(b)))}</button>` : ''}` : ''}
     ${b.state === 'awaiting_owner' ? `<div class="tiny" style="margin-top:8px;color:var(--m-hold)"><b>مهلة التأكيد ٢٤ ساعة:</b> <span>${deadlineText(b)}</span> — <span>لو ما اتدفعش ضمان الوحدة قبلها الحجز يتلغي ويرجع للمستأجر المبلغ كامل.</span></div>` : ''}
     ${b.cancelRequest ? `<div class="tiny" style="margin-top:8px;color:var(--m-hold)"><b>طلب إلغاء بظروف قاهرة — ${esc(CONFIG.POLICY.FORCE_MAJEURE_STATUS)}</b><div class="muted">اتبعت ${cairoStamp(b.cancelRequest.at)} · رجوع كامل ١٠٠٪ لو اتوافق عليه</div></div>` : ''}
     <div class="row" style="gap:8px;margin-top:11px;flex-wrap:wrap">
@@ -491,6 +491,7 @@ VIEWS.policy = function () {
       <div class="kv"><span>إجازة رسمية في حجز برّه الصيف</span><b>${toAr(100)}٪ عند الحجز</b></div>
       <p class="small" style="line-height:1.9;margin-top:8px">
         أي ميعاد فات وقت الحجز يبقى مستحق فورًا مع الحجز، ولو جدية الحجز لوحدها غطّت ${toAr(pay.MILESTONE_1_PCT)}٪ بتتخطى المرحلة الأولى.
+        <b>الميعاد آخر يوم للسداد مش اليوم الوحيد:</b> تقدر تسدد أي مرحلة أو الباقي كله في أي وقت قبل ميعادها، من غير أي غرامة، والمدفوع والباقي وجدول السداد بيتحدّثوا على طول.
         الحجز يبقى <b>مؤكد نهائي</b> عند ${toAr(100)}٪ بس، وقبل كده «بانتظار السداد».
         رقم المالك وعنوان الوحدة وتفاصيل الدخول بتتفتح عند ${toAr(100)}٪.
       </p>

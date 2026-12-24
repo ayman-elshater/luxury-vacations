@@ -887,6 +887,47 @@ const server = http.createServer(async (req, res) => {
       return sendJSON(res, 200, { ok: true, results, sources, blocks: icalBlocks(id) });
     }
 
+    /* سداد أي مرحلة في أي وقت — الميعاد آخر يوم للسداد مش اليوم الوحيد */
+    if (/^\/api\/bookings\/[^/]+\/pay$/.test(p) && req.method === 'POST') {
+      const bid = p.split('/')[3];
+      const row = db.prepare('SELECT data FROM bookings WHERE id=?').get(bid);
+      if (!row) return sendJSON(res, 404, { error: 'الحجز غير موجود' });
+      const b = JSON.parse(row.data);
+      if (acc.role !== 'admin' && b.tenantId !== acc.id) return sendJSON(res, 403, { error: 'السداد للمستأجر صاحب الحجز' });
+      const dead = ['cancelled', 'cancelled_owner', 'cancelled_tenant', 'cancelled_auto', 'declined', 'rejected', 'expired', 'cancelled_timeout', 'cancelled_late_payment'];
+      if (dead.indexOf(b.state) > -1) return sendJSON(res, 409, { error: 'الحجز ملغي — مفيش سداد' });
+      const total = Number(b.total || 0);
+      const paid = paidAmountOf(b);
+      const left = Math.round((total - paid) * 100) / 100;
+      if (left < 1) return sendJSON(res, 400, { error: 'الحجز مسدد بالكامل' });
+      const paidStep = (st) => (b.pays || []).some((x) => x.stepKey === st.key && ['paid', 'held', 'released'].indexOf(x.status) > -1);
+      const open = (b.schedule || []).filter((st) => !paidStep(st));
+      const body = await readBody(req);
+      let targets;
+      if (body.all) {
+        targets = open;
+      } else {
+        const key = String(body.key || '');
+        const st = open.filter((x) => x.key === key)[0];
+        if (!st) return sendJSON(res, 400, { error: 'المرحلة غير موجودة أو مدفوعة بالفعل' });
+        targets = [st];
+      }
+      if (!targets.length) return sendJSON(res, 400, { error: 'مفيش مراحل متبقية' });
+      const sum = Math.round(targets.reduce((a, st) => a + Number(st.amount || 0), 0) * 100) / 100;
+      if (sum > left + 1) return sendJSON(res, 400, { error: 'المبلغ أكبر من الباقي على الحجز' });
+      const at = nowISO();
+      const ref = rid('pi');
+      b.pays = b.pays || [];
+      targets.forEach((st) => {
+        b.pays.push({ kind: st.key === 'dep' ? 'deposit' : st.key, stepKey: st.key, amount: st.amount, status: 'paid', ref, intentId: ref, at });
+      });
+      b.log = b.log || [];
+      b.log.push({ at, text: body.all ? ('سداد الباقي بالكامل — ' + sum + '.' ) : ('سداد مرحلة «' + targets[0].label + '» بمبلغ ' + sum + '.') });
+      db.prepare('UPDATE bookings SET data=? WHERE id=?').run(JSON.stringify(b), bid);
+      pushNotif(b.ownerId, 'سداد في حجز ' + b.code + ': ' + (body.all ? 'الباقي بالكامل' : targets[0].label) + ' — ' + sum + '.');
+      return sendJSON(res, 200, { ok: true, booking: b, paidNow: sum, paidTotal: Math.round((paid + sum) * 100) / 100, remaining: Math.round((left - sum) * 100) / 100 });
+    }
+
     if (/^\/api\/bookings\/[^/]+\/messages$/.test(p)) {
       const bid = p.split('/')[3];
       const row = db.prepare('SELECT data FROM bookings WHERE id=?').get(bid);
