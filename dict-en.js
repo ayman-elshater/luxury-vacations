@@ -883,4 +883,6 @@ const EN_DICT = {
   "إجمالي الحجز:": "Booking total:",
   "الليلة الأولى مضمونة لك:": "First night guaranteed for you:",
   "الليلة الأولى مضمونة لك": "First night guaranteed for you",
+  "مالك عقار": "Owner",
+  "حجوزات قائمة": "Active bookings",
 };

@@ -24,7 +24,7 @@ function bookingCard(b, asOwner) {
     <div class="small" style="display:flex;flex-direction:column;gap:2px">
       <span class="muted">${asOwner ? 'المستأجر' : 'المالك'}: <b style="color:var(--ink)">${esc(other.name)}</b></span>
       ${asOwner
-        ? `<span class="muted">إيجارك من الحجز: <b style="color:var(--sea-800)">${money(b.base != null ? b.base : (b.rent || 0) - (b.fee || 0))}</b></span>
+        ? `<span class="muted">${EN_ON() ? 'Your rent from the booking: ' : 'إيجارك من الحجز: '}<b style="color:var(--sea-800)">${money(b.base != null ? b.base : (b.rent || 0) - (b.fee || 0))}</b></span>
            <span class="muted">الليلة الأولى مضمونة لك: <b style="color:var(--m-hold)">${money(b.nightly || 0)}</b></span>`
         : `<span class="muted">المدفوع: <b style="color:var(--sea-800)">${money(paidAmount(b))}</b> من ${money(b.total)}</span>`}
     </div>
@@ -181,7 +181,7 @@ VIEWS.owner = function (parts) {
     : `<div class="stats" style="margin-bottom:12px">
         <div class="stat"><b>${fmt(needAction.length)}</b><span>يحتاج إجراء</span></div>
         <div class="stat"><b>${fmt(liveNights)}</b><span>ليالي محجوزة</span></div>
-        <div class="stat"><b>${fmt(liveN)}</b><span>حجوزات قائمة</span>${cancN ? `<div class="tiny muted">+${fmt(cancN)} ملغي</div>` : ''}</div>
+        <div class="stat"><b>${fmt(liveN)}</b><span>حجوزات قائمة</span>${cancN ? `<div class="tiny muted">+${fmt(cancN)} ${EN_ON() ? 'cancelled' : 'ملغي'}</div>` : ''}</div>
       </div>
       ${bookings.length ? `<div class="stack">${bookings.map((b) => bookingCard(b, true)).join('')}</div>`
         : `<div class="empty">${I.cal}<p>مفيش حجوزات على عقاراتك لسه.</p></div>`}`;
