@@ -3,8 +3,10 @@
    بيشتغل أول ما حد يفتح التطبيق، والتطبيق بيحمّل تحته في نفس الوقت.
    فيه زرار «تخطي» ظاهر من أول لحظة، والصوت مقفول في الأول
    (قواعد المتصفح على الموبايل) وفيه زرار لتشغيل الصوت.
-   بيتعرض في كل مرة التطبيق يتفتح أو الصفحة تتعمل لها reload — مش بين الصفحات
-   الداخلية، لأن التنقل جوّه التطبيق مش بيعيد تحميل الصفحة.
+   الفيلم للرئيسية بس، ومرة واحدة في التحميل: بيتقرر من الراوت اللي الراوتر نفسه
+   رندر عليه، مش من مؤقّت. لو الصفحة اتفتحت على صفحة داخلية (أو اتعمل لها refresh
+   وهي جوّه)، الفيلم مبيظهرش خالص — ولو المستخدم رجع الرئيسية بعد كده في نفس
+   التحميل، بيظهر ساعتها.
    =========================================================== */
 
 (function () {
@@ -132,11 +134,24 @@
     }
   };
 
+  /* ---------- قرار الراوت: مصدر واحد، ومفيش حاجة بتسبق الراوتر ---------- */
+  /* مسار الصفحة: لو التطبيق اتفتح على لينك مباشر بمسار (مش الجذر) يبقى صفحة داخلية */
+  const pathIsHome = () => /(\/|\/index\.html?)$/.test(String(location.pathname || '/'));
+  /* الراوت اللي الراوتر هيستخدمه فعلًا: من الـhash، وبالدالة اللي في core.js لو موجودة */
+  const resolvedRoute = () => {
+    if (!pathIsHome()) return 'path';
+    if (typeof window.currentRoute === 'function') { try { return window.currentRoute(); } catch (e) {} }
+    const raw = (location.hash || '').replace(/^#\/?/, '');
+    return raw.split('/').filter(Boolean)[0] || 'home';
+  };
+
   window.Intro = {
     show: function () {
       const c = cfg();
       if (!c.ENABLED) return;
       if (el) return;
+      /* الفيلم للرئيسية بس: أي نداء من أي مكان على راوت تاني بيترفض من هنا */
+      if (resolvedRoute() !== 'home') return;
       closing = false;
       el = build();
       requestAnimationFrame(() => el && el.classList.add('intro-in'));
@@ -154,37 +169,39 @@
   wire();
   window.addEventListener('lv-ready', wire);
 
-  /* التشغيل: بعد ما التطبيق يرندر (عشان يبان تحته) */
-  /* اسم الراوت الحالي بنفس تقسيم core.js: من غير hash أو #/ أو #/home كلها «الرئيسية» */
-  const routeName = () => {
-    const raw = (location.hash || '').replace(/^#\/?/, '');
-    return raw.split('/').filter(Boolean)[0] || 'home';
+  /* التشغيل: بنستنى الراوتر يقول إيه الراوت اللي رندر عليه، وبعد كده بس بنقرر.
+     - التحميل بدأ على الرئيسية → الفيلم بيشتغل.
+     - التحميل بدأ على صفحة داخلية (refresh أو لينك مباشر) → مفيش فيلم خالص،
+       وأول ما المستخدم يرجع الرئيسية في نفس التحميل بيشتغل ساعتها.
+     - مرة واحدة بس في التحميل. */
+  let played = false;
+  const tryStart = () => {
+    if (played || el) return;
+    if (resolvedRoute() !== 'home') return;
+    const appEl = document.getElementById('app');
+    const shown = appEl ? appEl.getAttribute('data-route') : '';
+    if (shown && shown !== 'home') return;
+    played = true;
+    if (document.getElementById('intro')) return;
+    Intro.show();
   };
 
-  const boot = () => {
-    try {
-      if (typeof Intro === 'undefined') return;
-      /* الفيلم للصفحة الرئيسية بس: أي لينك مباشر على صفحة تانية ميفتحش الفيلم */
-      if (routeName() !== 'home') return;
-      /* تأكيد تاني من الراوت اللي اتّرندر فعلاً، لو الصفحة كانت جاهزة قبل التحميل */
-      const appEl = document.getElementById('app');
-      if (appEl && appEl.getAttribute('data-route') && appEl.getAttribute('data-route') !== 'home') return;
-      if (document.getElementById('intro')) return;
-      Intro.show();
-    } catch (e) {}
-  };
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(boot, 60));
-  else setTimeout(boot, 60);
-
-  /* لو حد اتنقّل من الرئيسية لصفحة تانية وهو لسه بيتفرج، الفيلم بيتشال فورًا.
-     ومش بيرجع لو رجع الرئيسية في نفس التحميل — بيرجع بس مع إعادة تحميل. */
-  window.addEventListener('hashchange', () => {
-    try { if (routeName() !== 'home' && el) close('route'); } catch (e) {}
+  window.addEventListener('lv-route', (e) => {
+    const name = (e && e.detail && e.detail.name) || '';
+    if (name && name !== 'home') { if (el) close('route'); return; }
+    if (name === 'home') { try { tryStart(); } catch (e2) {} }
   });
-  /* نفس الحكم لو الرجوع اتعمل بزر البراوز أو رجوع الموبايل، أو الصفحة رجعت من الكاش */
-  const routeGuard = () => { try { if (routeName() !== 'home' && el) close('route'); } catch (e) {} };
-  window.addEventListener('popstate', routeGuard);
-  window.addEventListener('pageshow', (e) => { try { if (e && e.persisted) routeGuard(); } catch (e2) {} });
+
+  /* احتياطي لو الراوتر ما بعتش إشارة (خطأ في الرندر مثلًا): نفس الشروط بالظبط */
+  const fallback = () => setTimeout(() => { try { tryStart(); } catch (e) {} }, 500);
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fallback);
+  else fallback();
+
+  /* لو حد اتنقّل لصفحة داخلية والفيلم شغّال، بيتشال فورًا */
+  const guard = () => { try { if (resolvedRoute() !== 'home' && el) close('route'); } catch (e) {} };
+  window.addEventListener('hashchange', guard);
+  window.addEventListener('popstate', guard);
+  window.addEventListener('pageshow', (e) => { try { if (e && e.persisted) guard(); } catch (e2) {} });
 
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
 })();

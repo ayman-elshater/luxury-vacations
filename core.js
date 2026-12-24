@@ -657,6 +657,13 @@ function sweepNumbers(root) {
   });
 }
 
+/* الراوت الحالي: مصدر واحد للحقيقة — بيستخدمه الراوتر والفيلم الافتتاحي */
+function currentRoute() {
+  const raw = (location.hash || '').replace(/^#\/?/, '');
+  return raw.split('/').filter(Boolean)[0] || 'home';
+}
+try { window.currentRoute = currentRoute; } catch (e) {}
+
 function render() {
   const raw = (location.hash || '').replace(/^#\/?/, '');
   const parts = raw.split('/').filter(Boolean);
@@ -676,6 +683,8 @@ function render() {
   if (!v.keepScroll) window.scrollTo(0, 0);
   try { sweepNumbers(document.body); } catch (e) {}
   try { if (typeof translateDOM === 'function') { translateDOM(document.body); latinizeNumbers(document.body); translateDOM(document.body); } } catch (e) {}
+  /* الراوتر بيعلن الراوت اللي رندر عليه فعلًا — الفيلم الافتتاحي بيقرر على الأساس ده */
+  try { window.dispatchEvent(new CustomEvent('lv-route', { detail: { name: name } })); } catch (e) {}
 }
 
 /* أي تحديث جزئي بعد الرندر (صندوق الحساب، الشيتات، العدادات) يمر على نفس القاعدة */
