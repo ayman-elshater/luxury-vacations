@@ -6,7 +6,7 @@
 (function () {
   const DOC_NAMES = ['البطاقة الضريبية', 'السجل التجاري', 'الترخيص'];
   const STATUS = {
-    none: { label: 'مش متوثّقة', tone: 'muted' },
+    none: { label: 'غير موثّقة', tone: 'muted' },
     pending: { label: 'طلب التوثيق تحت المراجعة', tone: 'warn' },
     approved: { label: 'موثّقة', tone: 'ok' },
     rejected: { label: 'الطلب مرفوض', tone: 'danger' }
@@ -52,10 +52,10 @@
   VIEWS.company = function () {
     const u = me();
     if (!u) {
-      return { html: shell('<div class="empty"><p>سجّل دخول الأول عشان تشوف صفحة الشركة.</p><a class="btn" href="#/login">دخول</a></div>', { back: true, title: 'الشركة' }), title: 'الشركة' };
+      return { html: shell('<div class="empty"><p>سجّل الدخول أولًا لعرض صفحة الشركة.</p><a class="btn" href="#/login">دخول</a></div>', { back: true, title: 'الشركة' }), title: 'الشركة' };
     }
     if (u.role !== 'company') {
-      return { html: shell('<div class="empty"><p>الصفحة دي لحسابات الشركات بس.</p><a class="btn" href="#/account">حسابي</a></div>', { back: true, title: 'الشركة', active: 'account' }), title: 'الشركة' };
+      return { html: shell('<div class="empty"><p>هذه الصفحة مخصصة لحسابات الشركات فقط.</p><a class="btn" href="#/account">حسابي</a></div>', { back: true, title: 'الشركة', active: 'account' }), title: 'الشركة' };
     }
     const co = coOf(u);
     const st = coStatus(u);
@@ -65,7 +65,7 @@
 
     const form = '<div class="card pad" style="margin-top:12px">' +
       '<h3 style="font-size:15px;margin-bottom:4px">توثيق الشركة</h3>' +
-      '<p class="tiny muted" style="margin-bottom:8px">' + (approved ? 'الشركة موثقة — تقدر تعدّل البيانات والمستندات، وأي تعديل بيرجع الطلب للمراجعة.' : 'لازم التوثيق قبل نشر أي وحدة. البيانات بتتبعت للإدارة للمراجعة.') + '</p>' +
+      '<p class="tiny muted" style="margin-bottom:8px">' + (approved ? 'الشركة موثقة — يمكنك تعديل البيانات والمستندات، وأي تعديل يُعيد الطلب للمراجعة.' : 'التوثيق مطلوب قبل نشر أي وحدة. تُرسَل البيانات إلى الإدارة للمراجعة.') + '</p>' +
       '<label class="field"><span>اسم الكيان القانوني</span><input id="coLegal" value="' + esc(co.legal || u.name || '') + '"></label>' +
       '<label class="field"><span>رقم السجل التجاري</span><input id="coCr" inputmode="numeric" value="' + esc(co.cr || '') + '"></label>' +
       '<label class="field"><span>الرقم الضريبي</span><input id="coTax" inputmode="numeric" value="' + esc(co.tax || '') + '"></label>' +
@@ -73,18 +73,18 @@
       '<div class="small muted" style="margin:8px 0 4px">مستندات مطلوبة: البطاقة الضريبية والسجل التجاري (الترخيص اختياري)</div>' +
       '<div class="stack" style="gap:6px">' + [0, 1, 2].map((i) => docRow(u, i)).join('') + '</div>' +
       '<button class="btn block" data-act="co-submit" style="margin-top:10px">' + (st === 'pending' ? 'تحديث الطلب' : 'إرسال طلب التوثيق') + '</button>' +
-      '<div class="tiny muted" style="margin-top:6px">المستندات بتتحفظ مع حساب الشركة على السيرفر، ومش بتظهر لحد غير الإدارة.</div>' +
+      '<div class="tiny muted" style="margin-top:6px">تُحفَظ المستندات مع حساب الشركة على السيرفر، ولا تظهر لغير الإدارة.</div>' +
       '</div>';
 
     const list = units.map((p) => '<div class="card pad flat" style="display:flex;justify-content:space-between;align-items:center;gap:8px">' +
         '<div><div class="small" style="font-weight:800">' + esc(p.title) + '</div>' +
-        '<div class="tiny muted">' + esc(locName(p.location)) + ' · ' + (approved ? (p.suspended ? 'موقوفة' : 'منشورة') : 'مخفي لحد التوثيق') + '</div></div>' +
+        '<div class="tiny muted">' + esc(locName(p.location)) + ' · ' + (approved ? (p.suspended ? 'موقوفة' : 'منشورة') : 'مخفي حتى التوثيق') + '</div></div>' +
         '<a class="btn ghost sm" href="#/property/' + p.id + '">عرض</a>' +
       '</div>').join('');
 
     const note = st === 'rejected' && co.note ? '<div class="note warn small" style="margin-top:10px">سبب الرفض: ' + esc(co.note) + '</div>' : '';
-    const pendingNote = st === 'pending' ? '<div class="note info small" style="margin-top:10px">طلبك وصل للإدارة ومستني المراجعة. هتوصلك رسالة أول ما يتقرر.</div>' : '';
-    const blockNote = !approved ? '<div class="note warn small" style="margin-top:10px">النشر متاح بعد التوثيق. لحد ما الإدارة توافق، أي وحدة تضيفها مش هتظهر في البحث ولا الصفحة الرئيسية.</div>' : '';
+    const pendingNote = st === 'pending' ? '<div class="note info small" style="margin-top:10px">وصل طلبك إلى الإدارة وهو بانتظار المراجعة. ستصل إليك رسالة بمجرد صدور القرار.</div>' : '';
+    const blockNote = !approved ? '<div class="note warn small" style="margin-top:10px">النشر متاح بعد التوثيق. وإلى أن توافق الإدارة، لن تظهر أي وحدة تضيفها في البحث أو الصفحة الرئيسية.</div>' : '';
 
     const html = shell('<div class="card pad" style="text-align:center">' +
         '<div style="width:64px;height:64px;border-radius:16px;background:var(--aqua-soft);display:grid;place-items:center;margin:0 auto 8px;color:var(--sea-500)">' + I.user + '</div>' +
@@ -96,7 +96,7 @@
         '</div>' +
       '</div>' + note + pendingNote + blockNote +
       '<h3 style="margin:16px 0 8px;font-size:15px">وحدات الشركة</h3>' +
-      '<div class="stack">' + (list || '<div class="empty"><p>مفيش وحدات لسه.</p></div>') + '</div>' +
+      '<div class="stack">' + (list || '<div class="empty"><p>لا توجد وحدات بعد.</p></div>') + '</div>' +
       '<a class="btn block" href="#/owner/new" style="margin-top:10px">' + I.plus + ' أضف وحدة</a>' +
       form,
       { back: true, title: 'بروفايل الشركة', active: 'account' });
@@ -114,14 +114,14 @@
     const file = el.files && el.files[0];
     if (!file) return;
     if (!/^image\//.test(file.type)) { toast('اختار صورة'); return; }
-    toast('بترفع الصورة…');
+    toast('جارٍ رفع الصورة…');
     shrinkImage(file, async function (dataUrl) {
-      if (!dataUrl) { toast('الصورة مش واضحة — جرب صورة تانية'); return; }
+      if (!dataUrl) { toast('الصورة غير واضحة — جرّب صورة أخرى'); return; }
       try {
         await apiReq('POST', '/api/company/doc', { index: Number(el.getAttribute('data-i')), name: file.name, dataUrl });
         await apiSync();
         render();
-        toast('المستند اترفع');
+        toast('تم رفع المستند');
       } catch (err) { toast(err.message || 'الرفع فشل'); }
     });
   });
@@ -132,15 +132,15 @@
       await apiReq('POST', '/api/company/submit', { legal: v('coLegal'), cr: v('coCr'), tax: v('coTax'), lic: v('coLic') });
       await apiSync();
       render();
-      toast('طلب التوثيق اتبعت للمراجعة');
-    } catch (e) { toast(e.message || 'مش قادر أبعت الطلب'); }
+      toast('أُرسِل طلب التوثيق للمراجعة');
+    } catch (e) { toast(e.message || 'لا أستطيع أبعت الطلب'); }
   };
 
   /* ---------- دخول الشركة ---------- */
   ACTIONS['login-company'] = async function () {
     const u = me();
     if (u && u.role === 'company') { go('#/company'); return; }
-    if (u && u.role !== 'company') { toast('انت داخل بحساب تاني — اخرج الأول عشان تدخل كشركة'); return; }
+    if (u && u.role !== 'company') { toast('أنت مسجّل الدخول بحساب آخر — اخرج أولًا لتسجيل الدخول كشركة'); return; }
     if (typeof API_DEMO !== 'undefined' && API_DEMO) {
       try {
         await apiLogin('01000000020', '123456');
@@ -163,7 +163,7 @@
   }
 
   function coReviewHtml(list) {
-    if (!list.length) return '<div class="tiny muted">مفيش شركات مسجلة.</div>';
+    if (!list.length) return '<div class="tiny muted">لا توجد شركات مسجلة.</div>';
     return list.map((c) => {
       const st = (c.company || {}).status || 'none';
       const docs = (c.company || {}).docs || [];
@@ -197,7 +197,7 @@
       box.className = 'card pad';
       box.style.marginTop = '12px';
       box.innerHTML = '<div class="small" style="font-weight:800;margin-bottom:6px">حساب شركة</div>' +
-        '<div class="tiny muted" style="margin-bottom:8px">الشركات بتعرض وحداتها للإيجار بعد توثيق السجل التجاري والبطاقة الضريبية.</div>' +
+        '<div class="tiny muted" style="margin-bottom:8px">تعرض الشركات وحداتها للإيجار بعد توثيق السجل التجاري والبطاقة الضريبية.</div>' +
         '<button class="btn block" data-act="login-company">دخول كشركة (تجريبي)</button>';
       main.appendChild(box);
     }
@@ -214,7 +214,7 @@
       box.id = 'coReview';
       box.className = 'card pad';
       box.style.marginTop = '12px';
-      box.innerHTML = '<div class="tiny muted">بيحمّل طلبات الشركات…</div>';
+      box.innerHTML = '<div class="tiny muted">جارٍ تحميل طلبات الشركات…</div>';
       main.appendChild(box);
       loadCompanies(true).then((list) => paintAdmin(box, list));
     }
@@ -227,8 +227,8 @@
       const box = document.getElementById('coReview');
       const list = await loadCompanies(true);
       if (box) paintAdmin(box, list);
-      toast('اتوثقت الشركة');
-    } catch (e) { toast(e.message || 'مش قادر أوثق'); }
+      toast('تم توثيق الشركة');
+    } catch (e) { toast(e.message || 'لا أستطيع أوثق'); }
   };
   ACTIONS['co-reject'] = async function (t, d) {
     try {
@@ -237,8 +237,8 @@
       const box = document.getElementById('coReview');
       const list = await loadCompanies(true);
       if (box) paintAdmin(box, list);
-      toast('الطلب اترفض');
-    } catch (e) { toast(e.message || 'مش قادر أرفض'); }
+      toast('تم رفض الطلب');
+    } catch (e) { toast(e.message || 'لا أستطيع أرفض'); }
   };
 
   window.addEventListener('hashchange', () => setTimeout(inject, 90));
@@ -253,7 +253,7 @@
   function fmReviewHtml() {
     const list = fmPending();
     let html = '<h3 style="font-size:15px;margin-bottom:6px">طلبات إلغاء بالظروف القاهرة</h3>';
-    if (!list.length) return html + '<div class="tiny muted">مفيش طلبات مفتوحة.</div>';
+    if (!list.length) return html + '<div class="tiny muted">لا توجد طلبات مفتوحة.</div>';
     html += list.map((b) => {
       const p = prop(b.propertyId) || { title: '—' };
       const t = (DB.users || []).filter((x) => x.id === b.tenantId)[0] || { name: '—' };
@@ -261,7 +261,7 @@
       return '<div class="card pad flat" style="margin-top:8px">' +
         '<div class="row between"><b class="small">' + esc(b.code) + '</b><span class="badge warn" style="font-size:10px">بانتظار قرار الإدارة</span></div>' +
         '<div class="tiny muted" style="margin-top:3px">' + esc(p.title) + ' · ' + esc(t.name) + ' · ' + fmtDateShort(b.checkIn) + ' ' + dateArrow() + ' ' + fmtDateShort(b.checkOut) + '</div>' +
-        '<div class="tiny" style="margin-top:4px">المدفوع: <b>' + money(o.paid) + '</b> · لو اتوافق: يُسترد له <b>' + money(o.refund) + '</b> كاملة، وللمالك <b>' + money(o.toOwner) + '</b></div>' +
+        '<div class="tiny" style="margin-top:4px">المدفوع: <b>' + money(o.paid) + '</b> · في حال الموافقة: يُسترد له <b>' + money(o.refund) + '</b> كاملة، وللمالك <b>' + money(o.toOwner) + '</b></div>' +
         '<div class="row" style="gap:8px;margin-top:8px"><button class="btn sm" data-act="fm-approve" data-id="' + b.id + '">موافقة — استرداد كامل ١٠٠٪</button><button class="btn ghost sm" data-act="fm-reject" data-id="' + b.id + '">رفض الطلب</button></div>' +
         '</div>';
     }).join('');
@@ -288,9 +288,9 @@
     try {
       await apiReq('POST', '/api/bookings/' + b.id + '/state', { state: 'cancelled_tenant', pays: b.pays, log: b.log, cancelPolicy: 'force', cancelledAt: now, cancelRequest: null });
       await apiSync();
-      toast('اتوافق على الطلب — استرداد كامل');
+      toast('تمت الموافقة على الطلب — استرداد كامل');
       render();
-    } catch (e) { toast(e.message || 'مش قادر أنفذ الموافقة'); }
+    } catch (e) { toast(e.message || 'لا أستطيع أنفذ الموافقة'); }
   };
 
   ACTIONS['fm-reject'] = async function (t, d) {
@@ -299,13 +299,13 @@
     const now = new Date().toISOString();
     b.cancelRequest = null;
     b.log = b.log || [];
-    b.log.push({ at: now, text: 'رفضت الإدارة طلب الإلغاء بالظروف القاهرة — الحجز زي ما هو.' });
-    pushNotif(b.tenantId, 'طلب الإلغاء بالظروف القاهرة على حجز ' + b.code + ' اترفض. الحجز زي ما هو.');
+    b.log.push({ at: now, text: 'رفضت الإدارة طلب الإلغاء بالظروف القاهرة — الحجز كما هو.' });
+    pushNotif(b.tenantId, 'طلب الإلغاء بالظروف القاهرة على حجز ' + b.code + ' تم الرفض. الحجز كما هو.');
     try {
       await apiReq('POST', '/api/bookings/' + b.id + '/state', { state: b.state, log: b.log, cancelRequest: null });
       await apiSync();
-      toast('اترفض الطلب');
+      toast('تم رفض الطلب');
       render();
-    } catch (e) { toast(e.message || 'مش قادر أرفض الطلب'); }
+    } catch (e) { toast(e.message || 'لا أستطيع أرفض الطلب'); }
   };
 })();

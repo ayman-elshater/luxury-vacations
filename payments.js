@@ -118,9 +118,9 @@ function checkoutSheet(opt) {
 
   openSheet(`
     ${sheetHead('الدفع', 'دفع داخل بوابة تجريبية (Sandbox)')}
-    <div class="demo-strip inside">${I.lock}<span>${DEMO_BANNER_TEXT}</span><span style="flex:1 0 100%">مفيش بوابة دفع حقيقية متوصلة.</span></div>
+    <div class="demo-strip inside">${I.lock}<span>${DEMO_BANNER_TEXT}</span><span style="flex:1 0 100%">لا يوجد بوابة دفع حقيقية متوصلة.</span></div>
     <div class="note warn small" style="margin-bottom:12px">
-      بوابة تجريبية: مفيش مفاتيح Paymob/Fawry متوصلة، ومفيش أي مبلغ حقيقي بيتحصل. الشاشة دي بتوضح مسار الدفع الكامل: checkout ← redirect/callback ← webhook ← تغيير حالة الحجز.
+      بوابة تجريبية: لا يوجد مفاتيح Paymob/Fawry متوصلة، ولا يوجد أي مبلغ حقيقي بيتحصل. الشاشة دي بتوضح مسار الدفع الكامل: checkout ← redirect/callback ← webhook ← تغيير حالة الحجز.
     </div>
     <div id="gwStage">${hosted()}</div>
     <div class="row" style="gap:8px;margin-top:10px">
@@ -167,7 +167,7 @@ function checkoutSheet(opt) {
 /* ---------- سجل عمليات البوابة ---------- */
 function paymentsLogHTML(limit) {
   const list = DB.payments.slice(0, limit || 8);
-  if (!list.length) return '<p class="small muted">مفيش عمليات بعد.</p>';
+  if (!list.length) return '<p class="small muted">لا توجد عمليات بعد.</p>';
   return list.map((it) => `<div class="card pad flat" style="margin-bottom:8px">
     <div class="row between">
       <span class="badge ${payTone(it.status)}">${esc(payLabel(it.status))}</span>

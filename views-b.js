@@ -34,14 +34,14 @@ function bookingCard(b, asOwner) {
       ${b.schedule.map((st) => {
         const s2 = stepStatus(b, st);
         const tone = s2 === 'paid' ? 'ok' : s2 === 'late' ? 'danger' : s2 === 'due' ? 'warn' : 'muted';
-        const lab = s2 === 'paid' ? 'مدفوع' : s2 === 'late' ? 'متأخر' : s2 === 'due' ? 'مستحق النهاردة' : 'تقدر تسدد دلوقتي';
+        const lab = s2 === 'paid' ? 'مدفوع' : s2 === 'late' ? 'متأخر' : s2 === 'due' ? 'مستحق النهاردة' : 'تقدر تسدد الآن';
         return `<div class="sched-row">
           <div class="sched-l"><b>${esc(st.label)}</b><div class="tiny muted">${s2 === 'wait' ? 'آخر ميعاد للسداد: ' : ''}${fmtDate(st.due)}</div></div>
           <div class="sched-r"><b>${money(st.amount)}</b><span class="badge ${tone}" style="font-size:10px;padding:2px 6px">${lab}</span></div>
         </div>`;
       }).join('')}
     </div>
-    ${!fullyPaid(b) && ['awaiting_owner', 'awaiting_guarantee', 'confirmed', 'handed_over'].indexOf(b.state) > -1 ? `<button class="btn sand sm" style="margin-top:8px" data-act="pay-step" data-id="${b.id}">سدّد دلوقتي — الباقي ${money(Math.max(0, b.total - paidAmount(b)))}</button>` : ''}` : ''}
+    ${!fullyPaid(b) && ['awaiting_owner', 'awaiting_guarantee', 'confirmed', 'handed_over'].indexOf(b.state) > -1 ? `<button class="btn sand sm" style="margin-top:8px" data-act="pay-step" data-id="${b.id}">سدّد الآن — الباقي ${money(Math.max(0, b.total - paidAmount(b)))}</button>` : ''}` : ''}
     ${b.state === 'awaiting_owner' ? `<div class="tiny" style="margin-top:8px;color:var(--m-hold)"><b>مهلة التأكيد ٢٤ ساعة:</b> <span>${deadlineText(b)}</span> — <span>لو ما اتدفعش ضمان الوحدة قبلها الحجز يتلغي ويُسترد للمستأجر المبلغ كامل.</span></div>` : ''}
     ${b.cancelRequest ? `<div class="tiny" style="margin-top:8px;color:var(--m-hold)"><b>طلب إلغاء بظروف قاهرة — ${esc(CONFIG.POLICY.FORCE_MAJEURE_STATUS)}</b><div class="muted">اتبعت ${cairoStamp(b.cancelRequest.at)} · استرداد كامل ١٠٠٪ لو اتوافق عليه</div></div>` : ''}
     <div class="row" style="gap:8px;margin-top:11px;flex-wrap:wrap">
@@ -56,8 +56,7 @@ function bookingCard(b, asOwner) {
 function bookingActions(b, asOwner) {
   if (asOwner) {
     if (b.cancelRequest) {
-      return `<button class="btn ghost sm" data-act="owner-reject-cancel" data-id="${b.id}">رفض الطلب</button>
-              <button class="btn sm" style="flex:1.4" data-act="owner-approve-cancel" data-id="${b.id}">موافقة ورد كامل</button>`;
+      return `<div class="tiny" style="color:var(--m-hold)">طلب إلغاء بالظروف القاهرة — القرار للإدارة.</div>`;
     }
     if (b.state === 'awaiting_owner') {
       return `<button class="btn danger sm" data-act="owner-decline" data-id="${b.id}">رفض</button>
@@ -87,7 +86,7 @@ VIEWS.bookings = function () {
   const html = shell(`
     <h2 style="font-size:19px;margin-bottom:10px">حجوزاتي</h2>
     ${list.length ? `<div class="stack">${list.map((b) => bookingCard(b, false)).join('')}</div>`
-      : `<div class="empty">${I.cal}<p>مفيش حجوزات لسه.</p><a class="btn sm" href="#/search" style="margin-top:10px">ابحث عن شاليه</a></div>`}
+      : `<div class="empty">${I.cal}<p>لا توجد حجوزات بعد.</p><a class="btn sm" href="#/search" style="margin-top:10px">ابحث عن شاليه</a></div>`}
   `, { active: 'bookings' });
   return { html, title: 'حجوزاتي' };
 };
@@ -153,13 +152,13 @@ VIEWS.owner = function (parts) {
     </div>`;
 
   const tabsHtml = `<div class="seg tight" style="margin-bottom:12px">
-    <button class="${tab === 'mine' ? 'on' : ''}" data-act="owner-tab" data-tab="mine">وحداتى</button>
+    <button class="${tab === 'mine' ? 'on' : ''}" data-act="owner-tab" data-tab="mine">وحداتي</button>
     <button class="${tab === 'bookings' ? 'on' : ''}" data-act="owner-tab" data-tab="bookings">الحجوزات</button>
     <button class="${tab === 'props' ? 'on' : ''}" data-act="owner-tab" data-tab="props">عقاراتي</button>
     <button class="${tab === 'analytics' ? 'on' : ''}" data-act="owner-tab" data-tab="analytics">التحليلات</button>
   </div>`;
 
-  const body = tab === 'analytics' ? (typeof anInner === 'function' ? anInner(u, true) : '<p class="small muted">التحليلات مش متاحة.</p>') : tab === 'mine' ? mineHtml : tab === 'props' 
+  const body = tab === 'analytics' ? (typeof anInner === 'function' ? anInner(u, true) : '<p class="small muted">التحليلات غير متاحة.</p>') : tab === 'mine' ? mineHtml : tab === 'props' 
     ? `<div class="stack">
         ${props.map((p) => `<div class="card pad">
           <div class="row" style="gap:10px">
@@ -167,8 +166,8 @@ VIEWS.owner = function (parts) {
             <div style="flex:1;min-width:0">
               <div style="font-weight:800">${esc(p.title)}</div>
               <div class="small muted"><span>${esc(locName(p.location))}</span> · <span>${activeOffer(p) ? `<s>${money(p.nightly)}</s> <b style="color:var(--m-in)">${money(activeOffer(p).price)}</b>` : money(p.nightly)} / الليلة</span> · <span>${fmt(p.area)} م²</span></div>
-              ${activeOffer(p) ? `<div class="tiny" style="color:var(--m-in);margin-top:2px"><span>عرض ساري لحد ${fmtDateShort(activeOffer(p).to)}</span> · <span>أقل مدة ${activeOffer(p).minNights} ليلة</span></div>` : ''}
-              <div style="margin-top:4px">${unitLocked(p) ? `<span class="badge danger" style="font-size:10px;padding:2px 6px">مقفولة لحد السداد</span>` : ''}</div>
+              ${activeOffer(p) ? `<div class="tiny" style="color:var(--m-in);margin-top:2px"><span>عرض ساري حتى ${fmtDateShort(activeOffer(p).to)}</span> · <span>أقل مدة ${activeOffer(p).minNights} ليلة</span></div>` : ''}
+              <div style="margin-top:4px">${unitLocked(p) ? `<span class="badge danger" style="font-size:10px;padding:2px 6px">مقفولة حتى السداد</span>` : ''}</div>
             </div>
             <div style="display:flex;flex-direction:column;gap:6px">
               <a class="btn ghost sm" href="#/property/${p.id}">عرض</a>
@@ -185,7 +184,7 @@ VIEWS.owner = function (parts) {
         <div class="stat"><b>${fmt(liveN)}</b><span>حجوزات قائمة</span>${cancN ? `<div class="tiny muted">+${fmt(cancN)} ${EN_ON() ? 'cancelled' : 'ملغي'}</div>` : ''}</div>
       </div>
       ${bookings.length ? `<div class="stack">${bookings.map((b) => bookingCard(b, true)).join('')}</div>`
-        : `<div class="empty">${I.cal}<p>مفيش حجوزات على عقاراتك لسه.</p></div>`}`;
+        : `<div class="empty">${I.cal}<p>لا توجد حجوزات على عقاراتك بعد.</p></div>`}`;
 
   const html = shell(`
     <div class="row between" style="margin-bottom:10px">
@@ -336,7 +335,7 @@ VIEWS.account = function () {
     <div class="card pad" style="margin-top:12px">
       <div class="row between"><b style="font-size:13.5px">${esc(lg('الإشعارات', 'Notifications'))}</b><span class="tiny muted">${notifOn() ? esc(lg('مفتوحة', 'On')) : esc(lg('مقفولة', 'Off'))}</span></div>
       <button class="row between" data-act="toggle-notifs" style="width:100%;text-align:start;background:none;border:0;padding:0;margin-top:10px;cursor:pointer">
-        <span style="text-align:start"><span style="font-weight:800;display:block;font-size:13.5px">${esc(lg('تنبيهات الحجوزات', 'Booking alerts'))}</span><span class="tiny muted">${esc(lg('لما تقفلها، جرس التنبيهات مش هيوريك عدّاد.', 'When off, the bell shows no counter.'))}</span></span>
+        <span style="text-align:start"><span style="font-weight:800;display:block;font-size:13.5px">${esc(lg('تنبيهات الحجوزات', 'Booking alerts'))}</span><span class="tiny muted">${esc(lg('عند إيقافها، لن يُظهر جرس التنبيهات عدّادًا.', 'When off, the bell shows no counter.'))}</span></span>
         <span class="sw ${notifOn() ? 'on' : ''}"><i></i></span>
       </button>
     </div>
@@ -386,7 +385,7 @@ VIEWS.account = function () {
       <a class="card pad row between" href="#/about" style="color:inherit"><span style="font-weight:800">${esc(lg('عن النسخة التجريبية', 'About the demo'))}</span><span class="muted">›</span></a>
       <button class="card pad row between" data-act="switch-demo" data-role="owner" style="width:100%;text-align:start"><span style="font-weight:800">${esc(lg('جرّب حساب المالك', 'Try the owner account'))}</span><span class="muted">›</span></button>
       <button class="card pad row between" data-act="switch-demo" data-role="tenant" style="width:100%;text-align:start"><span style="font-weight:800">${esc(lg('جرّب حساب المستأجر', 'Try the renter account'))}</span><span class="muted">›</span></button>
-      <button class="card pad row between" data-act="reset-demo" style="width:100%;text-align:start;align-items:flex-start"><span><span style="font-weight:800;color:var(--danger);display:block">${esc(lg('إعادة ضبط البيانات التجريبية', 'Reset demo data'))}</span><span class="tiny muted" style="display:block;margin-top:2px">${esc(lg('بيمسح أي حجوزات أو عقارات عملتها بنفسك على الجهاز ده، ويرجّع الديمو الأصلي زي أول مرة.', 'Clears anything you created on this device and puts the demo back as it was.'))}</span></span><span class="muted">›</span></button>
+      <button class="card pad row between" data-act="reset-demo" style="width:100%;text-align:start;align-items:flex-start"><span><span style="font-weight:800;color:var(--danger);display:block">${esc(lg('إعادة ضبط البيانات التجريبية', 'Reset demo data'))}</span><span class="tiny muted" style="display:block;margin-top:2px">${esc(lg('يحذف أي حجوزات أو وحدات أنشأتها بنفسك على هذا الجهاز، ويُعيد النسخة التجريبية الأصلية كما في أول مرة.', 'Clears anything you created on this device and puts the demo back as it was.'))}</span></span><span class="muted">›</span></button>
     </div>
 
     <div class="acc-h">${esc(lg('الحساب', 'Account'))}</div>
@@ -458,20 +457,20 @@ VIEWS.about = function () {
         <li>توقيع إلكتروني على شرط عدم استرداد جدية الحجز، وسجل بوقت القبول.</li>
         <li>مسار الحجز كامل: جدية ← تأكيد المالك وضمانه ← تسليم ← تأكيد استلام ← تحويل.</li>
         <li>إلغاء المستأجر (جدية الحجز لا تسترد) وإلغاء المالك (استرداد كامل + تعويض من ضمانه).</li>
-        <li><b>مهلة تأكيد المالك ٢٤ ساعة:</b> لو صاحب الشاليه ما أكدش الحجز خلال ٢٤ ساعة، الحجز يتلغي ويُسترد لك المبلغ كامل بما فيه المصاريف الإدارية، والوحدة تتقفل من العرض لحد ما يرفع ضمانها.</li>
+        <li><b>مهلة تأكيد المالك ٢٤ ساعة:</b> لو صاحب الشاليه ما أكدش الحجز خلال ٢٤ ساعة، الحجز يتلغي ويُسترد لك المبلغ كامل بما فيه المصاريف الإدارية، والوحدة تتقفل من العرض حتى يرفع ضمانها.</li>
       </ul>
     </div>
 
     <div class="card pad" style="margin-top:12px">
       <h3 style="font-size:15px;color:var(--warn);margin-bottom:6px">محاكاة — مش حقيقي</h3>
       <ul class="small" style="padding-inline-start:18px;line-height:1.9;margin:0">
-        <li><b>الدفع:</b> كل خطوات الدفع محاكاة، مفيش مفاتيح بوابة متوصلة ومفيش فلوس بتتحرك. حدود التكامل جاهزة: صفحة checkout، تحويل/callback، webhook هو المصدر الوحيد لتغيير حالة الدفع، وحالات: pending / paid / held / released / refunded.</li>
+        <li><b>الدفع:</b> كل خطوات الدفع محاكاة، لا يوجد مفاتيح بوابة متوصلة ولا يوجد فلوس بتتحرك. حدود التكامل جاهزة: صفحة checkout، تحويل/callback، webhook هو المصدر الوحيد لتغيير حالة الدفع، وحالات: pending / paid / held / released / refunded.</li>
         <li><b>ربط Paymob أو Fawry:</b> محتاج API Key وIntegration ID وHMAC Secret — بتتحفظ على الخادم فقط، وعمرها ما توصل للمتصفح.</li>
         <li><b>حفظ أموال الناس</b> (جدية الحجز والضمان) نشاط منظم ومحتاج ترخيص؛ البوابة المرخصة هي اللي تحتفظ بالمبلغ، والتطبيق يستقبل التأكيد فقط.</li>
         <li><b>بطاقة الدفع:</b> رقم الكارت ما بيتخزنش ولا بيتبعت لسيرفر التطبيق. بيتدخل جوه صفحة البوابة فقط.</li>
         <li><b>بطاقة الرقم القومي:</b> بتترفع كصورة. في النسخة دي محفوظة على جهازك فقط. في التشغيل الحقيقي: مشفرة عند التخزين (at rest)، مساحة خاصة مش public، والوصول للمالك والإدارة فقط، ومن غير تسجيل في اللوجز.</li>
         <li><b>التوقيع الإلكتروني:</b> سجل قبول بالاسم والوقت. مش توقيع موثق قانونيًا زي توقيع مصر الرقمية.</li>
-                <li><b>الصور:</b> صور حقيقية (مقدَّمة من صاحب المشروع أو صور مرخصة)، ومكتوب عليها «صورة توضيحية» لحد ما تتحول لصور العقارات الحقيقية.</li>
+                <li><b>الصور:</b> صور حقيقية (مقدَّمة من صاحب المشروع أو صور مرخصة)، ومكتوب عليها «صورة توضيحية» حتى تتحول لصور العقارات الحقيقية.</li>
         <li><b>إنستاباي:</b> رقم استلام للمالك فقط، وليس وسيلة تحصيل من المستأجر.</li>
       </ul>
     </div>
@@ -486,7 +485,7 @@ VIEWS.about = function () {
       <h3 style="font-size:15px;margin-bottom:6px">النشر على المتاجر</h3>
       <p class="small">النسخة الحالية PWA — تتثبت على الشاشة الرئيسية من المتصفح من غير متاجر ولا رسوم. لما تقرر النشر:
       App Store (٩٩$ سنويًا) وGoogle Play (٢٥$ مرة واحدة)، ومراجعة، وسياسة خصوصية، وتغليف التطبيق (Capacitor) أو إعادة بنائه.
-      الهيكل الحالي متقسم بشاشات منفصلة عشان يتغلف بسهولة. مفيش أي خطوة اتعملت ناحية المتاجر ولا أي مبلغ اتصرف.</p>
+      الهيكل الحالي متقسم بشاشات منفصلة عشان يتغلف بسهولة. لا يوجد أي خطوة اتعملت ناحية المتاجر ولا أي مبلغ اتصرف.</p>
     </div>
 
     <div class="card pad" style="margin-top:12px">
@@ -636,7 +635,7 @@ VIEWS.policy = function () {
     <div class="card pad" style="margin-bottom:12px">
       <div class="kv" style="padding-top:0"><span>المواعيد كلها بتوقيت</span><b>مصر</b></div>
       <div class="kv"><span>الموسم العالي</span><b>مايو – سبتمبر + الأعياد الرسمية</b></div>
-      <div class="kv"><span>إلغاء مجاني</span><b>لحد ${toAr(c.FREE_CANCEL_DAYS_NORMAL)} أيام قبل الدخول</b></div>
+      <div class="kv"><span>إلغاء مجاني</span><b>حتى ${toAr(c.FREE_CANCEL_DAYS_NORMAL)} أيام قبل الدخول</b></div>
       <div class="kv"><span>المصاريف الإدارية</span><b>${toAr(c.ADMIN_FEE_PERCENT)}٪ — لا تُرد</b></div>
       <p class="tiny muted" style="margin-top:8px">الساعة اللي بتظهر لك في التطبيق مكتوب جانبها «${esc(c.TZ_LABEL)}».</p>
     </div>
@@ -649,17 +648,17 @@ VIEWS.policy = function () {
     ${item(3, 'عدم الحضور',
       `<p>نفس حكم الإلغاء المتأخر: ليلة واحدة للمالك، والباقي المدفوع يُسترد، والمصاريف الإدارية لا تُسترد.</p>`)}
     ${item(4, 'تعديل التواريخ',
-      `<p>مرة واحدة <b>مجانًا</b> لحد ${toAr(c.FREE_MODIFY_DAYS)} أيام قبل الدخول، بشرط الوحدة تبقى متاحة في التواريخ الجديدة والسعر الجديد مش أقل من القديم.</p>
+      `<p>مرة واحدة <b>مجانًا</b> حتى ${toAr(c.FREE_MODIFY_DAYS)} أيام قبل الدخول، بشرط الوحدة تبقى متاحة في التواريخ الجديدة والسعر الجديد مش أقل من القديم.</p>
        <p style="margin-top:6px">التعديل التاني، أو التعديل بعد الميعاد = إلغاء وإعادة حجز بقواعد الإلغاء.</p>`)}
     ${item(5, 'الظروف القاهرة',
-      `<p><b>بقرار من الادارة فقط</b></p>
+      `<p><b>بقرار من الإدارة فقط</b></p>
        <p style="margin-top:6px">وفاة، أو مرض بمستند، أو منع سفر رسمي: <b>استرداد كامل ١٠٠٪</b> لجدية الحجز والمصاريف الإدارية.</p>
-       <p style="margin-top:6px">ولا يستحق المالك أى تعويض.</p>
+       <p style="margin-top:6px">ولا يستحق المالك أي تعويض.</p>
        <p style="margin-top:6px">الطلب بيتبعت للإدارة تراجعه، والمبلغ لا يُسترد إلا بعد موافقتها.</p>`)}
     ${item(6, 'إلغاء المالك',
-      `<p>لو المالك لغى الحجز بعد التأكيد: <b>جدية الحجز كاملة تُسترد لك</b>، ويتعوّض لك ليلة من ضمان المالك، والوحدة تتقفل من العرض لحد ما يغطي النقص في ضمانها.</p>`)}
+      `<p>لو المالك لغى الحجز بعد التأكيد: <b>جدية الحجز كاملة تُسترد لك</b>، ويتعوّض لك ليلة من ضمان المالك، والوحدة تتقفل من العرض حتى يغطي النقص في ضمانها.</p>`)}
     ${item(7, 'المحادثة بين المستأجر والمالك',
-      `<p>المحادثة بتفتح بس بعد سداد ١٠٠٪ من قيمة الحجز، شاملة المصاريف الإدارية. قبل كده الشات مقفول للطرفين: المستأجر بيشوف فاضل عليه كام، والمالك بيشوف إن السداد لسه ما اكتملش.</p>
+      `<p>المحادثة بتفتح بس بعد سداد ١٠٠٪ من قيمة الحجز، شاملة المصاريف الإدارية. قبل ذلك الشات مقفول للطرفين: المستأجر بيشوف فاضل عليه كام، والمالك بيشوف إن السداد لسه ما اكتملش.</p>
        <p style="margin-top:6px">ممنوع تبادل أرقام التليفونات أو أي وسيلة تواصل خارج التطبيق، والرسائل بتتراجع تلقائيًا.</p>`)}
 
     <div class="section-title"><h2>جدول السداد</h2></div>
@@ -672,12 +671,12 @@ VIEWS.policy = function () {
       <div class="kv"><span>قبل ${toAr(pay.MILESTONE_1_DAYS_BEFORE)} يوم من الدخول</span><b>يوصل المدفوع ${toAr(pay.MILESTONE_1_PCT)}٪ من الإجمالي</b></div>
       <div class="kv"><span>قبل ${toAr(pay.MILESTONE_2_DAYS_BEFORE)} أيام من الدخول</span><b>يوصل المدفوع ${toAr(pay.MILESTONE_2_PCT)}٪ (سداد كامل)</b></div>
       <div class="kv"><span>باقي السنة</span><b>${toAr(100)}٪ من الإجمالي عند الحجز</b></div>
-      <div class="kv"><span>حجز في الصيف فيه إجازة رسمية</span><b>برضه ${toAr(pay.MILESTONE_1_PCT)}٪ قبل ${toAr(pay.MILESTONE_1_DAYS_BEFORE)} يوم و${toAr(pay.MILESTONE_2_PCT)}٪ قبل ${toAr(pay.MILESTONE_2_DAYS_BEFORE)} أيام — الصيف يغلب الإجازة</b></div>
+      <div class="kv"><span>حجز في الصيف فيه إجازة رسمية</span><b>أيضًا ${toAr(pay.MILESTONE_1_PCT)}٪ قبل ${toAr(pay.MILESTONE_1_DAYS_BEFORE)} يوم و${toAr(pay.MILESTONE_2_PCT)}٪ قبل ${toAr(pay.MILESTONE_2_DAYS_BEFORE)} أيام — الصيف يغلب الإجازة</b></div>
       <div class="kv"><span>إجازة رسمية في حجز برّه الصيف</span><b>${toAr(100)}٪ عند الحجز</b></div>
       <p class="small" style="line-height:1.9;margin-top:8px">
         أي ميعاد فات وقت الحجز يبقى مستحق فورًا مع الحجز، ولو جدية الحجز لوحدها غطّت ${toAr(pay.MILESTONE_1_PCT)}٪ بتتخطى المرحلة الأولى.
         <b>الميعاد آخر يوم للسداد مش اليوم الوحيد:</b> تقدر تسدد أي مرحلة أو الباقي كله في أي وقت قبل ميعادها، من غير أي غرامة، والمدفوع والباقي وجدول السداد بيتحدّثوا على طول.
-        الحجز يبقى <b>مؤكد نهائي</b> عند ${toAr(100)}٪ بس، وقبل كده «بانتظار السداد».
+        الحجز يبقى <b>مؤكد نهائي</b> عند ${toAr(100)}٪ بس، وقبل ذلك «بانتظار السداد».
         رقم المالك وعنوان الوحدة وتفاصيل الدخول بتتفتح عند ${toAr(100)}٪.
       </p>
       <div class="note danger small" style="margin-top:8px">أي مرحلة تعدّي ميعادها من غير سداد: الحجز يتلغي تلقائيًا بحكم الإلغاء المتأخر — الليلة الأولى تتحول للمالك، والباقي المدفوع يُسترد للمستأجر، والمصاريف الإدارية لا تُسترد، والوحدة ترجع للعرض.</div>
@@ -705,7 +704,7 @@ VIEWS.policy = function () {
         <li>جدية الحجز = قيمة الليلة الأولى شاملة نصيبها من المصاريف الإدارية، والمصاريف الإدارية = ${toAr(c.ADMIN_FEE_PERCENT)}٪ من إجمالي قيمة الإقامة (عدد الليالي × سعر الليلة).</li>
         <li><b>مهلة تأكيد المالك ٢٤ ساعة:</b> لو صاحب الشاليه ما أكدش الحجز خلال ٢٤ ساعة، الحجز يتلغي ويُسترد لك المبلغ كامل شامل المصاريف الإدارية، والوحدة تتقفل من العرض. <a href="#/about">التفاصيل في «عن النسخة»</a>.</li>
         <li>التعديل والإلغاء بيتم من شاشة «حجوزاتي» في التطبيق.</li>
-        <li>المحادثة مقفولة للطرفين لحد سداد ١٠٠٪ من قيمة الحجز، وبتتفتح أوتوماتيك لما يكتمل السداد.</li>
+        <li>المحادثة مقفولة للطرفين حتى سداد ١٠٠٪ من قيمة الحجز، وبتتفتح أوتوماتيك لما يكتمل السداد.</li>
       </ul>
     </div>
 
@@ -718,7 +717,7 @@ VIEWS.policy = function () {
   return { html, title: EN_ON() ? 'Booking and cancellation policy' : 'سياسة الحجز والإلغاء' };
 };
 
-ACTIONS['print-policy'] = function () { try { window.print(); } catch (e) { toast('الطباعة مش متاحة على الجهاز ده'); } };
+ACTIONS['print-policy'] = function () { try { window.print(); } catch (e) { toast('الطباعة غير متاحة على هذا الجهاز'); } };
 
 /* ---------- الدخول ---------- */
 function loginPrompt(title) {
@@ -748,7 +747,7 @@ VIEWS.login = function () {
       ${(typeof API_DEMO === 'undefined' || API_DEMO) ? `<h3 style="font-size:14px;margin-bottom:8px">دخول تجريبي سريع</h3>` : `<h3 style="font-size:14px;margin-bottom:8px">دخول</h3>`}
       ${(typeof API_DEMO === 'undefined' || API_DEMO) ? `<button class="btn block" data-act="switch-demo" data-role="tenant">مستأجر — سلمى فتحي · 01000000014</button>
       <button class="btn aqua block" style="margin-top:8px" data-act="switch-demo" data-role="owner">مالك — عادل منصور · 01000000013</button>
-      <p class="tiny muted" style="margin-top:8px;text-align:center">رمز الدخول التجريبي: 123456</p>` : `<p class="tiny muted" style="margin:0">ادخل باسم المستخدم وكلمة المرور بتوعك.</p>`}
+      <p class="tiny muted" style="margin-top:8px;text-align:center">رمز الدخول التجريبي: 123456</p>` : `<p class="tiny muted" style="margin:0">أدخل اسم المستخدم وكلمة المرور الخاصة بك.</p>`}
     </div>
 
     <div class="card pad" style="margin-top:12px">
@@ -788,7 +787,7 @@ ACTIONS.notifs = function () {
       return clickable
         ? `<button class="card pad flat" style="width:100%;text-align:start" data-act="notif-open" data-id="${esc(n.id)}" data-link="${esc(n.link || ('#/chat/' + n.bookingId))}">${inner}</button>`
         : `<div class="card pad flat">${inner}</div>`;
-    }).join('')}</div>` : `<div class="empty">${I.bell}<p>مفيش تنبيهات.</p></div>`}
+    }).join('')}</div>` : `<div class="empty">${I.bell}<p>لا يوجد تنبيهات.</p></div>`}
   `);
   list.forEach((n) => { n.read = true; });
   saveDB();
@@ -830,7 +829,7 @@ ACTIONS.logout = async function () {
 };
 ACTIONS['reset-demo'] = function () {
   openSheet(`${sheetHead('تصفير البيانات التجريبية')}
-    <p class="small">هيرجع كل حاجة زي الأول: العقارات والحجوزات والحسابات التجريبية. أي حجز عملته بنفسك هيتشال.</p>
+    <p class="small">هيرجع كل شيء زي الأول: العقارات والحجوزات والحسابات التجريبية. أي حجز عملته بنفسك هيتشال.</p>
     <div class="row" style="gap:8px;margin-top:12px">
       <button class="btn ghost" style="flex:1" data-act="close-sheet">إلغاء</button>
       <button class="btn danger" style="flex:1" data-act="reset-confirm">امسح وأعد التهيئة</button>
@@ -897,7 +896,7 @@ ACTIONS['change-pass'] = function () {
         const nx2 = root.querySelector('#cpNew2').value;
         if (!cur) { toast('اكتب كلمة المرور الحالية'); return; }
         if (nx.length < 6) { toast('كلمة المرور الجديدة ٦ حروف على الأقل'); return; }
-        if (nx !== nx2) { toast('التأكيد مش مطابق'); return; }
+        if (nx !== nx2) { toast('التأكيد غير مطابق'); return; }
         const btn = root.querySelector('#cpSave');
         btn.disabled = true;
         try {

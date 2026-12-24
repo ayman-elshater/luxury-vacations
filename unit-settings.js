@@ -31,7 +31,7 @@ function usSettingsHtml(p) {
         <span class="small" style="font-weight:800">أسعار المواسم</span>
         <button type="button" class="btn ghost sm" data-act="us-add-range" data-kind="seasons">+ موسم</button>
       </div>
-      <div id="usSeasons">${seasons.map((r, i) => usRangeRow('seasons', r, i)).join('') || '<p class="tiny muted">مفيش مواسم. السعر الأساسي هو المستخدم.</p>'}</div>
+      <div id="usSeasons">${seasons.map((r, i) => usRangeRow('seasons', r, i)).join('') || '<p class="tiny muted">لا يوجد مواسم. السعر الأساسي هو المستخدم.</p>'}</div>
     </div>
 
     <div class="card pad flat" style="margin-top:10px">
@@ -39,31 +39,31 @@ function usSettingsHtml(p) {
         <span class="small" style="font-weight:800">أسعار الأعياد والمناسبات</span>
         <button type="button" class="btn ghost sm" data-act="us-add-range" data-kind="holidays">+ عيد</button>
       </div>
-      <div id="usHolidays">${holidays.map((r, i) => usRangeRow('holidays', r, i)).join('') || '<p class="tiny muted">مفيش أعياد مسجلة.</p>'}</div>
+      <div id="usHolidays">${holidays.map((r, i) => usRangeRow('holidays', r, i)).join('') || '<p class="tiny muted">لا يوجد أعياد مسجلة.</p>'}</div>
       <p class="tiny muted" style="margin-top:6px">الترتيب: العيد يغلب الموسم، والموسم يغلب سعر الويك إند، والويك إند يغلب الأساسي.</p>
     </div>
 
     <div class="card pad flat" style="margin-top:10px">
       <div class="small" style="font-weight:800;margin-bottom:6px">تقويم Airbnb / Booking.com</div>
-      <p class="tiny muted" style="margin:0 0 8px">الصق لينك الـ iCal بتاع الوحدة من كل منصة (في Airbnb: التقويم ← تصدير، وفي Booking: Rates &amp; Availability ← Sync calendars). الأيام المحجوزة هناك تتقفل هنا أوتوماتيك.</p>
+      <p class="tiny muted" style="margin:0 0 8px">الصق رابط الـ iCal بتاع الوحدة من كل منصة (في Airbnb: التقويم ← تصدير، وفي Booking: Rates &amp; Availability ← Sync calendars). الأيام المحجوزة هناك تتقفل هنا أوتوماتيك.</p>
       <div id="usSources">${(UNIT_SETTINGS.sources || []).map((s, i) => `<div class="row" style="gap:6px;margin-bottom:6px">
         <input value="${esc(s.url)}" data-src="${i}" style="flex:1;min-width:0;font-size:12px" dir="ltr">
         <button type="button" class="icon-btn" data-act="us-del-source" data-i="${i}" aria-label="حذف" style="color:var(--danger);background:var(--danger-soft);width:32px;height:32px">✕</button>
       </div>
       <div class="tiny ${/error/.test((s.last_status || '')) ? '' : 'muted'}" style="margin:-2px 0 8px">${/error/.test(s.last_status || '') ? '<span style="color:var(--danger)">تعذر القراءة: ' + esc(String(s.last_status).replace('error: ', '')) + '</span>' : 'آخر قراءة: ' + (s.last_status === 'pending' ? 'لسه' : esc(String(s.last_status || '').replace('ok:', 'أيام محجوزة: ')))}</div>`).join('')}
       </div>
-      <button type="button" class="btn ghost sm block" data-act="us-add-source">+ ضيف لينك تقويم</button>
-      <button type="button" class="btn block" style="margin-top:8px" id="usSaveIcal">حفظ اللينكات وقراءتها الآن</button>
+      <button type="button" class="btn ghost sm block" data-act="us-add-source">+ ضيف رابط تقويم</button>
+      <button type="button" class="btn block" style="margin-top:8px" id="usSaveIcal">حفظ الروابط وقراءتها الآن</button>
     </div>
 
     <div class="card pad flat" style="margin-top:10px">
       <div class="small" style="font-weight:800;margin-bottom:4px">تقويمنا للتصدير</div>
-      <p class="tiny muted" style="margin:0 0 6px">الصق اللينك ده في Airbnb أو Booking عند «استيراد تقويم»، فأي حجز هنا يقفل الأيام هناك.</p>
+      <p class="tiny muted" style="margin:0 0 6px">الصق الرابط ده في Airbnb أو Booking عند «استيراد تقويم»، فأي حجز هنا يقفل الأيام هناك.</p>
       <div class="row" style="gap:6px">
         <input id="usExport" value="${esc(UNIT_SETTINGS.exportUrl || '')}" readonly dir="ltr" style="flex:1;min-width:0;font-size:11.5px">
         <button type="button" class="btn ghost sm" data-act="us-copy">نسخ</button>
       </div>
-      <p class="tiny muted" style="margin-top:6px">${(UNIT_SETTINGS.blocks || []).length ? 'أيام مقفولة من التقويمات المستوردة: ' + toAr((UNIT_SETTINGS.blocks || []).length) : 'مفيش أيام مستوردة لحد دلوقتي.'}</p>
+      <p class="tiny muted" style="margin-top:6px">${(UNIT_SETTINGS.blocks || []).length ? 'أيام مقفولة من التقويمات المستوردة: ' + toAr((UNIT_SETTINGS.blocks || []).length) : 'لا يوجد أيام مستوردة حتى الآن.'}</p>
     </div>
 
     <div class="row" style="gap:8px;margin-top:12px">
@@ -140,12 +140,12 @@ function mountUnitSettings() {
       UNIT_SETTINGS.blocks = res.blocks || [];
       const okCount = (res.results || []).filter((r) => r.ok).reduce((a, r) => a + (r.count || 0), 0);
       const bad = (res.results || []).filter((r) => !r.ok);
-      toast(bad.length ? ('اتقرأ ' + toAr(okCount) + ' حجز، وفيه لينك فيه مشكلة') : ('تم ربط التقويم — ' + toAr(okCount) + ' حجز مقفول'));
+      toast(bad.length ? ('تمت القراءة ' + toAr(okCount) + ' حجز، ويوجد رابط به مشكلة') : ('تم ربط التقويم — ' + toAr(okCount) + ' حجز مقفول'));
       await apiSync();
       render();
       openUnitSettings(UNIT_SETTINGS.propId);
     } catch (e) {
-      toast(e.message || 'تعذر حفظ اللينكات');
+      toast(e.message || 'تعذر حفظ الروابط');
     } finally { saveIcal.disabled = false; }
   });
 }
@@ -182,7 +182,7 @@ document.addEventListener('DOMContentLoaded', function () {
   ACTIONS['us-copy'] = async function () {
     const inp = document.getElementById('usExport');
     if (!inp) return;
-    try { await navigator.clipboard.writeText(inp.value); toast('تم نسخ اللينك'); }
-    catch (e) { inp.select(); toast('اختار اللينك وانسخه'); }
+    try { await navigator.clipboard.writeText(inp.value); toast('تم نسخ الرابط'); }
+    catch (e) { inp.select(); toast('اختر الرابط وانسخه'); }
   };
 });

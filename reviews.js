@@ -136,7 +136,7 @@ function rvBlock(p) {
   const writer = canWrite ? `
     <div class="card pad" style="margin-top:12px;border:1px solid var(--sea-500)">
       <b style="font-size:14px">${esc(lg('قيّم إقامتك', 'Rate your stay'))}</b>
-      <p class="tiny muted" style="margin:4px 0 8px">${esc(lg('إقامتك مكتملة — تقدر تكتب تقييم واحد لكل حجز.', 'Your stay is complete — you can write one review per booking.'))}</p>
+      <p class="tiny muted" style="margin:4px 0 8px">${esc(lg('إقامتك مكتملة — يمكنك كتابة تقييم واحد لكل حجز.', 'Your stay is complete — you can write one review per booking.'))}</p>
       <div class="rv-score" id="rvScore">${[1,2,3,4,5,6,7,8,9,10].map((n) => `<button type="button" data-act="rv-score" data-n="${n}" class="${n === 9 ? 'on' : ''}">${toAr(n)}</button>`).join('')}</div>
       <textarea id="rvText" class="field" rows="3" placeholder="${esc(lg('اكتب تجربتك…', 'Write your experience…'))}" style="width:100%;margin-top:10px;padding:10px;border-radius:12px;border:1px solid var(--line);font-family:inherit"></textarea>
       <button class="btn block" style="margin-top:10px" data-act="rv-submit" data-id="${p.id}" data-booking="${canWrite.id}">${esc(lg('أضف التقييم', 'Post review'))}</button>
@@ -168,7 +168,7 @@ function rvBlock(p) {
 
     <div style="margin-top:6px">
       <b style="font-size:14px">${esc(lg('تقييمات المستأجرين', 'Guest reviews'))}</b>
-      ${rows || `<div class="empty"><p>${esc(lg('مفيش تقييمات لسه.', 'No reviews yet.'))}</p></div>`}
+      ${rows || `<div class="empty"><p>${esc(lg('لا توجد تقييمات بعد.', 'No reviews yet.'))}</p></div>`}
     </div>`;
 }
 
@@ -196,7 +196,7 @@ ACTIONS['rv-submit'] = function (el) {
   const u = me();
   const store = rvStored();
   const list = store[pid] || [];
-  if (list.some((r) => r.bookingId === bid)) { toast(lg('عملت تقييم للحجز ده خلاص', 'You already reviewed this booking')); return; }
+  if (list.some((r) => r.bookingId === bid)) { toast(lg('لقد قيّمت هذا الحجز بالفعل', 'You already reviewed this booking')); return; }
   const s = RV_SCORE || 9;
   list.push({
     id: 'rv-u' + Date.now(), bookingId: bid, name: u ? u.name : lg('مستأجر', 'Renter'), score: s, text: text,
@@ -204,7 +204,7 @@ ACTIONS['rv-submit'] = function (el) {
     a: { cl: s, lo: s, co: s, fa: s, se: s, va: s }
   });
   store[pid] = list; rvSaveStore(store);
-  toast(lg('اتضاف التقييم، شكرًا!', 'Review added, thank you!'));
+  toast(lg('تمت إضافة التقييم، شكرًا!', 'Review added, thank you!'));
   render();
 };
 
@@ -236,7 +236,7 @@ function locBlock(p) {
       <div class="row" style="gap:10px;align-items:flex-start">
         <span style="width:38px;height:38px;border-radius:12px;background:var(--aqua-soft);color:var(--sea-500);display:grid;place-items:center;flex:0 0 auto">${I.pin}</span>
         <div><b style="font-size:14px">${esc(lg('العنوان التفصيلي والخريطة', 'Full address and map'))}</b>
-        <p class="small muted" style="margin:4px 0 0;line-height:1.8">${esc(lg('بيظهروا بعد سداد كامل قيمة الحجز. قبل كده بتشوف المنطقة بس: ', 'They appear after the full booking value is paid. Until then you only see the area: '))}<b>${esc(locName(p.location))}</b></p></div>
+        <p class="small muted" style="margin:4px 0 0;line-height:1.8">${esc(lg('بيظهروا بعد سداد كامل قيمة الحجز. قبل ذلك بتشوف المنطقة بس: ', 'They appear after the full booking value is paid. Until then you only see the area: '))}<b>${esc(locName(p.location))}</b></p></div>
       </div>
     </div>`;
   }
@@ -256,6 +256,6 @@ function locBlock(p) {
       <div style="margin-top:8px;border-radius:12px;overflow:hidden;border:1px solid var(--line)">
         <iframe src="${src}" style="width:100%;height:240px;border:0;display:block" loading="lazy" title="map"></iframe>
       </div>
-      <p class="tiny muted" style="margin-top:6px">${esc(lg('خريطة تقريبية للمنطقة (OpenStreetMap). الموقع الدقيق بيتأكد مع المالك قبل الوصول.', 'Approximate area map (OpenStreetMap). The exact location is confirmed with the owner before arrival.'))}</p>
+      <p class="tiny muted" style="margin-top:6px">${esc(lg('خريطة تقريبية للمنطقة (OpenStreetMap). الموقع الدقيق يُؤكَّد مع المالك قبل الوصول.', 'Approximate area map (OpenStreetMap). The exact location is confirmed with the owner before arrival.'))}</p>
     </div>`;
 }

@@ -37,7 +37,7 @@ function applyServerState(s) {
   /* أي تنبيه السيرفر قال إنه اتشال بيتشال من الجهاز في أول مزامنة.
      اللي اتعمل على الجهاز (وكان ليه أثر محلي) بيفضل، عشان مايضيعش تنبيه حقيقي. */
   const gone = new Set(s.deletedNotifs || []);
-  /* تنبيه مربوط بحجز مش موجود على السيرفر = بقايا حجز اتشال (زي حجز الاختبار BK-1047)،
+  /* تنبيه مربوط بحجز غير موجود على السيرفر = بقايا حجز اتشال (زي حجز الاختبار BK-1047)،
      بيتشال من الجهاز. أي تنبيه تاني اتعمل على الجهاز بيفضل. */
   const bookingIds = new Set((DB.bookings || []).map((b) => b.id));
   const localOnly = (DB.notifs || []).filter((n) => n && n.id && !known.has(n.id) && !gone.has(n.id)
@@ -166,7 +166,7 @@ function isBusyRange(propertyId, from, to) {
 }
 
 /* ---------- تحديث تلقائي ----------
-   كل ٩٠ ثانية، لو فيه حساب مسجّل ومفيش شاشة مفتوحة، بنجيب أحدث حالة
+   كل ٩٠ ثانية، لو فيه حساب مسجّل ولا يوجد شاشة مفتوحة، بنجيب أحدث حالة
    من السيرفر (حجز جديد من جهاز تاني يبان من غير ما المستخدم يعمل تحديث). */
 function stateSig() {
   return (DB.bookings || []).map((b) => b.id + ':' + b.state).join(',') + '|' + (DB.properties || []).length;
@@ -222,11 +222,11 @@ ACTIONS.cart = function () {
   const u = me();
   if (!u) { go('#/login'); return; }
   if (!CART) {
-    openSheet(sheetHead('سلة السداد') + '<div class="empty" style="padding:22px">' + cartSvg() + '<p class="small">مفيش حجز مستني السداد.</p></div>');
+    openSheet(sheetHead('سلة السداد') + '<div class="empty" style="padding:22px">' + cartSvg() + '<p class="small">لا يوجد حجز مستني السداد.</p></div>');
     return;
   }
   const c = CART;
-  openSheet(sheetHead('سلة السداد', 'الحجز اللي وقفت عنده مستنيك')
+  openSheet(sheetHead('سلة السداد', 'الحجز الذي توقفت عنده بانتظارك')
     + '<div class="card pad flat">'
     + '<div class="row" style="gap:10px">'
     + '<div style="width:64px;height:50px;border-radius:10px;overflow:hidden;flex:0 0 auto">' + (typeof propPhoto === 'function' && prop(c.propertyId) ? propPhoto(prop(c.propertyId)) : '') + '</div>'
@@ -238,7 +238,7 @@ ACTIONS.cart = function () {
     + '<div class="kv"><span>المدة</span><b>' + (EN_ON() ? c.nights + ' nights' : nightsWord(c.nights)) + '</b></div>'
     + '<div class="kv"><span>المطلوب الآن</span><b style="color:var(--m-hold)">' + money(c.dueNow || c.rent || 0) + '</b></div>'
     + '</div>'
-    + '<div class="note info small" style="margin-top:10px">السلة محفوظة على حسابك، وتفضل مستنياك ' + cartWhen() + '، وبعدها بتتشال لوحدها.</div>'
+    + '<div class="note info small" style="margin-top:10px">السلة محفوظة على حسابك، وتفضل مستنياك ' + cartWhen() + '، وبعدها تُزال تلقائيًا.</div>'
     + '<div class="row" style="gap:8px;margin-top:12px">'
     + '<button class="btn ghost" style="flex:1" data-act="cart-drop">شيلها</button>'
     + '<button class="btn" style="flex:1.4" data-act="cart-resume">أكمل السداد</button>'
@@ -248,7 +248,7 @@ ACTIONS.cart = function () {
 ACTIONS['cart-drop'] = async function () {
   await clearCart();
   closeSheet();
-  toast('اتشالت من السلة');
+  toast('أُزيلت من السلة');
   render();
 };
 
@@ -256,7 +256,7 @@ ACTIONS['cart-resume'] = function () {
   const c = CART;
   if (!c) return;
   const p = prop(c.propertyId);
-  if (!p) { toast('الوحدة مبقيتش موجودة'); return; }
+  if (!p) { toast('الوحدة لم تعد موجودة'); return; }
   closeSheet();
   go('#/property/' + p.id);
   const setD = (id, iso) => {
@@ -275,7 +275,7 @@ ACTIONS['cart-resume'] = function () {
     setTimeout(() => {
       const btn = document.querySelector('[data-act="start-booking"]');
       if (btn) btn.click();
-      else toast('التواريخ دي مبقيتش متاحة — اختار تواريخ تانية');
+      else toast('هذه التواريخ لم تعد متاحة — اختر تواريخ أخرى');
     }, 500);
   }, 350);
 };
@@ -298,7 +298,7 @@ async function markChatRead(bookingId) {
    التحديث اللحظي — من غير ما الصفحة تتعمل لها refresh
    السيرفر بيبعت إشارة على طول مع كل تغيير (SSE). لو الاتصال اتقطع
    أو الخدمة نامت (الخطة المجانية)، بنستعلم كل شوية بفاصل بيزيد
-   بالتدريج لحد دقيقة، وبنحاول نرجّع الاتصال كل دقيقة. التبويب المخفي
+   بالتدريج حتى دقيقة، وبنحاول نرجّع الاتصال كل دقيقة. التبويب المخفي
    مش بيستعلم خالص، وأول ما يرجع ياخد أحدث حالة على طول.
    اللي المستخدم بيعمله مش بيتلخبط: لو فيه شيت مفتوح أو فورم شغال،
    مش بنرندر الصفحة من تحت إيده، والـscroll والتركيز بيرجعوا زي ما كانوا.
@@ -398,7 +398,7 @@ function liveStart() {
       if (!document.hidden) { LIVE_BACKOFF = 8000; liveTick(true); liveConnect(); }
     });
     window.addEventListener('online', () => { LIVE_BACKOFF = 8000; liveTick(true); liveConnect(); });
-    /* كل دقيقة: لو الاتصال اللحظي واقف، بنحاول نرجّعه (الاستعلام الاحتياطي شغال برضه) */
+    /* كل دقيقة: لو الاتصال اللحظي واقف، بنحاول نرجّعه (الاستعلام الاحتياطي شغال أيضًا) */
     setInterval(() => { if (!LIVE_ES && !document.hidden) liveConnect(); }, 60000);
     /* لو المستخدم قفل الشيت اللي كان مفتوح، بنطبّق أي تحديث كان مستني */
     if (typeof closeSheet === 'function') {

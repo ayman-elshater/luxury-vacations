@@ -38,7 +38,7 @@ function nfSync() {
     const name = p.title || 'الوحدة';
     const mine = b.tenantId === u.id, owns = b.ownerId === u.id;
     if (!mine && !owns) return;
-    /* أي إلغاء أو رفض معناه الحجز خلص — مفيش تنبيهات سداد أو تأكيد عليه بعد كده */
+    /* أي إلغاء أو رفض معناه الحجز خلص — لا يوجد تنبيهات سداد أو تأكيد عليه بعد كده */
     const done = b.state === 'completed' || /^cancelled/.test(b.state || '') || b.state === 'declined';
 
     if (mine && !done) {
@@ -48,7 +48,7 @@ function nfSync() {
         return !paid;
       });
       const totalDue = steps.reduce((s, st) => s + st.amount, 0);
-      // لو جدية الحجز غطّت الإجمالي كله، مفيش تنبيه سداد
+      // لو جدية الحجز غطّت الإجمالي كله، لا يوجد تنبيه سداد
       const covered = totalDue >= (b.total || 0) - 1;
       const dueSteps = steps.filter((st) => {
         const d = nfDays(nfRealDue(b, st), t);
@@ -91,7 +91,7 @@ function nfSync() {
       }
       if (b.state === 'awaiting_guarantee') {
         nfPush(u.id, 'grt-' + b.id,
-          'ضمان المالك لسه مش متسجل على حجز ' + b.code + ' — الحجز مش هيتأكد غير بعد ما يتحجز الضمان.',
+          'ضمان المالك لم يُسجَّل بعد على أي حجز ' + b.code + ' — لن يُؤكَّد الحجز إلا بعد حجز الضمان.',
           '#/booking/' + b.id, 'due', nfAt((b.createdAt || '').slice(0, 10), 12, 5));
       }
     }
@@ -126,7 +126,7 @@ VIEWS.notifs = function () {
     </div>
     ${fresh.length ? `<h3 style="margin:14px 0 8px;font-size:14px">جديد</h3><div class="stack">${fresh.map(row).join('')}</div>` : ''}
     ${old.length ? `<h3 style="margin:14px 0 8px;font-size:14px">أقدم</h3><div class="stack">${old.map(row).join('')}</div>` : ''}
-    ${!list.length ? `<div class="empty">${I.bell}<p>مفيش تنبيهات دلوقتي.</p></div>` : ''}
+    ${!list.length ? `<div class="empty">${I.bell}<p>لا توجد تنبيهات الآن.</p></div>` : ''}
   `, { active: 'account', back: true, title: 'التنبيهات' });
   return { html: html, title: 'التنبيهات' };
 };
@@ -135,11 +135,11 @@ ACTIONS.notifs = function () { go('#/notifs'); };
 ACTIONS['nf-open'] = function (t, d) {
   const n = (DB.notifs || []).find((x) => x.id === d.id);
   if (n && !n.read) { n.read = true; saveDB(); }
-  /* تنبيه محادثة: يتعلّم مقروء على السيرفر كمان، عشان مايفضلش فاتح على جهاز تاني */
+  /* تنبيه محادثة: يتعلّم مقروء على السيرفر أيضًا، عشان مايفضلش فاتح على جهاز تاني */
   if (n && n.bookingId && typeof apiReq === 'function') {
     apiReq('POST', '/api/notifs/read', { bookingId: n.bookingId }).catch(() => {});
   }
-  /* الضغط على التنبيه يفتح اللي هو عنه: المحادثة لو تنبيه شات، وإلا اللينك بتاعه */
+  /* الضغط على التنبيه يفتح اللي هو عنه: المحادثة لو تنبيه شات، وإلا الرابط بتاعه */
   if (n && n.bookingId) { go('#/chat/' + n.bookingId); return; }
   if (n && n.link) { go(n.link); return; }
   render();
@@ -149,7 +149,7 @@ ACTIONS['nf-read-all'] = function () {
   if (u) { notifsFor(u.id).forEach((n) => { n.read = true; }); saveDB(); }
   if (typeof apiReq === 'function') { apiReq('POST', '/api/notifs/read', {}).catch(() => {}); }
   render();
-  toast('اتعلّم كله مقروء');
+  toast('تعليم الكل كمقروء');
 };
 
 setTimeout(() => { try { nfSync(); const u = me(); if (u) render(); } catch (e) {} }, 0);

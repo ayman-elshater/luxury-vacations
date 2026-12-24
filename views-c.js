@@ -7,7 +7,7 @@
 /* ===========================================================
    إيراد التطبيق — لوحة الإدارة
    كل رقم من الحجوزات نفسها وبنفس دوال الداشبورد (anLive/anRevenue/anChart)
-   عشان مفيش عد مزدوج بين شاشة المالك وشاشة الإدارة.
+   عشان لا يوجد عد مزدوج بين شاشة المالك وشاشة الإدارة.
    =========================================================== */
 const ADM_CANCELLED = ['cancelled_tenant', 'cancelled_owner', 'cancelled_timeout', 'declined'];
 const ADM_LEVELS = [{ id: 'day', label: 'يومي' }, { id: 'week', label: 'أسبوعي' }, { id: 'month', label: 'شهري' }, { id: 'year', label: 'سنوي' }];
@@ -172,7 +172,7 @@ function adminRevenueTab() {
     <div class="stack" style="margin-top:12px">${chart}</div>
 
     <div class="section-title"><h2>الإيراد حسب المنطقة</h2></div>
-    <div class="card pad">${anRank(locRows, 'مفيش حجوزات في الفترة دي.')}</div>
+    <div class="card pad">${anRank(locRows, 'لا توجد حجوزات في هذه الفترة.')}</div>
 
     <div class="section-title"><h2>أفضل الملاك</h2></div>
     <div class="card pad">
@@ -194,10 +194,10 @@ function adminRevenueTab() {
     <div class="section-title"><h2>سجل الـ١٠٪ لكل حجز</h2></div>
     <div class="card pad">
       <p class="tiny muted" style="margin-bottom:8px">آخر ${fmt(shown.length)} حجز من ${fmt(all.length)} في الفترة. المصاريف = ١٠٪ من قيمة الإقامة، محسوبة بدالة واحدة على كل حجز.</p>
-      ${shown.length ? ledger : '<p class="small muted">مفيش حجوزات في الفترة دي.</p>'}
+      ${shown.length ? ledger : '<p class="small muted">لا توجد حجوزات في هذه الفترة.</p>'}
     </div>
 
-    <p class="footnote">كل الأرقام دي من الحجوزات المسجلة بنفس دوال داشبورد المالك: قيمة الحجز = الإقامة + ١٠٪، والإيراد = المصاريف الإدارية المتخزنة على كل حجز. الحجوزات بتتوزّع على الفترة حسب تاريخ الدخول، ومفيش عد مزدوج بين الشاشتين.</p>`;
+    <p class="footnote">كل الأرقام دي من الحجوزات المسجلة بنفس دوال داشبورد المالك: قيمة الحجز = الإقامة + ١٠٪، والإيراد = المصاريف الإدارية المتخزنة على كل حجز. الحجوزات بتتوزّع على الفترة حسب تاريخ الدخول، ولا يوجد عد مزدوج بين الشاشتين.</p>`;
 }
 
 VIEWS.admin = function (parts) {
@@ -206,7 +206,7 @@ VIEWS.admin = function (parts) {
     return {
       html: shell(`<div class="empty">${I.lock}
         <h2 style="font-size:18px;color:var(--ink);margin:6px 0 4px">الصفحة دي للإدارة بس</h2>
-        <p class="small">حسابك مش حساب إدارة، فمفيش بيانات إيرادات أو تحليلات تظهر هنا.</p>
+        <p class="small">حسابك مش حساب إدارة، فلا توجد بيانات إيرادات أو تحليلات تظهر هنا.</p>
         <button class="btn block" style="margin-top:14px" data-act="go-account">رجوع لحسابي</button>
       </div>`, { active: '', back: true, title: 'الإدارة' }), title: 'الإدارة'
     };
@@ -268,7 +268,7 @@ VIEWS.admin = function (parts) {
         <div class="kv"><span>Return URL</span><b class="tiny" dir="ltr">${esc(GATEWAY.returnUrl)}</b></div>
       </div>
       <div class="note warn small" style="margin-top:10px">
-        لحد ما المفاتيح تتوفر، كل العمليات محاكاة محلية ومفيش أي فلوس بتتحرك. الـ webhook هو المصدر الوحيد لتغيير حالة الدفع،
+        حتى المفاتيح تتوفر، كل العمليات محاكاة محلية ولا يوجد أي فلوس بتتحرك. الـ webhook هو المصدر الوحيد لتغيير حالة الدفع،
         والتحقق من التوقيع (HMAC) بيحصل على الخادم.
       </div>
       <div class="section-title"><h2>سجل العمليات</h2></div>
@@ -333,7 +333,7 @@ ACTIONS['admin-view-id'] = async function (t, d) {
   const box = (label, doc) => `
     <div class="id-slot">
       <div class="id-slot-head">${label}</div>
-      <div class="id-slot-box">${doc && doc.dataUrl ? `<img src="${doc.dataUrl}" alt="">` : '<span class="tiny muted">مش مرفوعة</span>'}</div>
+      <div class="id-slot-box">${doc && doc.dataUrl ? `<img src="${doc.dataUrl}" alt="">` : '<span class="tiny muted">غير مرفوعة</span>'}</div>
     </div>`;
   openSheet(`${sheetHead('بطاقة الرقم القومي — ' + u.name, 'وصول مقصور على الإدارة ومالك الحساب')}
     <div class="id-slots">

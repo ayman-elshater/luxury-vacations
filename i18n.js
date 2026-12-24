@@ -15,13 +15,13 @@ const isEN = () => LANG === 'en';
 /* قواعد للنصوص المركّبة (فيها أرقام أو أسماء متغيّرة) — من غير ما نكرر النص */
 const EN_RULES = [
   [/^(\S+) حجز$/, (m, a) => a + (a === '1' ? ' booking' : ' bookings')],
-  [/^تكملة لحد (\S+)٪ من الإجمالي$/, (m, a) => 'Top up to ' + a + '% of the total'],
+  [/^تكملة حتى (\S+)٪ من الإجمالي$/, (m, a) => 'Top up to ' + a + '% of the total'],
   [/^فاضل (\S+) ساعة و(\S+) دقيقة$/, (m, a, b) => a + 'h ' + b + 'm left'],
   [/^فاضل (\S+) ساعة$/, (m, a) => a + 'h left'],
   [/^فاضل (\S+) دقيقة$/, (m, a) => a + 'm left'],
   [/^(\S+) م²$/, (m, a) => a + ' m²'],
   [/^أقل مدة (\S+) ليلة$/, (m, a) => 'Minimum ' + a + (a === '1' ? ' night' : ' nights')],
-  [/^عرض ساري لحد (.+)$/, (m, a) => 'Offer valid until ' + tEnDeep(a)],
+  [/^عرض ساري حتى (.+)$/, (m, a) => 'Offer valid until ' + tEnDeep(a)],
   [/^(\S+) ليالي$/, (m, a) => a + ' nights'],
   [/^(\S+) ليلة$/, (m, a) => a + (a === '1' ? ' night' : ' nights')],
   [/^(\S+) وحدة$/, (m, a) => a + (toLatinDigitsStr(a) === '1' ? ' unit' : ' units')],
@@ -31,7 +31,7 @@ const EN_RULES = [
   [/^ادفع (.+)$/, (m, a) => 'Pay ' + a],
   [/^من (\S+) ألف لـ(\S+) ألف$/, (m, a, b) => 'From ' + toLatinDigitsStr(a) + 'k to ' + toLatinDigitsStr(b) + 'k'],
   [/^من (\S+) ألف$/, (m, a) => 'From ' + toLatinDigitsStr(a) + 'k'],
-  [/^لحد (\S+) ألف$/, (m, a) => 'Up to ' + toLatinDigitsStr(a) + 'k'],
+  [/^حتى (\S+) ألف$/, (m, a) => 'Up to ' + toLatinDigitsStr(a) + 'k'],
   [/^من (\S+) حجز$/, (m, a) => 'from ' + a + (toLatinDigitsStr(a) === '1' ? ' booking' : ' bookings')],
   [/^(\S+) حجز في الفترة$/, (m, a) => a + ' bookings in the period'],
   [/^إقامة (\S+) \+ مصاريف (\S+)$/, (m, a, b) => 'stay ' + a + ' + fees ' + b],
@@ -61,7 +61,7 @@ const EN_RULES = [
   [/^(.+) \/ الليلة$/, (m, a) => a + ' / night'],
   [/^(\S+) وحدة$/, (m, a) => a + (toLatinDigitsStr(a) === '1' ? ' unit' : ' units')],
   [/^(.+) · (.+)$/, (m, a, b) => tEnDeep(a) + ' · ' + tEnDeep(b)],
-  [/^حجز (\S+) اتلغى تلقائيًا لأن ضمان الوحدة ما اتدفعش خلال (\S+) ساعة\. الوحدة «(.+)» اتقفلت من العرض لحد ما ترفع ضمانها\.?$/,
+  [/^حجز (\S+) اتلغى تلقائيًا لأن ضمان الوحدة ما اتدفعش خلال (\S+) ساعة\. الوحدة «(.+)» اتقفلت من العرض حتى ترفع ضمانها\.?$/,
     (m, a, b, c) => 'Booking ' + a + ' was cancelled automatically because the unit guarantee was not paid within ' + b + ' hours. The unit «' + tEnDeep(c) + '» is closed until its guarantee is topped up.'],
   [/^حجز جديد (\S+) على «(.+)» بانتظار تأكيدك خلال (\S+) ساعة\.?$/,
     (m, a, b, c) => 'New booking ' + a + ' for «' + tEnDeep(b) + '» — awaiting your confirmation within ' + c + ' hours.'],
@@ -73,7 +73,7 @@ const EN_RULES = [
     (m, a, b) => 'Your booking ' + a + ' for «' + tEnDeep(b) + '» is confirmed. Your deposit is held and the owner has paid the guarantee.'],
   [/^انتهت مهلة تأكيد المالك لحجزك (\S+) على «(.+)»/,
     (m, a, b) => 'The owner confirmation window for booking ' + a + ' on «' + tEnDeep(b) + '» has ended'],
-  [/^نسخة تجريبية — البيانات وهمية ومفيش أي مدفوعات حقيقية\. متستخدمش بياناتك أو صورك الحقيقية\.?\s*(.*)$/,
+  [/^نسخة تجريبية — البيانات وهمية ولا يوجد أي مدفوعات حقيقية\. متستخدمش بياناتك أو صورك الحقيقية\.?\s*(.*)$/,
     (m, rest) => 'Demo version — sample data only, no real payments. Please do not use your real details or photos.' + (rest ? ' ' + rest : '')],
   [/^الحجز بأسابيع كاملة من (.+) إلى (.+)، من أسبوع وحتى (.+) أسبوع\.$/, (m, a, b, c) => 'Booked in full weeks from ' + tEnDeep(a) + ' to ' + tEnDeep(b) + ', one week up to ' + c + ' weeks.'],
   [/^الحجز بأي عدد أيام من (.+) ليلة وحتى (.+) ليلة\.$/, (m, a, b) => 'Any number of nights from ' + a + ' to ' + b + ' nights.'],
@@ -300,7 +300,7 @@ EN_RULES.unshift(
   [/^مصاريف إدارية (\S+) مرتجعة \((.+)\) — (.+)$/, (m, a, b, c) => 'Admin fee ' + pct(a) + ' refunded (' + tEnDeep(b) + ') — ' + tEnDeep(c)],
   [/^مصاريف إدارية (\S+) — لا تُسترد — (.+)$/, (m, a, b) => 'Admin fee ' + pct(a) + ' — not refunded — ' + tEnDeep(b)],
   [/^جدية حجز مرتجعة — (.+)$/, (m, a) => 'Booking deposit refunded — ' + tEnDeep(a)],
-  [/^جدية حجز اتحوّلت للمالك — (.+)$/, (m, a) => 'Booking deposit transferred to the owner — ' + tEnDeep(a)],
+  [/^جدية حجز تحولت للمالك — (.+)$/, (m, a) => 'Booking deposit transferred to the owner — ' + tEnDeep(a)],
   [/^تعويض من ضمان المالك — (.+)$/, (m, a) => 'Compensation from the owner guarantee — ' + tEnDeep(a)],
 
   [/^(\S+) عقار · (\S+) حجز يحتاج إجراء منك$/, (m, a, b) => a + ' properties · ' + b + ' bookings need your action'],
@@ -323,9 +323,9 @@ EN_RULES.unshift(
   [/^(\S+) أسبوع = الموسم الصيفي كامل$/, (m, a) => a + ' weeks = the whole summer season'],
   [/^(\S+) أيام$/, (m, a) => a + ' days'],
   [/^(\S+) يوم$/, (m, a) => a + ' days'],
-  [/^الشات يفتح بعد سداد كامل قيمة الحجز\. المدفوع لحد دلوقتي (\S+)٪، وفاضل عليك (.+)\. أول ما يكتمل السداد، الشات بيتفتح أوتوماتيك للطرفين\.$/,
+  [/^الشات يفتح بعد سداد كامل قيمة الحجز\. المدفوع حتى الآن (\S+)٪، وفاضل عليك (.+)\. أول ما يكتمل السداد، الشات بيتفتح أوتوماتيك للطرفين\.$/,
     (m, a, b) => 'Chat opens after the booking is paid in full. You have paid ' + a + '% so far, ' + b + ' left. Once payment is complete, chat opens for both sides automatically.'],
-  [/^الشات يفتح لما المستأجر يسدد كامل قيمة الحجز\. المستأجر سدّد (\S+)٪ لحد دلوقتي، ومفيش تواصل بينك وبينه قبل ما الحجز يتسدد ١٠٠٪ — الشات بيتفتح أوتوماتيك للطرفين لما يكتمل السداد\.$/,
+  [/^الشات يفتح لما المستأجر يسدد كامل قيمة الحجز\. المستأجر سدّد (\S+)٪ حتى الآن، ولا يوجد تواصل بينك وبينه قبل ما الحجز يتسدد ١٠٠٪ — الشات بيتفتح أوتوماتيك للطرفين لما يكتمل السداد\.$/,
     (m, a) => 'Chat opens when the renter pays the booking in full. The renter has paid ' + a + '% so far, and there is no contact between you before the booking is fully paid — chat opens for both sides automatically once payment is complete.']
 );
 

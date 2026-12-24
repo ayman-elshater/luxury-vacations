@@ -85,7 +85,7 @@ ACTIONS['offer-save'] = function (t, d) {
   const to = document.getElementById('ofTo').value;
   const minNights = Number(document.getElementById('ofMin').value || 1);
   if (!price || price <= 0) { toast('اكتب سعر صحيح'); return; }
-  if (price >= p2.nightly) { toast('السعر المخفّض لازم يكون أقل من سعر الليلة'); return; }
+  if (price >= p2.nightly) { toast('يجب أن يكون السعر المخفّض أقل من سعر الليلة'); return; }
   if (!from || !to || to < from) { toast('اختار تواريخ صحيحة'); return; }
   p2.offer = { price: price, from: from, to: to, minNights: Math.max(1, minNights), at: new Date().toISOString() };
   saveDB();
@@ -158,7 +158,7 @@ function hsLoad() {
   return d;
 }
 function hsSave(v) { try { localStorage.setItem(HS_KEY, JSON.stringify(v)); } catch (e) {} }
-let HS_OPEN = '';   /* أي قائمة منسدلة مفتوحة دلوقتي: dest | vill | type */
+let HS_OPEN = '';   /* أي قائمة منسدلة مفتوحة الآن: dest | vill | type */
 function hsDestName(id) { const d = HS_DESTS.find((x) => x.id === id); return d ? d.ar : (HS_DESTS[0] || {}).ar; }
 function hsVillageName(dest, id) { if (!id) return 'الكل'; return locName(id); }
 function hsTypeName(id) { const t = UNIT_TYPES.find((x) => x.id === id); return t ? t.ar : 'الكل — شاليه وفيلا'; }
@@ -450,12 +450,12 @@ function activeFilterCount() {
 }
 
 /* نص شيب فلتر السعر بالكلام (من ١٥ ألف لـ٢٥ ألف) عشان يبان واضح في الحجم الصغير —
-   الأرقام لوحدها بتتلخبط (ال٥ العربية دايرة زي ال٠). الأرقام في باقي التطبيق زي ما هي. */
+   الأرقام لوحدها بتتلخبط (ال٥ العربية دايرة زي ال٠). الأرقام في باقي التطبيق كما هي. */
 function priceBandLabel(min, max) {
   const word = (n) => (n >= 10000 && n % 1000 === 0) ? fmt(n / 1000) + ' ألف' : money(n);
   if (min > 0 && max > 0) return 'من ' + word(min) + ' لـ' + word(max);
   if (min > 0) return 'من ' + word(min);
-  return 'لحد ' + word(max);
+  return 'حتى ' + word(max);
 }
 
 function activeFilterChips() {
@@ -497,7 +497,7 @@ VIEWS.search = function () {
     </div>
 
     ${list.length ? `<div class="stack">${list.map(propCard).join('')}</div>`
-      : `<div class="empty">${I.search}<p>مفيش عروض مطابقة للفلاتر دي.</p><button class="btn sm" data-act="reset-filters" style="margin-top:10px">إلغاء الفلاتر</button></div>`}
+      : `<div class="empty">${I.search}<p>لا توجد عروض مطابقة لهذه الفلاتر.</p><button class="btn sm" data-act="reset-filters" style="margin-top:10px">إلغاء الفلاتر</button></div>`}
   `, { active: 'search' });
 
   return {
@@ -542,7 +542,7 @@ function filtersSheet() {
       </div>
     </div>
 
-    <div class="field"><span>عدد غرف النوم (الحد الأدنى)</span>
+    <div class="field"><span>عدد غرف النوم (احتى الأدنى)</span>
       <div class="pill-row">
         ${[0, 1, 2, 3, 4].map((n) => chip(FILTERS.bedrooms === n, n === 0 ? 'أي عدد' : n + '+', 'set-beds', String(n))).join('')}
       </div>
@@ -606,7 +606,7 @@ function quote(p, from, to) {
   if (nights <= 0) return { error: 'تاريخ الخروج لازم يكون بعد الوصول' };
   if (p.mode === 'weeks') {
     if (weekdayOf(from) !== p.weekStart) return { error: `الحجز هنا بأسابيع كاملة تبدأ ${WEEKDAYS[p.weekStart]} فقط` };
-    if (nights % 7 !== 0) return { error: 'عدد الليالي لازم يكون أسابيع كاملة (٧، ١٤، ٢١…)' };
+    if (nights % 7 !== 0) return { error: 'يجب أن يكون عدد الليالي أسابيع كاملة (٧، ١٤، ٢١…)' };
     if (nights / 7 > p.maxWeeks) return { error: `أقصى مدة ${p.maxWeeks} أسبوع` };
   } else {
     if (nights < p.minNights) return { error: `أقل مدة ${p.minNights} ليلة` };
@@ -618,7 +618,7 @@ function quote(p, from, to) {
   const stay = sched.base;                          // إجمالي الليالي بأسعارها اليومية
   const guarantee = nightly;                       // ضمان المالك: قيمة يوم
   const dueNow = sched.steps.filter((s2) => s2.due <= todayCairo()).reduce((a, s2) => a + s2.amount, 0);
-  if (!isAvailable(p, from, to)) return { error: 'التواريخ دي محجوزة بالفعل، جرّب تواريخ تانية' };
+  if (!isAvailable(p, from, to)) return { error: 'هذه التواريخ محجوزة بالفعل، جرّب تواريخ أخرى' };
   return { nights, rent: sched.total, base: sched.base, nightly, rate: sched.rate, deposit: sched.rate, fee,
     total: dueNow, guarantee, schedule: sched.steps, summer: sched.summer };
 }
@@ -647,7 +647,7 @@ VIEWS.place = function (parts) {
     </div>
 
     ${all.length ? `<div class="stack" style="margin-top:12px">${all.map(propCard).join('')}</div>`
-      : `<div class="empty">${I.pin}<p>مفيش وحدات متاحة في المكان ده دلوقتي.</p><a class="btn sm" href="#/search" style="margin-top:10px">شوف أماكن تانية</a></div>`}
+      : `<div class="empty">${I.pin}<p>لا توجد وحدات متاحة في هذا المكان الآن.</p><a class="btn sm" href="#/search" style="margin-top:10px">اعرض أماكن أخرى</a></div>`}
 
     <div class="note info small" style="margin-top:12px">
       كل الوحدات في ${esc(l.ar)} بتظهر هنا. اضغط على أي وحدة تشوف تفاصيلها وتحجز.
@@ -663,7 +663,7 @@ function priceHead(p) {
     <div class="row between" style="align-items:flex-start">
       <div>
         <div style="font-size:24px;font-weight:900">${money(o ? o.price : p.nightly)} <span style="font-size:13px;color:var(--muted);font-weight:700">/ الليلة</span></div>
-        ${o ? `<div class="tiny muted" style="margin-top:3px">بدل ${money(p.nightly)} — عرض لحد ${esc(o.to)}</div>` : ''}
+        ${o ? `<div class="tiny muted" style="margin-top:3px">بدل ${money(p.nightly)} — عرض حتى ${esc(o.to)}</div>` : ''}
       </div>
       <span class="badge info">${toAr(p.minNights)} ليلة أقل مدة</span>
     </div>
@@ -681,7 +681,7 @@ function pricesNotes() {
 function propBookingCard(p) {
   return unitLocked(p) ? `<div class="card pad" style="margin-top:12px;border:1px solid var(--danger);background:var(--danger-soft)">
       <b style="color:var(--danger)">الوحدة مقفولة من العرض</b>
-      <p class="small" style="margin-top:4px">ضمانها ناقص ${money(unitGuarantee(p.id).shortfall)}. مش متاحة للحجز لحد ما الضمان يرجع كامل.</p>
+      <p class="small" style="margin-top:4px">ضمانها ناقص ${money(unitGuarantee(p.id).shortfall)}. مش متاحة للحجز حتى الضمان يرجع كامل.</p>
     </div>` : `<div class="card pad" style="margin-top:12px">
       <h3 style="font-size:16px;margin-bottom:10px">احجز إقامتك</h3>
       <div id="calBox" class="cal-card"></div>

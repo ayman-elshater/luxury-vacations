@@ -5,7 +5,7 @@
       والسطر نفسه مكتوب تحت الرقم عشان صاحب المشروع يجمعه بنفسه.
    ٢) ضمان المالك مش فلوس في محفظة المستأجر ولا دخل ليه. ضمان
       الوحدة بيتعرض لوحده: قيمة ليلة لكل وحدة، واللي اتحصم منه
-      لازم يتسدد، والوحدة تتقفل من العرض لحد ما يرجع كامل.
+      لازم يتسدد، والوحدة تتقفل من العرض حتى يرجع كامل.
    =========================================================== */
 
 const W_STATUS = { requested: 'بانتظار التحويل', paid: 'تم التحويل', rejected: 'مرفوض' };
@@ -31,7 +31,7 @@ function unitGuarantee(propertyId) {
     .filter((r) => r.propertyId === propertyId)
     .reduce((s, r) => s + r.amount, 0);
   const shortfall = Math.max(0, deducted - repaid);          // اتخصم ولسه ما اترجعش (تاريخي)
-  const gap = Math.max(0, required - held);                  // الناقص فعليًا دلوقتي
+  const gap = Math.max(0, required - held);                  // الناقص فعليًا الآن
   return { required, held, deducted, repaid, shortfall, gap, locked: shortfall > 0 && gap > 0 };
 }
 const unitLocked = (p) => { const g = unitGuarantee(p.id); return !!((g && g.locked) || p.lockReason === 'owner_guarantee_unpaid'); };
@@ -57,7 +57,7 @@ function walletOf(userId) {
   const rows = [];            // سجل الحركات: فلوس بس
   const availParts = [];      // مكوّنات «متاح للسحب»
   const heldParts = [];       // مكوّنات «جدية الحجز محتجزة»
-  const movedParts = [];      // مكوّنات «اتحوّل للمالك» (للمستأجر)
+  const movedParts = [];      // مكوّنات «حُوِّل للمالك» (للمستأجر)
   const guaranteeHeld = [];   // للمستأجر: ضمان محتجز لصالحه (مش رصيد ليه)
 
   myB.forEach((b) => {
@@ -76,7 +76,7 @@ function walletOf(userId) {
             rows.push(Object.assign(base, { label: 'جدية حجز محوّلة لك', amount: dAmt, dir: 'in' }));
           } else {
             movedParts.push(dAmt);
-            rows.push(Object.assign(base, { label: 'جدية حجز اتحوّلت للمالك', amount: dAmt, dir: 'out' }));
+            rows.push(Object.assign(base, { label: 'جدية حجز تحولت للمالك', amount: dAmt, dir: 'out' }));
           }
         } else if (pay.status === 'refunded') {
           if (isOwnerRole) {
@@ -141,8 +141,8 @@ function walletOf(userId) {
 }
 
 /* ---------- تجميع مكوّنات الرصيد بنوعها ----------
-   قبل كده كان كل مكوّن بيتكتب في سطر واحد ملزوق (+ ٢٨٥٠ + ٣٢٠٠ + ١٩٨٠٠ …)
-   فالمحفظة كانت بتملأ الشاشة أرقام ورا بعض. دلوقتي كل نوع ليه سطر:
+   قبل ذلك كان كل مكوّن بيتكتب في سطر واحد ملزوق (+ ٢٨٥٠ + ٣٢٠٠ + ١٩٨٠٠ …)
+   فالمحفظة كانت بتملأ الشاشة أرقام ورا بعض. الآن كل نوع ليه سطر:
    النوع، عدد الحركات، والإجمالي. */
 function groupParts(parts) {
   const map = new Map();
@@ -199,7 +199,7 @@ function unitsGuaranteeBlock(u) {
     const timeoutLock = p.lockReason === 'owner_guarantee_unpaid';
     const locked = g.locked || timeoutLock;
     const state = locked ? 'locked' : (remaining === 0 ? 'funded' : 'idle');
-    const badge = state === 'locked' ? ['danger', timeoutLock ? 'مقفولة — ما اتأكدش في ٢٤ ساعة' : 'مقفولة لحد السداد']
+    const badge = state === 'locked' ? ['danger', timeoutLock ? 'مقفولة — لم يُؤكَّد في ٢٤ ساعة' : 'مقفولة حتى السداد']
       : state === 'funded' ? ['ok', 'متاحة للعرض']
       : ['warn', 'الضمان لم يسدد بعد'];
     return `<details class="w-acc">
@@ -215,11 +215,11 @@ function unitsGuaranteeBlock(u) {
         <div class="kv"><span>محتجز حاليًا</span><b style="color:${g.held ? 'var(--m-in)' : 'var(--m-hold)'}">${money(g.held)}</b></div>
         <div class="kv"><span>المتبقي</span>
           <b style="color:${remaining === 0 ? 'var(--m-in)' : (state === 'locked' ? 'var(--m-out)' : 'var(--m-hold)')}">${money(remaining)}</b></div>
-        ${g.deducted ? `<div class="kv"><span>اتخصم منه قبل كده</span><b style="color:var(--m-out)">${money(g.deducted)}</b></div>` : ''}
-        ${g.repaid ? `<div class="kv"><span>اتسدد من الخصم</span><b>${money(g.repaid)}</b></div>` : ''}
+        ${g.deducted ? `<div class="kv"><span>خُصم منه قبل ذلك</span><b style="color:var(--m-out)">${money(g.deducted)}</b></div>` : ''}
+        ${g.repaid ? `<div class="kv"><span>سُدِّد من الخصم</span><b>${money(g.repaid)}</b></div>` : ''}
         ${(locked && remaining > 0) ? `<button class="btn sand sm" style="margin-top:8px" data-act="fund-unit" data-id="${p.id}">ارفع ضمان الوحدة ${money(remaining)} وافتحها للعرض</button>` : ''}
         ${(locked && timeoutLock) ? `<div class="tiny" style="margin-top:6px;color:var(--m-out)">الوحدة مقفولة من العرض لأن حجز عليها اتلغى بعد ٢٤ ساعة بدون تأكيدك.</div>` : ''}
-        ${state === 'idle' ? `<div class="tiny muted" style="margin-top:6px">الضمان بيترفع مع تأكيد أول حجز على الوحدة، والوحدة متاحة للعرض في الوقت ده.</div>` : ''}
+        ${state === 'idle' ? `<div class="tiny muted" style="margin-top:6px">يُرفَع الضمان مع تأكيد أول حجز على الوحدة، والوحدة متاحة للعرض في هذه الأثناء.</div>` : ''}
       </div>
     </details>`;
   }).join('');
@@ -227,11 +227,11 @@ function unitsGuaranteeBlock(u) {
   return `
     <div class="section-title"><h2>ضمان وحداتك</h2><span class="tiny muted">${fmt(items.length)} وحدة</span></div>
     <div class="card pad">
-      <p class="tiny muted" style="margin-bottom:4px">لكل وحدة ضمان لوحده = قيمة ليلة من إيجارها. لو اتحصم منه مبلغ، الوحدة بتتقفل من العرض لحد ما الضمان يرجع كامل.</p>
+      <p class="tiny muted" style="margin-bottom:4px">لكل وحدة ضمان لوحده = قيمة ليلة من إيجارها. لو اتحصم منه مبلغ، الوحدة بتتقفل من العرض حتى الضمان يرجع كامل.</p>
       ${rows}
       <div class="hr"></div>
       <div class="kv total"><span>إجمالي الضمان المطلوب (${fmt(items.length)} وحدة)</span><b>${money(reqAll)}</b></div>
-      <div class="tiny muted" style="margin-top:2px">المحتجز فعليًا ${money(heldAll)}${gapAll ? ' · ناقص ' + money(gapAll) + ' في وحدات مقفولة' : ''}${lockedN ? ' · ' + fmt(lockedN) + ' وحدة مقفولة من العرض' : ''}.</div>
+      <div class="tiny muted" style="margin-top:2px">المحتجز فعليًا ${money(heldAll)}${gapAll ? ' · ناقص ' + money(gapAll) + ' وحدات مقفولة' : ''}${lockedN ? ' · ' + fmt(lockedN) + ' وحدة مقفولة من العرض' : ''}.</div>
     </div>`;
 }
 
@@ -245,9 +245,9 @@ VIEWS.wallet = function () {
 
   const DIR = {
     in: ['داخل الرصيد', 'var(--m-in)', 'مبلغ زاد رصيدك'],
-    out: ['مخصوم', 'var(--m-out)', 'مبلغ اتخصم منك'],
-    hold: ['محتجز', 'var(--m-hold)', 'مبلغ محتجز لحد ما الحجز يخلص'],
-    neutral: ['مش في رصيدك', 'var(--muted)', 'حركة مسجلة من غير ما تأثر على رصيدك']
+    out: ['مخصوم', 'var(--m-out)', 'مبلغ خُصم منك'],
+    hold: ['محتجز', 'var(--m-hold)', 'مبلغ محتجز حتى الحجز يخلص'],
+    neutral: ['غير متاح في رصيدك', 'var(--muted)', 'حركة مسجلة من غير ما تأثر على رصيدك']
   };
   const rowHtml = (r) => {
     const st = DIR[r.dir] || DIR.neutral;
@@ -271,7 +271,7 @@ VIEWS.wallet = function () {
   const rowsSorted = w.rows.slice().sort((a, b) => nfTs(b.at) - nfTs(a.at));
   const ledgerHtml = rowsSorted.length
     ? rowsSorted.map(rowHtml).join('')
-    : '<p class="small muted">مفيش حركات على المحفظة بعد.</p>';
+    : '<p class="small muted">لا توجد حركات على المحفظة بعد.</p>';
   const inTotal = w.rows.filter((r) => r.dir === 'in').reduce((s, r) => s + r.amount, 0);
   const outTotal = w.rows.filter((r) => r.dir === 'out').reduce((s, r) => s + r.amount, 0);
 
@@ -288,7 +288,7 @@ VIEWS.wallet = function () {
     ? tile('جدية محجوزة لك', fmtNum(w.heldDeposits), fmt(w.heldParts.length) + ' حجز')
       + tile('ضمان محتجز', fmtNum(heldGuaranteeAll), fmt(ownerPropsList.length) + ' وحدة')
     : tile('جدية حجزك المحتجزة', fmtNum(w.heldDeposits), fmt(w.heldParts.length) + ' حجز')
-      + tile('اتحوّل للمالك', amt(w.movedToOwner, 'out', null, true), fmt(w.movedParts.length) + ' حجز');
+      + tile('حُوِّل للمالك', amt(w.movedToOwner, 'out', null, true), fmt(w.movedParts.length) + ' حجز');
 
   const wd = w.withdrawals.length ? `
     <div class="section-title"><h2>طلبات السحب</h2></div>
@@ -337,8 +337,8 @@ VIEWS.wallet = function () {
 
       <div class="note info small" style="margin-top:12px">
         ${w.isOwnerRole
-          ? 'كل الأرقام دي من عمليات التطبيق نفسها: إيجار الليالي، جدية الحجز المحتجزة لك، التعويض، وضمان وحدتك. مفيش أي مصاريف ولا عمولة على المالك.'
-          : 'كل الأرقام دي محسوبة من عمليات التطبيق نفسها: جدية الحجز (ليلة + ١٠٪)، الاسترداد، التعويض، وضمان الوحدة. مفيش عمولة ولا رسوم مضافة.'}
+          ? 'كل هذه الأرقام من عمليات التطبيق نفسها: إيجار الليالي، جدية الحجز المحتجزة لك، التعويض، وضمان وحدتك. لا توجد أي مصاريف ولا عمولة على المالك.'
+          : 'كل هذه الأرقام محسوبة من عمليات التطبيق نفسها: جدية الحجز (ليلة + ١٠٪)، الاسترداد، التعويض، وضمان الوحدة. لا يوجد عمولة ولا رسوم مضافة.'}
         التحويل الفعلي محتاج بوابة دفع مرخصة، وطلب السحب هنا بيتسجل كطلب.
       </div>
     `, { active: 'wallet', back: true, title: 'المحفظة' }),
@@ -394,7 +394,7 @@ ACTIONS.withdraw = function () {
   const u = me();
   if (!u) return;
   const w = walletOf(u.id);
-  if (w.available <= 0) { toast('مفيش رصيد متاح'); return; }
+  if (w.available <= 0) { toast('لا يوجد رصيد متاح'); return; }
   openSheet(`${sheetHead('طلب سحب', 'الرصيد المتاح: ' + money(w.available))}
     <label class="field"><span>المبلغ المطلوب</span><input id="wdAmount" type="number" inputmode="numeric" value="${Math.floor(w.available)}"></label>
     <div class="note info small">التحويل الفعلي محتاج بوابة دفع مرخصة. الطلب بيتسجل بحالته، ورقم التحويل بيظهر هنا بعد التنفيذ.</div>

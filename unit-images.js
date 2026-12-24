@@ -15,7 +15,7 @@ window.UNIT_IMAGES = {
 };
 
 
-/* جاليري الوحدات: صور حقيقية بس — مفيش رسومات في مكان صورة */
+/* جاليري الوحدات: صور حقيقية بس — لا يوجد رسومات في مكان صورة */
 window.UNIT_GALLERY = {
   p1: ['marassi/m09-balcony-canal', 'marassi/m12-resort-pool', 'marassi/m08-kitchen-white'],
   p2: ['marassi/m04-living-room', 'marassi/m05-kitchen-island', 'marassi/m06-bedroom'],
@@ -66,7 +66,7 @@ function unitGallery(p) {
   const extra = (p && p.id && window.UNIT_GALLERY && window.UNIT_GALLERY[p.id]) || [];
   const all = own.concat(extra).filter(Boolean);
   if (!all.length) {
-    /* مفيش صور للوحدة نفسها: صورة المكان */
+    /* لا يوجد صور للوحدة نفسها: صورة المكان */
     const area = locImg(p);
     return area ? [area] : [];
   }

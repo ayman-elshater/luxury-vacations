@@ -191,7 +191,7 @@ function anRank(rows, emptyText) {
 const toArSafe = (n) => fmt(n);
 
 /* ---------- تحليلات المالك: فلوسه هو بس — إيجار وحداته ولياليها ----------
-   مفيش هنا أي حاجة عن مصاريف التطبيق ولا عمولته: دي فلوس المنصة، والمستأجر اللي بيدفعها. */
+   لا يوجد هنا أي شيء عن مصاريف التطبيق ولا عمولته: دي فلوس المنصة، والمستأجر اللي بيدفعها. */
 function anOwnerInner(u) {
   const props = DB.properties.filter((p) => p.ownerId === u.id);
   const pids = props.map((p) => p.id);
@@ -309,22 +309,22 @@ function anOwnerInner(u) {
       <div class="row between" style="align-items:baseline"><b style="font-size:13.5px">أكثر شاليه مبيعًا</b><span class="tiny muted">بعدد الحجوزات</span></div>
       ${bestSold ? `<div style="margin-top:6px"><b style="font-size:15px">${esc(bestSold.name)}</b>
         <div class="tiny muted" style="margin-top:2px">${fmt(bestSold.cnt)} حجز · ${fmt(bestSold.n)} ليلة · ${money(bestSold.v)} إيجار</div></div>`
-        : `<p class="small muted" style="margin-top:6px">مفيش حجوزات في الفترة دي.</p>`}
+        : `<p class="small muted" style="margin-top:6px">لا توجد حجوزات في هذه الفترة.</p>`}
     </div>
     <div class="card pad" style="margin-top:8px">
       <div class="row between" style="align-items:baseline"><b style="font-size:13.5px">أعلى شاليه إيرادًا</b><span class="tiny muted">بإيجار الليالي</span></div>
       ${topUnit ? `<div style="margin-top:6px"><b style="font-size:15px">${esc(topUnit.name)}</b>
         <div class="tiny muted" style="margin-top:2px">${money(topUnit.v)} · ${fmt(topUnit.cnt)} حجز · ${fmt(topUnit.n)} ليلة · ${toArSafe(Math.round(topUnit.share))}٪ من إيجار الفترة</div></div>`
-        : `<p class="small muted" style="margin-top:6px">مفيش حجوزات في الفترة دي.</p>`}
+        : `<p class="small muted" style="margin-top:6px">لا توجد حجوزات في هذه الفترة.</p>`}
     </div>
 
     <div class="section-title"><h2>التقسيم بالمنطقة</h2></div>
-    <div class="card pad">${anRank(areaRows, 'مفيش حجوزات في الفترة دي.')}
+    <div class="card pad">${anRank(areaRows, 'لا توجد حجوزات في هذه الفترة.')}
       ${topArea ? `<div class="an-top"><b>أعلى منطقة: ${esc(topArea.name)}</b><div class="tiny">${money(topArea.v)} · ${toArSafe(Math.round(topArea.share))}٪ من إيجار الفترة · ${fmt(topArea.n)} ليلة</div></div>` : ''}
     </div>
 
     <div class="section-title"><h2>التقسيم بالوحدة</h2></div>
-    <div class="card pad">${anRank(unitRows, 'مفيش حجوزات في الفترة دي.')}
+    <div class="card pad">${anRank(unitRows, 'لا توجد حجوزات في هذه الفترة.')}
       ${topUnit ? `<div class="an-top"><b>أعلى وحدة: ${esc(topUnit.name)}</b><div class="tiny">${money(topUnit.v)} · ${toArSafe(Math.round(topUnit.share))}٪ من إيجار الفترة · ${fmt(topUnit.n)} ليلة</div></div>` : ''}
     </div>
 
@@ -442,22 +442,22 @@ function anInner(u, isOwner) {
       <div class="row between" style="align-items:baseline"><b style="font-size:13.5px">أكثر شاليه مبيعًا</b><span class="tiny muted">بعدد الحجوزات</span></div>
       ${bestSold ? `<div style="margin-top:6px"><b style="font-size:15px">${esc(bestSold.name)}</b>
         <div class="tiny muted" style="margin-top:2px">${fmt(bestSold.cnt)} حجز · ${fmt(bestSold.n)} ليلة · ${money(bestSold.v)} إيراد تطبيق</div></div>`
-        : `<p class="small muted" style="margin-top:6px">مفيش حجوزات في الفترة دي.</p>`}
+        : `<p class="small muted" style="margin-top:6px">لا توجد حجوزات في هذه الفترة.</p>`}
     </div>
     <div class="card pad" style="margin-top:8px">
       <div class="row between" style="align-items:baseline"><b style="font-size:13.5px">أعلى شاليه إيرادًا</b><span class="tiny muted">بإيراد التطبيق</span></div>
       ${topUnit ? `<div style="margin-top:6px"><b style="font-size:15px">${esc(topUnit.name)}</b>
         <div class="tiny muted" style="margin-top:2px">${money(topUnit.v)} · ${fmt(topUnit.cnt)} حجز · ${fmt(topUnit.n)} ليلة · ${toArSafe(Math.round(topUnit.share))}٪ من إيراد الفترة</div></div>`
-        : `<p class="small muted" style="margin-top:6px">مفيش حجوزات في الفترة دي.</p>`}
+        : `<p class="small muted" style="margin-top:6px">لا توجد حجوزات في هذه الفترة.</p>`}
     </div>
 
     <div class="section-title"><h2>التقسيم بالمنطقة</h2></div>
-    <div class="card pad">${anRank(areaRows, 'مفيش حجوزات في الفترة دي.')}
+    <div class="card pad">${anRank(areaRows, 'لا توجد حجوزات في هذه الفترة.')}
       ${topArea ? `<div class="an-top"><b>أعلى منطقة: ${esc(topArea.name)}</b><div class="tiny">${money(topArea.v)} · ${toArSafe(Math.round(topArea.share))}٪ من إيراد الفترة · ${fmt(topArea.n)} ليلة</div></div>` : ''}
     </div>
 
     <div class="section-title"><h2>التقسيم بالوحدة</h2></div>
-    <div class="card pad">${anRank(unitRows, 'مفيش حجوزات في الفترة دي.')}
+    <div class="card pad">${anRank(unitRows, 'لا توجد حجوزات في هذه الفترة.')}
       ${topUnit ? `<div class="an-top"><b>أعلى وحدة: ${esc(topUnit.name)}</b><div class="tiny">${money(topUnit.v)} · ${toArSafe(Math.round(topUnit.share))}٪ من إيراد الفترة · ${fmt(topUnit.n)} ليلة</div></div>` : ''}
     </div>
 

@@ -81,7 +81,7 @@ async function saveIdDoc(userId, file, side) {
     front: front,
     back: back,
     at: at,
-    /* أول رفع لازم الوش والضهر مع بعض: الحالة تفضل ناقصة لحد ما الاتنين يوصلوا */
+    /* أول رفع لازم الوش والضهر مع بعض: الحالة تفضل ناقصة حتى الاتنين يوصلوا */
     status: (front && back) ? 'pending_review' : 'incomplete',
     ref: prev.ref || ('ID-' + Math.random().toString(36).slice(2, 7).toUpperCase())
   };
@@ -134,7 +134,7 @@ function idSlotBox(u, side, inputId) {
   </div>`;
 }
 
-/* الحجز مقفول لحد ما البطاقة (الوش والضهر) تترفع — للمستأجر بس */
+/* الحجز مقفول حتى البطاقة (الوش والضهر) تترفع — للمستأجر بس */
 async function idReadyForBooking(userId) {
   const doc = await reconcileIdState(userId);
   return !!(doc && doc.front && doc.back);
@@ -169,7 +169,7 @@ ACTIONS['id-view'] = async function () {
       <div class="id-slot-head">${label}</div>
       <div class="id-slot-box">${doc && doc.dataUrl
         ? `<img src="${doc.dataUrl}" alt="">`
-        : '<span class="tiny muted">مش مرفوعة</span>'}</div>
+        : '<span class="tiny muted">غير مرفوعة</span>'}</div>
     </div>`;
   openSheet(`${sheetHead('بطاقة الرقم القومي — الوش والضهر')}
     <div class="demo-strip inside">${I.lock}<span>${DEMO_BANNER_TEXT} متستخدمش صورة بطاقتك الحقيقية.</span></div>

@@ -222,7 +222,7 @@ function pushNotif(userId, text, extra) {
   const n = Object.assign({ id: rid('n'), to: userId, text, at: nowISO(), read: false }, extra || {});
   db.prepare('INSERT INTO notifs(id,user_id,data,created_at) VALUES(?,?,?,?)').run(n.id, userId, JSON.stringify(n), n.at);
 }
-/* تنبيه واحد بس لكل حدث: لو نفس المفتاح اتبعت قبل كده لنفس المستخدم، مش بنكرره */
+/* تنبيه واحد بس لكل حدث: لو نفس المفتاح اتبعت قبل ذلك لنفس المستخدم، مش بنكرره */
 function pushNotifOnce(userId, key, text, extra) {
   if (!userId) return;
   const rows = db.prepare('SELECT data FROM notifs WHERE user_id=?').all(userId);
@@ -250,18 +250,18 @@ function notifyCancellation(b) {
   if (b.ownerId) {
     const ownerText = byTenant
       ? (toOwner > 0
-        ? 'المستأجر لغى حجز ' + b.code + ' على «' + name + '». جدية الحجز اتحوّلت لك تعويض: ' + fmt(toOwner) + ' ج.م.'
-        : 'المستأجر لغى حجز ' + b.code + ' على «' + name + '» في ميعاد الإلغاء المجاني. جدية الحجز رجعت له، ومفيش تعويض لك.')
-      : 'اتلغى حجز ' + b.code + ' على «' + name + '» من المالك.';
+        ? 'المستأجر لغى حجز ' + b.code + ' على «' + name + '». تحولت جدية الحجز إليك تعويضًا: ' + fmt(toOwner) + ' ج.م.'
+        : 'المستأجر لغى حجز ' + b.code + ' على «' + name + '» في ميعاد الإلغاء المجاني. جدية الحجز رجعت له، ولا يوجد تعويض لك.')
+      : 'أُلغي حجز ' + b.code + ' على «' + name + '» من المالك.';
     pushNotifOnce(b.ownerId, 'cancel:' + b.id + ':owner', ownerText, { kind: 'cancel', link: link });
   }
   if (b.tenantId) {
     const tenantText = byTenant
-      ? 'اتلغى حجزك ' + b.code + ' على «' + name + '». '
-        + (refund > 0 ? 'هيُسترد لك ' + fmt(refund) + ' ج.م' : 'مفيش مبلغ هيُسترد لك')
+      ? 'أُلغي حجزك ' + b.code + ' على «' + name + '». '
+        + (refund > 0 ? 'سيُسترد لك ' + fmt(refund) + ' ج.م' : 'لا يوجد مبلغ سيُسترد لك')
         + (toOwner > 0 ? '، و' + fmt(toOwner) + ' ج.م اتحوّلوا للمالك تعويض' : '')
         + (appKeeps > 0 ? '، و' + fmt(appKeeps) + ' ج.م مصاريف إدارية غير مستردة' : '') + '.'
-      : 'اتلغى حجزك ' + b.code + ' على «' + name + '» من المالك.';
+      : 'أُلغي حجزك ' + b.code + ' على «' + name + '» من المالك.';
     pushNotifOnce(b.tenantId, 'cancel:' + b.id + ':tenant', tenantText, { kind: 'cancel', link: link });
   }
 }
@@ -314,14 +314,14 @@ const ICAL_MAX_BYTES = 1024 * 1024;
 
 function assertPublicUrl(raw) {
   let u;
-  try { u = new URL(String(raw)); } catch (e) { return { error: 'اللينك مش صحيح' }; }
-  if (u.protocol !== 'http:' && u.protocol !== 'https:') return { error: 'اللينك لازم يبدأ بـ http أو https' };
+  try { u = new URL(String(raw)); } catch (e) { return { error: 'الرابط غير صحيح' }; }
+  if (u.protocol !== 'http:' && u.protocol !== 'https:') return { error: 'الرابط لازم يبدأ بـ http أو https' };
   const host = u.hostname.toLowerCase();
   if (ICAL_ALLOW_PRIVATE) return { url: u.toString() };
-  if (host === 'localhost' || host.endsWith('.local') || host.endsWith('.internal')) return { error: 'اللينك مش مسموح' };
-  if (/^(127\.|10\.|192\.168\.|169\.254\.|0\.)/.test(host)) return { error: 'اللينك مش مسموح' };
-  if (/^172\.(1[6-9]|2\d|3[01])\./.test(host)) return { error: 'اللينك مش مسموح' };
-  if (host === '::1' || host.startsWith('[')) return { error: 'اللينك مش مسموح' };
+  if (host === 'localhost' || host.endsWith('.local') || host.endsWith('.internal')) return { error: 'الرابط غير مسموح' };
+  if (/^(127\.|10\.|192\.168\.|169\.254\.|0\.)/.test(host)) return { error: 'الرابط غير مسموح' };
+  if (/^172\.(1[6-9]|2\d|3[01])\./.test(host)) return { error: 'الرابط غير مسموح' };
+  if (host === '::1' || host.startsWith('[')) return { error: 'الرابط غير مسموح' };
   return { url: u.toString() };
 }
 
@@ -416,7 +416,7 @@ function messagesForAccount(acc) {
     return all.reduce((out, id) => out.concat(messagesFor(id)), []);
   }
   const ids = db.prepare('SELECT DISTINCT booking_id AS id FROM messages WHERE from_id=? OR to_id=?').all(acc.id, acc.id).map((r) => r.id);
-  /* الشات مقفول لحد سداد كامل قيمة الحجز — الرسائل ما بتنزلش للجهاز غير على حجز مفتوح */
+  /* الشات مقفول حتى سداد كامل قيمة الحجز — الرسائل ما بتنزلش للجهاز غير على حجز مفتوح */
   return ids.filter((id) => {
     const row = db.prepare('SELECT data FROM bookings WHERE id=?').get(id);
     if (!row) return false;
@@ -539,10 +539,10 @@ function createBooking(acc, body) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(from) || !/^\d{4}-\d{2}-\d{2}$/.test(to)) return { status: 400, error: 'تواريخ غير صحيحة' };
   const nights = nightsBetween(from, to);
   if (nights <= 0) return { status: 400, error: 'تاريخ الخروج لازم يكون بعد الوصول' };
-  if (from < todayCairo()) return { status: 400, error: 'تاريخ الوصول لازم يكون النهاردة أو بعد كده' };
+  if (from < todayCairo()) return { status: 400, error: 'تاريخ الوصول يجب أن يكون اليوم أو بعده' };
   if (p.mode === 'weeks') {
     if (weekdayOf(from) !== Number(p.weekStart)) return { status: 400, error: 'الحجز هنا بأسابيع كاملة تبدأ من يوم محدد' };
-    if (nights % 7 !== 0) return { status: 400, error: 'عدد الليالي لازم يكون أسابيع كاملة' };
+    if (nights % 7 !== 0) return { status: 400, error: 'يجب أن يكون عدد الليالي أسابيع كاملة' };
     if (p.maxWeeks && nights / 7 > p.maxWeeks) return { status: 400, error: 'أقصى مدة ' + p.maxWeeks + ' أسبوع' };
   } else {
     if (p.minNights && nights < p.minNights) return { status: 400, error: 'أقل مدة ' + p.minNights + ' ليلة' };
@@ -559,7 +559,7 @@ function createBooking(acc, body) {
   /* تحقق من الأرقام اللي جاية من الواجهة (منع التلاعب) */
   const num = (v) => Number(v || 0);
   if (Math.abs(num(body.base) - base) > 2 || Math.abs(num(body.fee) - fee) > 2) {
-    return { status: 400, error: 'السعر اتغير، حدّث الصفحة وجرب تاني' };
+    return { status: 400, error: 'تغيّر السعر، حدّث الصفحة وحاول مرة أخرى' };
   }
   const schedule = Array.isArray(body.schedule) ? body.schedule.slice(0, 6).map((s) => ({
     key: String(s.key || '').slice(0, 12),
@@ -590,7 +590,7 @@ function createBooking(acc, body) {
   try {
     if (overlaps(p.id, from, to)) {
       db.exec('ROLLBACK');
-      return { status: 409, error: 'التواريخ دي محجوزة بالفعل، جرّب تواريخ تانية' };
+      return { status: 409, error: 'هذه التواريخ محجوزة بالفعل، جرّب تواريخ أخرى' };
     }
     db.prepare('INSERT INTO bookings(id,code,property_id,owner_id,tenant_id,check_in,check_out,state,data,created_at) VALUES(?,?,?,?,?,?,?,?,?,?)')
       .run(b.id, b.code, b.propertyId, b.ownerId, b.tenantId, b.checkIn, b.checkOut, b.state, JSON.stringify(b), b.createdAt);
@@ -615,11 +615,11 @@ function updateBookingState(acc, id, body) {
   if (!row) return { status: 404, error: 'الحجز غير موجود' };
   const b = JSON.parse(row.data);
   const isParty = b.tenantId === acc.id || b.ownerId === acc.id;
-  if (acc.role !== 'admin' && !isParty) return { status: 403, error: 'الحجز مش بتاعك' };
+  if (acc.role !== 'admin' && !isParty) return { status: 403, error: 'الحجز ليس لك' };
   const state = String(body.state || '');
   const allow = ALLOWED[acc.role] || [];
-  if (allow.indexOf(state) === -1) return { status: 403, error: 'الإجراء ده مش مسموح لحسابك' };
-  if (acc.role === 'tenant' && b.tenantId !== acc.id) return { status: 403, error: 'الحجز مش بتاعك' };
+  if (allow.indexOf(state) === -1) return { status: 403, error: 'هذا الإجراء غير مسموح لحسابك' };
+  if (acc.role === 'tenant' && b.tenantId !== acc.id) return { status: 403, error: 'الحجز ليس لك' };
   if (acc.role === 'owner' && b.ownerId !== acc.id) return { status: 403, error: 'الحجز مش على وحداتك' };
 
   /* دمج الحقول اللي الواجهة بتحسبها محليًا (المدفوعات والسجل) */
@@ -722,7 +722,7 @@ function serveStatic(req, res, pathname) {
 /* ---------------- التحديث اللحظي ----------------
    كل تغيير ناجح (POST) بيزوّد رقم النسخة، وكل المتصفحات المتوصلة بتوصلها
    إشارة على طول. لو الخدمة نامت (الخطة المجانية) أو النت قطع، المتصفح
-   بيرجع يستعلم كل شوية لحد ما الاتصال يرجع، وبياخد أحدث حالة بنفسه. */
+   بيرجع يستعلم كل شوية حتى الاتصال يرجع، وبياخد أحدث حالة بنفسه. */
 let REV = 1;
 const SSE_CLIENTS = new Set();
 
@@ -750,8 +750,8 @@ function openSSE(req, res) {
 }
 
 /* ---------------- مشاركة الإعلان ----------------
-   لينك المشاركة: /s/<id> — نفس التطبيق، بس الصفحة بتطلع برأس معاينة (og / twitter)
-   عشان واتساب وفيسبوك يوروا اسم الوحدة وصورتها بدل ما يوروا لينك جاف. */
+   رابط المشاركة: /s/<id> — نفس التطبيق، بس الصفحة بتطلع برأس معاينة (og / twitter)
+   عشان واتساب وفيسبوك يوروا اسم الوحدة وصورتها بدل ما يوروا رابط جاف. */
 let SHARE_IMG = { photo: {}, gallery: {}, images: {} };
 try {
   const src = fs.readFileSync(path.join(ROOT, 'unit-images.js'), 'utf8');
@@ -791,7 +791,7 @@ function shareImageName(p) {
 }
 
 /* الإعلان المسموح مشاركته: لازم يكون موجود ومنشور (active = 1).
-   لو اتشال أو مش منشور، اللينك ميعرضش إعلان تاني خالص. */
+   لو اتشال أو مش منشور، الرابط ميعرضش إعلان تاني خالص. */
 function shareProperty(id) {
   if (!id) return null;
   let r;
@@ -803,7 +803,7 @@ function shareProperty(id) {
 const DEMO_TAG_AR = 'نسخة تجريبية، بيانات وهمية';
 const DEMO_TAG_EN = 'demo version, sample data';
 
-/* صفحة «الإعلان غير متاح» — صفحة مستقلة، مفيش تحويل ولا إعلان تاني */
+/* صفحة «الإعلان غير متاح» — صفحة مستقلة، لا يوجد تحويل ولا إعلان تاني */
 function serveUnavailable(req, res, en, base) {
   const t = en ? {
     title: 'Listing unavailable — Luxury Vacations',
@@ -813,9 +813,9 @@ function serveUnavailable(req, res, en, base) {
     cta: 'Open the app'
   } : {
     title: 'الإعلان غير متاح — Luxury Vacations',
-    head: 'الإعلان ده مش متاح',
-    body: 'اللينك ده لإعلان اتشال أو مش منشور دلوقتي. مفيش إعلان تاني بيتعرض هنا.',
-    demo: 'نسخة تجريبية — البيانات وهمية ومفيش أي مدفوعات حقيقية.',
+    head: 'هذا الإعلان غير متاح',
+    body: 'هذا الرابط لإعلان أُزيل أو غير منشور الآن. لا يوجد إعلان آخر يُعرَض هنا.',
+    demo: 'نسخة تجريبية — البيانات وهمية ولا يوجد أي مدفوعات حقيقية.',
     cta: 'افتح التطبيق'
   };
   const desc = t.body + ' · ' + t.demo;
@@ -857,7 +857,7 @@ function serveShare(req, res, id, lang) {
   const base = host ? proto + '://' + host : '';
   const en = String(lang || '').toLowerCase() === 'en';
   const prop = shareProperty(id);
-  /* إعلان مطلوب بس مش موجود أو مش منشور: صفحة «غير متاح» — مش إعلان تاني */
+  /* إعلان مطلوب بس غير موجود أو مش منشور: صفحة «غير متاح» — مش إعلان تاني */
   if (id && !prop) return serveUnavailable(req, res, en, base);
   const title = prop ? String(prop.title || 'Luxury Vacations') : 'Luxury Vacations';
   const nightly = prop && prop.nightly ? Number(prop.nightly) : 0;
@@ -952,7 +952,7 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
-  /* لينك مشاركة الوحدة: صفحة التطبيق برأس معاينة لواتساب وفيسبوك */
+  /* رابط مشاركة الوحدة: صفحة التطبيق برأس معاينة لواتساب وفيسبوك */
   if (p.indexOf('/s/') === 0 && (req.method === 'GET' || req.method === 'HEAD')) {
     return serveShare(req, res, decodeURIComponent(p.slice(3)).replace(/\/+$/, ''), u.searchParams.get('l'));
   }
@@ -1004,7 +1004,7 @@ const server = http.createServer(async (req, res) => {
 
     const acc = currentAccount(req);
 
-    /* الحالة العامة: الزائر بياخد الوحدات والتواريخ المحجوزة، والمسجّل بياخد بياناته كمان */
+    /* الحالة العامة: الزائر بياخد الوحدات والتواريخ المحجوزة، والمسجّل بياخد بياناته أيضًا */
     if (p === '/api/state') {
       const props = allProperties(acc);
       const users = [];
@@ -1021,7 +1021,7 @@ const server = http.createServer(async (req, res) => {
       return sendJSON(res, 200, { ok: true, me: selfUser(acc), users, properties: props, bookings: bookingsFor(acc), notifs: notifsFor(acc.id), deletedNotifs: deletedNotifs, busy, cart: cartFor(acc.id), messages: messagesForAccount(acc) });
     }
 
-    if (!acc) return sendJSON(res, 401, { error: 'محتاج تسجيل دخول' });
+    if (!acc) return sendJSON(res, 401, { error: 'يتطلب تسجيل الدخول' });
 
     if (p === '/api/logout' && req.method === 'POST') {
       const token = readCookies(req).lv_sid;
@@ -1049,7 +1049,7 @@ const server = http.createServer(async (req, res) => {
 
     /* ---- حسابات الشركات ---- */
     if (p === '/api/company/mine' && req.method === 'GET') {
-      if (acc.role !== 'company') return sendJSON(res, 403, { error: 'الحساب ده مش حساب شركة' });
+      if (acc.role !== 'company') return sendJSON(res, 403, { error: 'هذا الحساب ليس حساب شركة' });
       const d = acc.data || {};
       const units = db.prepare('SELECT data FROM properties WHERE owner_id=?').all(acc.id).map((r) => JSON.parse(r.data));
       const bk = db.prepare('SELECT count(*) AS c FROM bookings WHERE owner_id=?').get(acc.id).c;
@@ -1058,7 +1058,7 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (p === '/api/company/doc' && req.method === 'POST') {
-      if (acc.role !== 'company') return sendJSON(res, 403, { error: 'الحساب ده مش حساب شركة' });
+      if (acc.role !== 'company') return sendJSON(res, 403, { error: 'هذا الحساب ليس حساب شركة' });
       const body = await readBody(req);
       const i = Number(body.index);
       if (!(i >= 0 && i <= 2)) return sendJSON(res, 400, { error: 'مستند غير معروف' });
@@ -1075,7 +1075,7 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (p === '/api/company/submit' && req.method === 'POST') {
-      if (acc.role !== 'company') return sendJSON(res, 403, { error: 'الحساب ده مش حساب شركة' });
+      if (acc.role !== 'company') return sendJSON(res, 403, { error: 'هذا الحساب ليس حساب شركة' });
       const body = await readBody(req);
       const d = acc.data || {};
       d.company = d.company || {};
@@ -1111,7 +1111,7 @@ const server = http.createServer(async (req, res) => {
       if (acc.role !== 'admin') return sendJSON(res, 403, { error: 'للإدارة بس' });
       const body = await readBody(req);
       const target = accountById(String(body.id || ''));
-      if (!target || target.role !== 'company') return sendJSON(res, 404, { error: 'الشركة مش موجودة' });
+      if (!target || target.role !== 'company') return sendJSON(res, 404, { error: 'الشركة غير موجودة' });
       const decision = body.decision === 'approved' ? 'approved' : 'rejected';
       const d = target.data || {};
       d.company = d.company || {};
@@ -1121,8 +1121,8 @@ const server = http.createServer(async (req, res) => {
       d.verified = decision === 'approved';
       db.prepare('UPDATE accounts SET data=? WHERE id=?').run(JSON.stringify(d), target.id);
       pushNotif(target.id, decision === 'approved'
-        ? 'تم توثيق شركتك — تقدر تنشر وحداتك دلوقتي.'
-        : 'طلب توثيق شركتك اترفض — راجع البيانات والمستندات وابعت تاني.', { link: '#/company' });
+        ? 'تم توثيق شركتك — يمكنك نشر وحداتك الآن.'
+        : 'تم رفض طلب توثيق شركتك — راجع البيانات والمستندات وأرسل الطلب مرة أخرى.', { link: '#/company' });
       return sendJSON(res, 200, { ok: true, status: decision });
     }
 
@@ -1162,7 +1162,7 @@ const server = http.createServer(async (req, res) => {
       const prop = propertyById(id);
       if (!prop) return sendJSON(res, 404, { error: 'الوحدة غير موجودة' });
       if (acc.role !== 'owner' && acc.role !== 'admin') return sendJSON(res, 403, { error: 'للمالك بس' });
-      if (prop.ownerId !== acc.id && acc.role !== 'admin') return sendJSON(res, 403, { error: 'الوحدة مش بتاعتك' });
+      if (prop.ownerId !== acc.id && acc.role !== 'admin') return sendJSON(res, 403, { error: 'الوحدة ليست ملكك' });
       const sources = db.prepare('SELECT url, last_status, last_fetch FROM ical_sources WHERE property_id=?').all(id);
       const stale = sources.filter((s2) => !s2.last_fetch || (Date.now() - new Date(s2.last_fetch).getTime()) > 15 * 60000);
       if (stale.length) await refreshIcalFor(id);
@@ -1182,7 +1182,7 @@ const server = http.createServer(async (req, res) => {
       const id = p.slice('/api/properties/'.length, -'/pricing'.length);
       const prop = propertyById(id);
       if (!prop) return sendJSON(res, 404, { error: 'الوحدة غير موجودة' });
-      if (prop.ownerId !== acc.id && acc.role !== 'admin') return sendJSON(res, 403, { error: 'الوحدة مش بتاعتك' });
+      if (prop.ownerId !== acc.id && acc.role !== 'admin') return sendJSON(res, 403, { error: 'الوحدة ليست ملكك' });
       const body = await readBody(req);
       const num = (v) => Math.max(0, Math.round(Number(v) || 0));
       const cleanRanges = (list) => (Array.isArray(list) ? list : []).slice(0, 20).map((r) => ({
@@ -1204,7 +1204,7 @@ const server = http.createServer(async (req, res) => {
       const id = p.slice('/api/properties/'.length, -'/ical'.length);
       const prop = propertyById(id);
       if (!prop) return sendJSON(res, 404, { error: 'الوحدة غير موجودة' });
-      if (prop.ownerId !== acc.id && acc.role !== 'admin') return sendJSON(res, 403, { error: 'الوحدة مش بتاعتك' });
+      if (prop.ownerId !== acc.id && acc.role !== 'admin') return sendJSON(res, 403, { error: 'الوحدة ليست ملكك' });
       const body = await readBody(req);
       const urls = (Array.isArray(body.urls) ? body.urls : []).map((x) => String(x || '').trim()).filter(Boolean).slice(0, 4);
       for (const u of urls) {
@@ -1228,7 +1228,7 @@ const server = http.createServer(async (req, res) => {
       const b = JSON.parse(row.data);
       if (acc.role !== 'admin' && b.tenantId !== acc.id) return sendJSON(res, 403, { error: 'السداد للمستأجر صاحب الحجز' });
       const dead = ['cancelled', 'cancelled_owner', 'cancelled_tenant', 'cancelled_auto', 'declined', 'rejected', 'expired', 'cancelled_timeout', 'cancelled_late_payment'];
-      if (dead.indexOf(b.state) > -1) return sendJSON(res, 409, { error: 'الحجز ملغي — مفيش سداد' });
+      if (dead.indexOf(b.state) > -1) return sendJSON(res, 409, { error: 'الحجز ملغي — لا يوجد سداد' });
       const total = Number(b.total || 0);
       const paid = paidAmountOf(b);
       const left = Math.round((total - paid) * 100) / 100;
@@ -1245,7 +1245,7 @@ const server = http.createServer(async (req, res) => {
         if (!st) return sendJSON(res, 400, { error: 'المرحلة غير موجودة أو مدفوعة بالفعل' });
         targets = [st];
       }
-      if (!targets.length) return sendJSON(res, 400, { error: 'مفيش مراحل متبقية' });
+      if (!targets.length) return sendJSON(res, 400, { error: 'لا يوجد مراحل متبقية' });
       const sum = Math.round(targets.reduce((a, st) => a + Number(st.amount || 0), 0) * 100) / 100;
       if (sum > left + 1) return sendJSON(res, 400, { error: 'المبلغ أكبر من الباقي على الحجز' });
       const at = nowISO();
@@ -1268,23 +1268,23 @@ const server = http.createServer(async (req, res) => {
       const b = JSON.parse(row.data);
       if (acc.role !== 'admin' && b.tenantId !== acc.id && b.ownerId !== acc.id) return sendJSON(res, 403, { error: 'المحادثة مش بتاعتك' });
       if (req.method === 'GET') {
-        /* القراءة كمان ممنوعة قبل سداد ١٠٠٪ — السيرفر مش بس الواجهة */
-        if (acc.role !== 'admin' && !chatOpen(b)) return sendJSON(res, 403, { error: 'المحادثة مقفولة لحد ما الحجز يتسدد بالكامل ويتأكد ويتدفع ضمانه', open: false });
+        /* القراءة أيضًا ممنوعة قبل سداد ١٠٠٪ — السيرفر مش بس الواجهة */
+        if (acc.role !== 'admin' && !chatOpen(b)) return sendJSON(res, 403, { error: 'المحادثة مقفولة حتى الحجز يتسدد بالكامل ويتأكد ويتدفع ضمانه', open: false });
         return sendJSON(res, 200, { ok: true, messages: messagesFor(bid), open: chatOpen(b) });
       }
       if (req.method === 'POST') {
         const body = await readBody(req);
-        if (!chatOpen(b)) return sendJSON(res, 403, { error: 'المحادثة مقفولة لحد ما الحجز يتسدد بالكامل ويتأكد ويتدفع ضمانه', open: false });
+        if (!chatOpen(b)) return sendJSON(res, 403, { error: 'المحادثة مقفولة حتى الحجز يتسدد بالكامل ويتأكد ويتدفع ضمانه', open: false });
         const text = String(body.text || '').trim().slice(0, 600);
         if (!text) return sendJSON(res, 400, { error: 'الرسالة فاضية' });
         if (/[0-9\u0660-\u0669]/.test(text)) return sendJSON(res, 400, { error: 'الأرقام ممنوعة في المحادثة' });
-        if (/https?:\/\/|www\.|@[a-z0-9_.]{2,}/i.test(text)) return sendJSON(res, 400, { error: 'اللينكات ممنوعة في المحادثة' });
+        if (/https?:\/\/|www\.|@[a-z0-9_.]{2,}/i.test(text)) return sendJSON(res, 400, { error: 'الروابط ممنوعة في المحادثة' });
         const toId = b.tenantId === acc.id ? b.ownerId : b.tenantId;
         const msg = { id: rid('m'), bookingId: b.id, from: acc.id, to: toId, text, at: nowISO() };
         db.prepare('INSERT INTO messages(id,booking_id,from_id,to_id,text,created_at) VALUES(?,?,?,?,?,?)')
           .run(msg.id, msg.bookingId, msg.from, msg.to, msg.text, msg.at);
         const prop = propertyById(b.propertyId) || {};
-        pushNotif(toId, (acc.data.name || 'الطرف التاني') + ': رسالة جديدة على «' + (prop.title || b.code) + '»', {
+        pushNotif(toId, (acc.data.name || 'الطرف الآخر') + ': رسالة جديدة على «' + (prop.title || b.code) + '»', {
           bookingId: b.id, kind: 'chat', link: '#/chat/' + b.id
         });
         return sendJSON(res, 201, { ok: true, message: msg });
@@ -1347,7 +1347,7 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
-/* حساب شركة تجريبي جاهز للتجربة (بيتعمل مرة واحدة لو مش موجود) */
+/* حساب شركة تجريبي جاهز للتجربة (بيتعمل مرة واحدة لو غير موجود) */
 function ensureDemoCompany() {
   const phone = '01000000020';
   const exists = db.prepare('SELECT id FROM accounts WHERE username=?').get(phone);

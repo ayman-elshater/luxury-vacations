@@ -1,6 +1,6 @@
 /* ===========================================================
    ساحلي — الشات بين المستأجر والمالك
-   قاعدة المشروع: مفيش تواصل غير بعد دفع التأمين، وممنوع تبادل
+   قاعدة المشروع: لا يوجد تواصل غير بعد دفع التأمين، وممنوع تبادل
    أرقام التليفونات أو أي وسيلة تواصل خارج التطبيق.
    =========================================================== */
 
@@ -18,7 +18,7 @@ function hasAnyDigit(text) { return ANY_DIGIT_RE.test(String(text || '')); }
 const AR_DIGITS = { '٠': '0', '١': '1', '٢': '2', '٣': '3', '٤': '4', '٥': '5', '٦': '6', '٧': '7', '٨': '8', '٩': '9' };
 const normDigits = (s) => String(s || '').replace(/[٠-٩]/g, (d) => AR_DIGITS[d]);
 
-const SOCIAL_WORDS = ['whatsapp', 'whats app', 'wa.me', 'telegram', 't.me', 'facebook', 'fb.com', 'instagram', 'insta', 'signal', 'snapchat', 'twitter', 'tiktok', 'واتساب', 'واتس اب', 'واتس', 'تلجرام', 'تليجرام', 'فيسبوك', 'فيس بوك', 'انستجرام', 'إنستجرام', 'انستقرام', 'سيجنال', 'سناب', 'تويتر'];
+const SOCIAL_WORDS = ['whatsapp', 'whats app', 'wa.me', 'telegram', 't.me', 'facebook', 'fb.com', 'instagram', 'insta', 'signal', 'snapchat', 'twitter', 'tiktok', 'واتساب', 'واتساب', 'واتس', 'تلجرام', 'تليجرام', 'فيسبوك', 'فيس بوك', 'انستجرام', 'إنستجرام', 'انستقرام', 'سيجنال', 'سناب', 'تويتر'];
 const CONTACT_PHRASES = ['رقمي', 'رقمى', 'نمرتي', 'نمرتى', 'كلمني', 'كلمنى', 'كلميني', 'اتصل بي', 'اتصل بى', 'اتصلبي', 'كلمني على', 'كلمنى على', 'my number', 'call me', 'phone me', 'text me'];
 
 function contactReason(text, history) {
@@ -50,10 +50,10 @@ function contactReason(text, history) {
 }
 
 const BLOCK_MESSAGES = {
-  phone: 'ممنوع تبادل أرقام التليفونات. التواصل من خلال التطبيق فقط.',
-  phone_split: 'ممنوع تبادل أرقام التليفونات. التواصل من خلال التطبيق فقط.',
+  phone: 'ممنوع تبادل أرقام الهواتف. التواصل من خلال التطبيق فقط.',
+  phone_split: 'ممنوع تبادل أرقام الهواتف. التواصل من خلال التطبيق فقط.',
   email: 'ممنوع تبادل الإيميل. التواصل من خلال التطبيق فقط.',
-  link: 'ممنوع إرسال لينكات. التواصل من خلال التطبيق فقط.',
+  link: 'ممنوع إرسال الروابط. التواصل من خلال التطبيق فقط.',
   social: 'ممنوع مشاركة وسيلة تواصل خارج التطبيق. التواصل من خلال التطبيق فقط.',
   username: 'ممنوع مشاركة يوزرنيم. التواصل من خلال التطبيق فقط.',
   phrase: 'ممنوع طلب أو إعطاء وسيلة تواصل. التواصل من خلال التطبيق فقط.'
@@ -96,7 +96,7 @@ function chatMessages(b) {
 function chatGone(b) { return CHAT_CLOSED_STATES.indexOf(b.state) > -1; }
 function chatLockText(b, asOwner) {
   const isEn = (typeof EN_ON === 'function' && EN_ON());
-  if (chatGone(b)) return isEn ? 'The chat is closed because the booking is cancelled.' : 'المحادثة اتقفلت لأن الحجز ملغي.';
+  if (chatGone(b)) return isEn ? 'The chat is closed because the booking is cancelled.' : 'أُقفلت المحادثة لأن الحجز ملغي.';
   const miss = chatMissing(b);
   const pct = isEn ? String(chatPaidPercent(b)) : toAr(chatPaidPercent(b));
   if (miss === 'payment') {
@@ -104,8 +104,8 @@ function chatLockText(b, asOwner) {
       if (asOwner) return 'The chat opens when the tenant pays the full booking value. The tenant has paid ' + pct + '% so far, and there is no contact between you and them until the booking is paid 100%. The chat opens automatically for both sides once payment is complete.';
       return 'The chat opens after the full booking value is paid. Paid so far ' + pct + '%, and ' + money(Math.max(0, Number(b.total || 0) - paidAmount(b))) + ' left to pay. As soon as payment is complete, the chat opens automatically for both sides.';
     }
-    if (asOwner) return 'الشات يفتح لما المستأجر يسدد كامل قيمة الحجز. المستأجر سدّد ' + pct + '٪ لحد دلوقتي، ومفيش تواصل بينك وبينه قبل ما الحجز يتسدد ١٠٠٪ — الشات بيتفتح أوتوماتيك للطرفين لما يكتمل السداد.';
-    return 'الشات يفتح بعد سداد كامل قيمة الحجز. المدفوع لحد دلوقتي ' + pct + '٪، وفاضل عليك ' + money(Math.max(0, Number(b.total || 0) - paidAmount(b))) + '. أول ما يكتمل السداد، الشات بيتفتح أوتوماتيك للطرفين.';
+    if (asOwner) return 'تُفتَح المحادثة عندما يسدد المستأجر كامل قيمة الحجز. المستأجر سدّد ' + pct + '٪ حتى الآن، ولا يوجد تواصل بينك وبينه قبل سداد الحجز ١٠٠٪ — تُفتَح المحادثة تلقائيًا للطرفين عند اكتمال السداد.';
+    return 'تُفتَح المحادثة بعد سداد كامل قيمة الحجز. المدفوع حتى الآن ' + pct + '٪، وفاضل عليك ' + money(Math.max(0, Number(b.total || 0) - paidAmount(b))) + '. بمجرد اكتمال السداد، تُفتَح المحادثة تلقائيًا للطرفين.';
   }
   if (miss === 'confirm') {
     if (isEn) {
@@ -114,8 +114,8 @@ function chatLockText(b, asOwner) {
         : 'The booking is paid in full. The chat opens when the owner confirms the booking and pays the unit guarantee.';
     }
     return asOwner
-      ? 'المستأجر سدّد قيمة الحجز بالكامل، والحجز مستني تأكيدك انت. الشات يفتح لما تأكد الحجز وتدفع ضمان الوحدة.'
-      : 'الحجز اتسدد بالكامل. الشات يفتح لما المالك يأكد الحجز ويدفع ضمان الوحدة.';
+      ? 'سدّد المستأجر قيمة الحجز بالكامل، والحجز بانتظار تأكيدك. تُفتَح المحادثة عندما تؤكد الحجز وتدفع ضمان الوحدة.'
+      : 'تم سداد الحجز بالكامل. تُفتَح المحادثة عندما يؤكد المالك الحجز ويدفع ضمان الوحدة.';
   }
   if (isEn) {
     return asOwner
@@ -124,7 +124,7 @@ function chatLockText(b, asOwner) {
   }
   return asOwner
     ? 'الحجز متأكد، وفاضل ضمان الوحدة. الشات يفتح لما تدفع ضمان الوحدة.'
-    : 'الحجز اتسدد واتأكد. الشات يفتح لما المالك يدفع ضمان الوحدة.';
+    : 'تم سداد الحجز وتأكيده. تُفتَح المحادثة عندما يدفع المالك ضمان الوحدة.';
 }
 function chatLockTitle(b, asOwner) {
   const isEn = (typeof EN_ON === 'function' && EN_ON());
@@ -141,7 +141,7 @@ function chatLockTitle(b, asOwner) {
 }
 function chatRuleText(b, asOwner) {
   const isEn = (typeof EN_ON === 'function' && EN_ON());
-  if (chatUnlocked(b)) return isEn ? 'The chat is open, the booking is paid in full.' : 'المحادثة مفتوحة — الحجز اتسدد بالكامل.';
+  if (chatUnlocked(b)) return isEn ? 'The chat is open, the booking is paid in full.' : 'المحادثة مفتوحة — تم سداد الحجز بالكامل.';
   return chatLockText(b, asOwner);
 }
 
@@ -198,7 +198,7 @@ VIEWS.chat = function (parts) {
       </div>
       <div class="tiny muted" style="margin-top:2px">${isOwner ? 'المالك' : 'المستأجر'} · ${fmtTime(m.at)}</div>
     </div>`;
-  }).join('') : `<div class="empty" style="padding:20px">${I.check}<p class="small">مفيش رسائل بعد. ابدأ المحادثة.</p></div>`;
+  }).join('') : `<div class="empty" style="padding:20px">${I.check}<p class="small">لا يوجد رسائل بعد. ابدأ المحادثة.</p></div>`;
 
   return {
     html: shell(`${head}

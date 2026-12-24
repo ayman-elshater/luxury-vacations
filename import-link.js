@@ -1,4 +1,4 @@
-/* ---------- البند ٩: استيراد الوحدة من لينك ---------- */
+/* ---------- البند ٩: استيراد الوحدة من رابط ---------- */
 (function () {
   const PLATFORMS = [
     { key: 'airbnb', re: /airbnb\.[a-z.]+/i, ar: 'Airbnb' },
@@ -6,7 +6,7 @@
     { key: 'propertyfinder', re: /propertyfinder/i, ar: 'Property Finder' },
     { key: 'aqarmap', re: /aqarmap/i, ar: 'عقار ماب' },
     { key: 'facebook', re: /facebook\.com|fb\.com/i, ar: 'فيسبوك' },
-    { key: 'other', re: /^https?:\/\//i, ar: 'لينك خارجي' }
+    { key: 'other', re: /^https?:\/\//i, ar: 'رابط خارجي' }
   ];
   function detect(url) {
     for (const p of PLATFORMS) if (p.re.test(url)) return p;
@@ -37,9 +37,9 @@
 
   function box() {
     return `<div class="card pad" id="importBox" style="margin-bottom:12px">
-      <h3 style="font-size:15px;margin-bottom:4px">استورد من لينك</h3>
-      <p class="small muted" style="margin-bottom:8px">الصق لينك الوحدة من أي موقع (Airbnb، Booking، عقار ماب، فيسبوك…) وهنملأ البيانات الأساسية. في النسخة التجريبية القراءة من اللينك نفسه، فراجع الأرقام قبل النشر.</p>
-      <label class="field"><span>لينك الوحدة</span><input id="impUrl" dir="ltr" placeholder="https://www.airbnb.com/rooms/..."></label>
+      <h3 style="font-size:15px;margin-bottom:4px">استورد من رابط</h3>
+      <p class="small muted" style="margin-bottom:8px">الصق رابط الوحدة من أي موقع (Airbnb، Booking، عقار ماب، فيسبوك…) وهنملأ البيانات الأساسية. في النسخة التجريبية القراءة من الرابط نفسه، فراجع الأرقام قبل النشر.</p>
+      <label class="field"><span>رابط الوحدة</span><input id="impUrl" dir="ltr" placeholder="https://www.airbnb.com/rooms/..."></label>
       <button class="btn block" data-act="imp-run" style="margin-top:8px">استيراد البيانات</button>
       <div id="impOut"></div>
     </div>`;
@@ -60,7 +60,7 @@
     const url = (inp && inp.value || '').trim();
     const p = detect(url);
     if (!p) {
-      out.innerHTML = `<div class="note warn small" style="margin-top:8px">اللينك مش مفهوم. الصق لينك كامل يبدأ بـ https://</div>`;
+      out.innerHTML = `<div class="note warn small" style="margin-top:8px">الرابط غير مفهوم. الصق رابطًا كاملًا يبدأ بـ https://</div>`;
       return;
     }
     const title = slugTitle(url) || 'وحدة من ' + p.ar;
@@ -79,7 +79,7 @@
     set('npArea', 110);
     set('npDist', 350);
     out.innerHTML = `<div class="note info small" style="margin-top:8px;line-height:1.9">
-      اتقرأ من <b>${esc(p.ar)}</b>. الاسم والموقع والسعر اتملّوا كمسودة، راجعهم قبل ما تنشر.
+      تمت القراءة من <b>${esc(p.ar)}</b>. الاسم والموقع والسعر اتملّوا كمسودة، راجعهم قبل ما تنشر.
       <br><span class="tiny muted" dir="ltr" style="display:block;word-break:break-all;margin-top:4px">${esc(url.slice(0, 90))}</span>
     </div>`;
   };

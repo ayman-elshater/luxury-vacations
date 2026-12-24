@@ -3,7 +3,7 @@ VIEWS.host = function (parts) {
   const id = parts && parts[0];
   const u = user(id);
   if (!u || u.role !== 'owner') {
-    return { html: shell(`<div class="empty">${I.user}<p>المالك مش موجود.</p></div>`, { back: true, title: 'بروفايل المالك' }), title: 'بروفايل المالك' };
+    return { html: shell(`<div class="empty">${I.user}<p>المالك غير موجود.</p></div>`, { back: true, title: 'بروفايل المالك' }), title: 'بروفايل المالك' };
   }
   const props = DB.properties.filter((p) => p.ownerId === u.id);
   const ids = props.map((p) => p.id);
@@ -32,11 +32,11 @@ VIEWS.host = function (parts) {
         <div class="stat"><b>${avg ? toAr(avg.toFixed(1)) : '—'}</b><span>تقييم</span></div>
       </div>
       <div class="note info small" style="margin-top:12px;text-align:start;line-height:1.9">
-        كل وحدة هنا بتتأكد بحجز حقيقي، وجدية الحجز محتجزة لحد تأكيد الاستلام. لو المالك تراجع عن حجز، تُسترد لك جدية الليلة الأولى كاملة + تعويض ليلة من ضمانه.
+        كل وحدة هنا بتتأكد بحجز حقيقي، وجدية الحجز محتجزة حتى تأكيد الاستلام. لو المالك تراجع عن حجز، تُسترد لك جدية الليلة الأولى كاملة + تعويض ليلة من ضمانه.
       </div>
     </div>
     <h3 style="margin:16px 0 8px;font-size:15px">وحداته (${toAr(props.length)})</h3>
-    <div class="stack">${props.length ? props.map(card).join('') : `<div class="empty"><p>مفيش وحدات منشورة.</p></div>`}</div>
+    <div class="stack">${props.length ? props.map(card).join('') : `<div class="empty"><p>لا توجد وحدات منشورة.</p></div>`}</div>
   `, { back: true, title: 'بروفايل المالك' });
   return { html: html, title: 'بروفايل المالك' };
 };

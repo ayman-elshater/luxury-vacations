@@ -355,7 +355,7 @@ function seedData() {
 
   /* ---------- الحجوزات ---------- */
   /* الجدول تحت هو المصدر الوحيد لكل أرقام الحجز: الإيجار والمصاريف وجدية الحجز
-     وجدول السداد والمدفوع كله بيتحسب من (سعر الليلة × عدد الليالي) — مفيش رقم
+     وجدول السداد والمدفوع كله بيتحسب من (سعر الليلة × عدد الليالي) — لا يوجد رقم
      محسوب بإيد في أي حجز. الترتيب: [الوحدة، المستأجر، الدخول بالأيام نسبة للنهاردة، الليالي، الحالة، سعر الليلة المطبّق] */
   const RAW_BOOKINGS = [
     ['p1','u-tenant1',-545,7,0,4400],
@@ -696,13 +696,13 @@ function seedData() {
     const createdOff = r[4] === 2 ? -0.2 : Math.min(r[2] - 30, -1);
     const createdAt = iso(now + createdOff * day);
     const createdDay = createdAt.slice(0, 10);
-    /* ميعاد كل مرحلة: مفيش ميعاد فات إلا في حجز خلص خلاص (عشان مايتلغيش تلقائيًا) */
+    /* ميعاد كل مرحلة: لا يوجد ميعاد فات إلا في حجز خلص خلاص (عشان مايتلغيش تلقائيًا) */
     const due = (v) => (r[4] === 0 ? v : (v < todayISO ? todayISO : v));
     const steps = [{ key: 'dep', label: 'جدية الحجز — ليلة واحدة', amount: rate, due: createdDay }];
     if (summer) {
       const half = Math.round(total * 50) / 100;
-      steps.push({ key: 'm1', label: 'تكملة لحد ٥٠٪ من الإجمالي', amount: Math.round((half - rate) * 100) / 100, due: due(d(r[2] - 30)) });
-      steps.push({ key: 'm2', label: 'تكملة لحد ١٠٠٪ من الإجمالي', amount: Math.round((total - half) * 100) / 100, due: due(d(r[2] - 7)) });
+      steps.push({ key: 'm1', label: 'تكملة حتى ٥٠٪ من الإجمالي', amount: Math.round((half - rate) * 100) / 100, due: due(d(r[2] - 30)) });
+      steps.push({ key: 'm2', label: 'تكملة حتى ١٠٠٪ من الإجمالي', amount: Math.round((total - half) * 100) / 100, due: due(d(r[2] - 7)) });
     } else {
       steps.push({ key: 'full', label: 'سداد كامل قيمة الحجز', amount: Math.round((total - rate) * 100) / 100, due: due(createdDay) });
     }
@@ -730,7 +730,7 @@ function seedData() {
   });
 
 
-  /* الإشعارات مربوطة بحجوزات حقيقية من الجدول — مفيش كود مكتوب بإيد */
+  /* الإشعارات مربوطة بحجوزات حقيقية من الجدول — لا يوجد كود مكتوب بإيد */
   const notifs = (function () {
     const own = bookings.filter((b) => b.ownerId === 'u-owner1');
     const wait = own.filter((b) => b.state === 'awaiting_owner').slice(-1)[0];

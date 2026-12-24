@@ -209,14 +209,14 @@ const STATES = {
   cancelled_owner: { label: 'ملغي بواسطة المالك', tone: 'danger' },
   declined: { label: 'مرفوض من المالك', tone: 'danger' },
   cancelled_timeout: { label: 'ملغي — المالك ما أكدش خلال ٢٤ ساعة', tone: 'danger' },
-  cancelled_late_payment: { label: 'ملغي — مرحلة سداد ما اتدفعتش في ميعادها', tone: 'danger' }
+  cancelled_late_payment: { label: 'ملغي — مرحلة سداد لم تُدفَع في موعدها', tone: 'danger' }
 };
 const stateOf = (b) => STATES[b.state] || { label: b.state, tone: 'muted' };
 
 /* ---------- مهلة تأكيد المالك: ٢٤ ساعة (قرار صاحب المشروع) ----------
    لو المالك ما دفعش ضمان الوحدة خلال ٢٤ ساعة من طلب الحجز:
    الحجز يتلغي تلقائيًا، يُسترد للمستأجر المبلغ كامل (جدية الحجز + الـ١٠٪)،
-   الوحدة تتقفل من العرض لحد ما المالك يرفع ضمانها، والمستأجر يتبلغ. */
+   الوحدة تتقفل من العرض حتى المالك يرفع ضمانها، والمستأجر يتبلغ. */
 const OWNER_CONFIRM_MS = 24 * 60 * 60 * 1000;
 const ownerDeadline = (b) => new Date(b.confirmDeadline || (new Date(b.createdAt).getTime() + OWNER_CONFIRM_MS));
 
@@ -233,8 +233,8 @@ function sweepOwnerTimeouts() {
     (b.pays || []).forEach((x) => { if (x.kind === 'deposit' || x.kind === 'fee') x.status = 'refunded'; });
     if (p) p.lockReason = 'owner_guarantee_unpaid';
     const full = (b.deposit || 0) + (b.fee || 0);
-    pushNotif(b.tenantId, 'انتهت مهلة تأكيد المالك لحجزك ' + b.code + ' على «' + (p ? p.title : '') + '». الحجز اتلغى ورجع لك المبلغ كامل ' + money(full) + ' (جدية الحجز + المصاريف الإدارية).');
-    pushNotif(b.ownerId, 'حجز ' + b.code + ' اتلغى تلقائيًا لأن ضمان الوحدة ما اتدفعش خلال ٢٤ ساعة. الوحدة «' + (p ? p.title : '') + '» اتقفلت من العرض لحد ما ترفع ضمانها.');
+    pushNotif(b.tenantId, 'انتهت مهلة تأكيد المالك لحجزك ' + b.code + ' على «' + (p ? p.title : '') + '». أُلغي الحجز ورجع إليك المبلغ كاملًا ' + money(full) + ' (جدية الحجز + المصاريف الإدارية).');
+    pushNotif(b.ownerId, 'حجز ' + b.code + ' اتلغى تلقائيًا لأن ضمان الوحدة ما اتدفعش خلال ٢٤ ساعة. الوحدة «' + (p ? p.title : '') + '» أُقفلت من العرض حتى يُرفَع ضمانها.');
     b.log = b.log || [];
     b.log.push({ at: new Date(now).toISOString(), text: 'انتهت مهلة الـ٢٤ ساعة بدون تأكيد المالك: إلغاء تلقائي، واسترداد كامل (جدية الحجز + المصاريف الإدارية)، وقفل الوحدة من العرض.' });
     changed++;
@@ -294,8 +294,8 @@ function bookingHoliday(from, nights) {
   return null;
 }
 /* الموسم اللي بيحكم جدول السداد: بتاريخ الوصول.
-   الدخول في مايو–سبتمبر = صيف (٥٠/٥٠) حتى لو الحجز فيه إجازة رسمية أو طال لحد أكتوبر.
-   الدخول قبل مايو أو بعد سبتمبر = ١٠٠٪ عند الحجز، ولو فيه ليلة في إجازة برضه ١٠٠٪. */
+   الدخول في مايو–سبتمبر = صيف (٥٠/٥٠) حتى لو الحجز فيه إجازة رسمية أو طال حتى أكتوبر.
+   الدخول قبل مايو أو بعد سبتمبر = ١٠٠٪ عند الحجز، ولو فيه ليلة في إجازة أيضًا ١٠٠٪. */
 function summerStay(from) {
   const c = CONFIG.PAYMENT || {};
   const m = Number(String(from || '').slice(5, 7));
@@ -391,7 +391,7 @@ function cancelClauseText(b) {
   const o = cancelOutcome(b);
   const fi = o.fi;
   if (o.key === 'free') {
-    return 'لسه فاضل ' + toAr(fi.left) + ' يوم على الدخول (' + fmtDate(b.checkIn) + ')، وميعاد آخر يوم للإلغاء المجاني ' + fmtDate(fi.lastDay) + '. الموسم: ' + fi.season + ' — الميعاد ' + toAr(fi.days) + ' ' + dayWord(fi.days) + ' قبل الدخول.';
+    return 'لا يزال متبقيًا ' + toAr(fi.left) + ' يوم على الدخول (' + fmtDate(b.checkIn) + ')، وميعاد آخر يوم للإلغاء المجاني ' + fmtDate(fi.lastDay) + '. الموسم: ' + fi.season + ' — الميعاد ' + toAr(fi.days) + ' ' + dayWord(fi.days) + ' قبل الدخول.';
   }
   return 'فاضل ' + toAr(Math.max(0, fi.left)) + ' يوم بس على الدخول (' + fmtDate(b.checkIn) + ')، وميعاد آخر يوم للإلغاء المجاني كان ' + fmtDate(fi.lastDay) + '. الموسم: ' + fi.season + ' — الميعاد ' + toAr(fi.days) + ' ' + dayWord(fi.days) + ' قبل الدخول.';
 }
@@ -422,8 +422,8 @@ function paySchedule(from, nights, nightly) {
   let covered = rate;
   if (summer) {
     const t1 = r2(total * p1 / 100), t2 = r2(total * p2 / 100);
-    if (covered < t1) { add('m1', 'تكملة لحد ' + toAr(p1) + '٪ من الإجمالي', t1 - covered, addDays(from, -d1)); covered = t1; }
-    if (covered < t2) { add('m2', 'تكملة لحد ' + toAr(p2) + '٪ من الإجمالي', t2 - covered, addDays(from, -d2)); covered = t2; }
+    if (covered < t1) { add('m1', 'تكملة حتى ' + toAr(p1) + '٪ من الإجمالي', t1 - covered, addDays(from, -d1)); covered = t1; }
+    if (covered < t2) { add('m2', 'تكملة حتى ' + toAr(p2) + '٪ من الإجمالي', t2 - covered, addDays(from, -d2)); covered = t2; }
   } else {
     add('full', 'سداد كامل قيمة الحجز', r2(total - rate), today);
   }
@@ -475,12 +475,12 @@ function sweepPaymentDues() {
       }
       if (left === 0 && !b.reminders[k + '-0']) {
         b.reminders[k + '-0'] = 1;
-        pushNotif(b.tenantId, `النهاردة ميعاد «${st.label}» في حجزك ${b.code}: ${money(st.amount)} · ${P().TZ_LABEL}.`);
+        pushNotif(b.tenantId, `اليوم موعد «${st.label}» في حجزك ${b.code}: ${money(st.amount)} · ${P().TZ_LABEL}.`);
         changed++;
       }
       if (left === -1 && !b.reminders[k + '-1']) {
         b.reminders[k + '-1'] = 1;
-        pushNotif(b.tenantId, `ميعاد «${st.label}» في حجزك ${b.code} عدّى إمبارح (${money(st.amount)}). لو ما ادفعتش النهاردة، الحجز هيتلغي تلقائيًا بحكم الإلغاء المتأخر.`);
+        pushNotif(b.tenantId, `ميعاد «${st.label}» في حجزك ${b.code} انقضى أمس (${money(st.amount)}). إذا لم تسدد اليوم، فسيُلغى الحجز تلقائيًا بحكم الإلغاء المتأخر.`);
         changed++;
       }
     });
@@ -500,8 +500,8 @@ function sweepPaymentDues() {
       if (typeof pushBooking === 'function') pushBooking(b);
       b.cancelledAt = new Date().toISOString();
       b.log.push({ at: b.cancelledAt, text: 'مرحلة سداد عدّى ميعادها بدون دفع: إلغاء تلقائي بحكم الإلغاء المتأخر — يُرد للمستأجر ' + money(refund) + '، وللمالك ' + money(toOwner) + '، وللتطبيق ' + money(fee) + '.' });
-      pushNotif(b.tenantId, `اتلغى حجزك ${b.code} على «${p ? p.title : ''}» لأن مرحلة سداد ما اتدفعتش في ميعادها. هيُسترد لك ${money(refund)}.`);
-      pushNotif(b.ownerId, `حجز ${b.code} على «${p ? p.title : ''}» اتلغى لتأخر السداد. الليلة الأولى ${money(toOwner)} اتحولت لك، والوحدة رجعت للعرض.`);
+      pushNotif(b.tenantId, `أُلغي حجزك ${b.code} على «${p ? p.title : ''}» لأن مرحلة سداد لم تُدفَع في موعدها. سيُسترد لك ${money(refund)}.`);
+      pushNotif(b.ownerId, `حجز ${b.code} على «${p ? p.title : ''}» أُلغي لتأخر السداد. تحولت الليلة الأولى ${money(toOwner)} إليك، ورجعت الوحدة للعرض.`);
       changed++;
     }
   });
@@ -563,8 +563,8 @@ function favCount() {
 
 /* ---------- الغلاف ---------- */
 
-/* ---------- شريط النسخة التجريبية (ثابت لحد الإطلاق الحقيقي) ---------- */
-const DEMO_BANNER_TEXT = 'نسخة تجريبية — البيانات وهمية ومفيش أي مدفوعات حقيقية. متستخدمش بياناتك أو صورك الحقيقية.';
+/* ---------- شريط النسخة التجريبية (ثابت حتى الإطلاق الحقيقي) ---------- */
+const DEMO_BANNER_TEXT = 'نسخة تجريبية — البيانات وهمية ولا يوجد أي مدفوعات حقيقية. لا تستخدم بياناتك أو صورك الحقيقية.';
 function demoStrip(extra) {
   return `<div class="demo-strip">${I.lock}<span>${DEMO_BANNER_TEXT}${extra ? ' ' + extra : ''}</span></div>`;
 }
@@ -598,12 +598,12 @@ function shell(inner, opts) {
 function navBar(active) {
   const u = me();
   const isOwner = !!(u && u.role === 'owner');
-  /* المالك مش محتاج «حجوزاتي» — دي شاشة المستأجر. تاب المالك هو «وحداتى»:
+  /* المالك مش محتاج «حجوزاتي» — دي شاشة المستأجر. تاب المالك هو «وحداتي»:
      وحداته هو والحجوزات اللي عليها بمبالغه، من غير أي عمولة. */
   const items = isOwner
     ? [
         ['home', 'الرئيسية', I.home],
-        ['owner', 'وحداتى', I.cal],
+        ['owner', 'وحداتي', I.cal],
         ['wallet', 'المحفظة', I.wallet],
         ['account', 'حسابي', I.user]
       ]
@@ -723,8 +723,8 @@ function render() {
   const v = fn ? fn(parts.slice(1)) : { html: '<p>غير موجود</p>' };
   APP.innerHTML = v.html;
   APP.setAttribute('data-route', name);
-  /* الفيلم للرئيسية بس: أي راوت غير الرئيسية — سواء جاي من لينك أو من إعادة رندر
-     (تحديث لحظي، مزامنة، رجوع) — بيتأكد إن الفيلم مش موجود على الشاشة */
+  /* الفيلم للرئيسية بس: أي راوت غير الرئيسية — سواء جاي من رابط أو من إعادة رندر
+     (تحديث لحظي، مزامنة، رجوع) — بيتأكد إن الفيلم غير موجود على الشاشة */
   if (name !== 'home') {
     try { if (typeof Intro !== 'undefined' && Intro && typeof Intro.close === 'function') Intro.close('route'); } catch (e) {}
   }
@@ -759,7 +759,7 @@ function shareLink(id, isEn) {
 function shareLead(p, isEn) {
   const mine = me() && me().id === p.ownerId;
   if (isEn) return mine ? 'My chalet on Luxury Vacations: ' : 'Have a look at this chalet on Luxury Vacations: ';
-  return mine ? 'شاليهي على Luxury Vacations: ' : 'شوف الشاليه ده على Luxury Vacations: ';
+  return mine ? 'شاليهي على Luxury Vacations: ' : 'شاهد هذا الشاليه على Luxury Vacations: ';
 }
 ACTIONS.share = async function (t, d) {
   const p = prop(d.id);
@@ -773,7 +773,7 @@ ACTIONS.share = async function (t, d) {
       await navigator.share({ title: p.title, text: line, url: url });
       return;
     } catch (e) {
-      /* المستخدم قفل شيت المشاركة بنفسه: مفيش داعي نعرض بديل */
+      /* المستخدم قفل شيت المشاركة بنفسه: لا يوجد داعي نعرض بديل */
       if (e && e.name === 'AbortError') return;
       /* أي سبب تاني (متصفح مش مدعوم، أو الشيت مرفوض): نكمّل بالشيت بتاعنا */
     }
@@ -786,8 +786,8 @@ ACTIONS.share = async function (t, d) {
       <a class="btn block" href="${wa}" target="_blank" rel="noopener">${isEn ? 'WhatsApp' : 'واتساب'}</a>
       <a class="btn ghost block" href="${fb}" target="_blank" rel="noopener">${isEn ? 'Facebook' : 'فيسبوك'}</a>
       <a class="btn ghost block" href="${tg}" target="_blank" rel="noopener">${isEn ? 'Telegram' : 'تليجرام'}</a>
-      <button class="btn ghost block" id="shareCopy">${isEn ? 'Copy the link' : 'انسخ اللينك'}</button>
-      <p class="tiny muted" style="margin:2px 0 0">${isEn ? 'The link opens the unit page with its name and its photo.' : 'اللينك بيفتح صفحة الوحدة باسمها وصورتها.'}</p>
+      <button class="btn ghost block" id="shareCopy">${isEn ? 'Copy the link' : 'انسخ الرابط'}</button>
+      <p class="tiny muted" style="margin:2px 0 0">${isEn ? 'The link opens the unit page with its name and its photo.' : 'الرابط يفتح صفحة الوحدة باسمها وصورتها.'}</p>
     </div>`, {
     onMount: (sh) => {
       const b = sh.querySelector('#shareCopy');
@@ -795,9 +795,9 @@ ACTIONS.share = async function (t, d) {
       b.addEventListener('click', async () => {
         try {
           await navigator.clipboard.writeText(url);
-          toast(isEn ? 'Link copied' : 'اتنسخ اللينك');
+          toast(isEn ? 'Link copied' : 'تم نسخ الرابط');
         } catch (e) {
-          toast(isEn ? 'Copy is not available, select the link from the address bar' : 'النسخ مش متاح، اختار اللينك من شريط العنوان');
+          toast(isEn ? 'Copy is not available, select the link from the address bar' : 'النسخ غير متاح، اختر الرابط من شريط العنوان');
         }
       });
     }
@@ -835,7 +835,7 @@ function boot() {
   if (!DB.session && !localStorage.getItem('sahely_seen')) {
     localStorage.setItem('sahely_seen', '1');
   }
-  /* لينك المشاركة /s/<id> بيفتح صفحة الوحدة نفسها */
+  /* رابط المشاركة /s/<id> بيفتح صفحة الوحدة نفسها */
   try {
     const sm = location.pathname.match(/^\/s\/([^\/?#]+)\/?$/);
     if (sm && !location.hash) {
@@ -854,7 +854,7 @@ function boot() {
     navigator.serviceWorker.addEventListener('controllerchange', () => {
       if (swapped) return;
       swapped = true;
-      /* لو الإعلان الافتتاحي شغّال، منعملش الريلود دلوقتي — عشان مايتقطعش.
+      /* لو الإعلان الافتتاحي شغّال، منعملش الريلود الآن — عشان مايتقطعش.
          الريلود ده مجرد تحديث نسخة، وبيحصل في الزيارة اللي بعدها. */
       if (document.getElementById('intro')) return;
       if (!sessionStorage.getItem('sw_reload_v6')) {
