@@ -569,7 +569,7 @@ VIEWS.login = function () {
       ${(typeof API_DEMO === 'undefined' || API_DEMO) ? `<h3 style="font-size:14px;margin-bottom:8px">دخول تجريبي سريع</h3>` : `<h3 style="font-size:14px;margin-bottom:8px">دخول</h3>`}
       ${(typeof API_DEMO === 'undefined' || API_DEMO) ? `<button class="btn block" data-act="switch-demo" data-role="tenant">مستأجر — سلمى فتحي · 01000000014</button>
       <button class="btn aqua block" style="margin-top:8px" data-act="switch-demo" data-role="owner">مالك — عادل منصور · 01000000013</button>
-      <p class="tiny muted" style="margin-top:8px;text-align:center">رمز الدخول التجريبي: 1234</p>` : `<p class="tiny muted" style="margin:0">ادخل باسم المستخدم وكلمة المرور بتوعك.</p>`}
+      <p class="tiny muted" style="margin-top:8px;text-align:center">رمز الدخول التجريبي: 123456</p>` : `<p class="tiny muted" style="margin:0">ادخل باسم المستخدم وكلمة المرور بتوعك.</p>`}
     </div>
 
     <div class="card pad" style="margin-top:12px">
