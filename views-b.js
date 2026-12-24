@@ -555,7 +555,7 @@ VIEWS.login = function () {
       <div style="width:64px;height:64px;border-radius:18px;background:linear-gradient(160deg,#19b0ab,#0d5560);display:grid;place-items:center;margin:0 auto 10px">
         <span style="width:34px;height:34px;display:block">${I.logo}</span>
       </div>
-      <h2 style="font-size:20px">أهلًا بيك في Luxury Vacations</h2>
+      <h2 style="font-size:20px">أهلًا بيك في <span class="goldshine">Luxury Vacations</span></h2>
       <p class="small muted">سجّل دخول أو اعمل حساب جديد</p>
     </div>
 

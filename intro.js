@@ -46,7 +46,7 @@
         '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>' +
       '</button>' +
       '<div class="intro-brand"><span class="intro-logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 16c2.5-2 4.5-2 7 0s4.5 2 7 0 3-1.5 4-1"/><path d="M3 20c2.5-2 4.5-2 7 0s4.5 2 7 0 3-1.5 4-1"/><circle cx="17" cy="6" r="2.2"/></svg></span>' +
-        '<span class="intro-name">Luxury Vacations</span></div>' +
+        '<span class="intro-name goldshine">Luxury Vacations</span></div>' +
       '<button class="intro-sound" data-act="intro-sound" aria-label="' + (en ? 'Sound on' : 'تشغيل الصوت') + '">' +
         '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h3l5 4V5L7 9H4z"/><path d="M16 8.5a5 5 0 010 7"/><path d="M18.5 6a8.5 8.5 0 010 12"/></svg>' +
         '<span>' + (en ? 'Sound on' : 'تشغيل الصوت') + '</span></button>' +

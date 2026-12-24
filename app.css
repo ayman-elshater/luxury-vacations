@@ -567,3 +567,20 @@ html[data-theme="dark"] .prop .pc-title,html[data-theme="dark"] .prop b{color:va
 /* الشيت نفسه مايتقصّش أبدًا، حتى لو الصفحة سحبِت أفقي */
 .sheet{max-width:100vw}
 .sheet-in{padding-inline:16px;overflow-wrap:anywhere}
+
+
+/* ---------- الشعار الذهبي اللامع ---------- */
+.goldshine{
+  background-image:linear-gradient(100deg,#c8961f 0%,#eccb74 12%,#fffbe0 26%,#f2d488 38%,#cfa23c 52%,#fff4c2 68%,#e8c368 82%,#c8961f 100%);
+  background-size:220% 100%;
+  background-position:0% 50%;
+  -webkit-background-clip:text;background-clip:text;
+  -webkit-text-fill-color:transparent;color:transparent;
+  animation:goldshine 7s linear infinite;
+  -webkit-font-smoothing:antialiased;
+  text-rendering:geometricPrecision;
+  filter:drop-shadow(0 1px 0.5px rgba(0,0,0,.28));
+}
+@keyframes goldshine{0%{background-position:0% 50%}100%{background-position:200% 50%}}
+@media (prefers-reduced-motion: reduce){.goldshine{animation:none;background-position:35% 50%}}
+@media print{.goldshine{background:none!important;color:#8a6a1f!important;-webkit-text-fill-color:#8a6a1f!important;animation:none!important}}

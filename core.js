@@ -557,7 +557,7 @@ function shell(inner, opts) {
       ${o.back
         ? `<button class="icon-btn" data-act="back" aria-label="رجوع">${I.back}</button>
            <div class="brand" style="font-size:15px">${esc(o.title || 'Luxury Vacations')}</div>`
-        : `<a class="brand" href="#/home"><span class="logo">${I.logo}</span><span style="white-space:nowrap;font-size:15px;letter-spacing:0">Luxury Vacations</span></a>`}
+        : `<a class="brand" href="#/home"><span class="logo">${I.logo}</span><span class="goldshine" style="white-space:nowrap;font-size:15px;letter-spacing:0">Luxury Vacations</span></a>`}
       <div class="top-actions">
         ${typeof langBtn === 'function' ? langBtn() : ''}
         ${u && u.role === 'tenant' && typeof cartSvg === 'function' ? `<button class="icon-btn" data-act="cart" aria-label="سلة السداد">${cartSvg()}${cartCount() ? `<span class="cnt">${fmt(cartCount())}</span>` : ''}</button>` : ''}
