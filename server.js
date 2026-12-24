@@ -614,6 +614,36 @@ function serveStatic(req, res, pathname) {
   });
 }
 
+/* ---------------- التحديث اللحظي ----------------
+   كل تغيير ناجح (POST) بيزوّد رقم النسخة، وكل المتصفحات المتوصلة بتوصلها
+   إشارة على طول. لو الخدمة نامت (الخطة المجانية) أو النت قطع، المتصفح
+   بيرجع يستعلم كل شوية لحد ما الاتصال يرجع، وبياخد أحدث حالة بنفسه. */
+let REV = 1;
+const SSE_CLIENTS = new Set();
+
+function bump() {
+  REV++;
+  const msg = 'data: {"rev":' + REV + '}\n\n';
+  SSE_CLIENTS.forEach((r) => { try { r.write(msg); } catch (e) { /* ignore */ } });
+}
+
+function openSSE(req, res) {
+  res.writeHead(200, {
+    'content-type': 'text/event-stream; charset=utf-8',
+    'cache-control': 'no-cache, no-transform',
+    'connection': 'keep-alive',
+    'x-accel-buffering': 'no'
+  });
+  try { res.write('retry: 4000\n\n'); } catch (e) {}
+  try { res.write('data: {"rev":' + REV + '}\n\n'); } catch (e) {}
+  SSE_CLIENTS.add(res);
+  const hb = setInterval(() => { try { res.write(': ping\n\n'); } catch (e) {} }, 25000);
+  const done = () => { clearInterval(hb); SSE_CLIENTS.delete(res); };
+  req.on('close', done);
+  req.on('error', done);
+  res.on('error', done);
+}
+
 const server = http.createServer(async (req, res) => {
   const u = new URL(req.url, 'http://localhost');
   const p = u.pathname;
@@ -650,8 +680,13 @@ const server = http.createServer(async (req, res) => {
   if (!p.startsWith('/api/')) return serveStatic(req, res, p);
 
   try {
+    /* كل تغيير ناجح بيبلّغ المتصفحات المتوصلة */
+    if (req.method === 'POST') res.on('finish', () => { if (res.statusCode < 400) bump(); });
+
     /* --- عام --- */
     if (p === '/api/config') return sendJSON(res, 200, { ok: true, demo: DEMO_MODE });
+    if (p === '/api/rev') return sendJSON(res, 200, { ok: true, rev: REV });
+    if (p === '/api/events') return openSSE(req, res);
 
     if (p === '/api/login' && req.method === 'POST') {
       const body = await readBody(req);

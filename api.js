@@ -81,6 +81,7 @@ async function apiBoot() {
   const after = DB.session ? DB.session.userId : null;
   if (before !== after) render();
   else render();
+  if (typeof liveStart === 'function') liveStart();
 }
 
 async function apiLogin(username, password) {
@@ -265,4 +266,124 @@ async function markChatRead(bookingId) {
   (DB.notifs || []).forEach((n) => { if (n && n.bookingId === bookingId && !n.read) { n.read = true; touched = true; } });
   if (touched) saveDB();
   try { await apiReq('POST', '/api/notifs/read', { bookingId: bookingId }); } catch (e) {}
+}
+
+
+/* ===========================================================
+   التحديث اللحظي — من غير ما الصفحة تتعمل لها refresh
+   السيرفر بيبعت إشارة على طول مع كل تغيير (SSE). لو الاتصال اتقطع
+   أو الخدمة نامت (الخطة المجانية)، بنستعلم كل شوية بفاصل بيزيد
+   بالتدريج لحد دقيقة، وبنحاول نرجّع الاتصال كل دقيقة. التبويب المخفي
+   مش بيستعلم خالص، وأول ما يرجع ياخد أحدث حالة على طول.
+   اللي المستخدم بيعمله مش بيتلخبط: لو فيه شيت مفتوح أو فورم شغال،
+   مش بنرندر الصفحة من تحت إيده، والـscroll والتركيز بيرجعوا زي ما كانوا.
+   =========================================================== */
+let LIVE_ES = null;
+let LIVE_DEBOUNCE = null;
+let LIVE_POLL = null;
+let LIVE_BACKOFF = 8000;
+let LIVE_BUSY = false;
+let LIVE_PENDING = false;
+let LIVE_WIRED = false;
+
+function liveSig() {
+  try {
+    const paid = (b) => (b.pays || []).reduce((s2, x) => s2 + (Number(x.amount) || 0), 0);
+    return JSON.stringify([
+      (DB.bookings || []).map((b) => [b.id, b.state, (b.pays || []).length, paid(b)]),
+      (DB.notifs || []).map((n) => [n.id, !!n.read]),
+      (DB.properties || []).length,
+      DB.session ? DB.session.userId : null,
+      (typeof CART !== 'undefined' && CART) ? String(CART.expiresAt || '') : null
+    ]);
+  } catch (e) { return ''; }
+}
+
+async function liveTick(force) {
+  if (!force && typeof document !== 'undefined' && document.hidden) return;
+  if (LIVE_BUSY) { LIVE_PENDING = true; return; }
+  LIVE_BUSY = true;
+  const sheetOpen = !!document.querySelector('.sheet');
+  const ae0 = document.activeElement;
+  /* لو المستخدم بيكتب في فورم في الصفحة نفسها، مش بنرندر من تحت إيده */
+  const typing = !!(ae0 && /^(INPUT|TEXTAREA|SELECT)$/.test(ae0.tagName) && !(ae0.closest && ae0.closest('.sheet')));
+  const y = window.scrollY;
+  const ae = document.activeElement;
+  const aid = (ae && ae.id) ? ae.id : null;
+  const asel = (ae && typeof ae.selectionStart === 'number') ? ae.selectionStart : null;
+  const sig = liveSig();
+  try { await apiSync(); } catch (e) { /* ignore */ }
+  const changed = liveSig() !== sig;
+  LIVE_BUSY = false;
+  if (changed && !sheetOpen && !typing) {
+    render();
+    try { window.scrollTo(0, y); } catch (e) {}
+    if (aid) {
+      const el = document.getElementById(aid);
+      if (el && el.focus) {
+        try {
+          el.focus({ preventScroll: true });
+          if (asel !== null && el.setSelectionRange) el.setSelectionRange(asel, asel);
+        } catch (e) {}
+      }
+    }
+  }
+  if (LIVE_PENDING) { LIVE_PENDING = false; setTimeout(() => liveTick(), 400); }
+}
+
+function liveKick() {
+  if (LIVE_DEBOUNCE) clearTimeout(LIVE_DEBOUNCE);
+  LIVE_DEBOUNCE = setTimeout(() => { LIVE_DEBOUNCE = null; liveTick(); }, 250);
+}
+
+function livePollStart() {
+  if (LIVE_POLL) return;
+  const run = async () => {
+    LIVE_POLL = null;
+    if (!document.hidden) {
+      const t0 = Date.now();
+      await liveTick();
+      LIVE_BACKOFF = (Date.now() - t0) < 2500 ? 8000 : Math.min(60000, LIVE_BACKOFF * 2);
+    }
+    LIVE_POLL = setTimeout(run, LIVE_BACKOFF);
+  };
+  LIVE_POLL = setTimeout(run, LIVE_BACKOFF);
+}
+
+function livePollStop() { if (LIVE_POLL) { clearTimeout(LIVE_POLL); LIVE_POLL = null; } }
+
+function liveConnect() {
+  if (typeof EventSource === 'undefined') { livePollStart(); return; }
+  if (LIVE_ES) return;
+  try {
+    LIVE_ES = new EventSource('/api/events');
+  } catch (e) { LIVE_ES = null; livePollStart(); return; }
+  LIVE_ES.onopen = () => { LIVE_BACKOFF = 8000; livePollStop(); };
+  LIVE_ES.onmessage = () => liveKick();
+  LIVE_ES.onerror = () => {
+    if (LIVE_ES) { try { LIVE_ES.close(); } catch (e) {} LIVE_ES = null; }
+    livePollStart();
+  };
+}
+
+function liveStart() {
+  if (!LIVE_WIRED) {
+    LIVE_WIRED = true;
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) { LIVE_BACKOFF = 8000; liveTick(true); liveConnect(); }
+    });
+    window.addEventListener('online', () => { LIVE_BACKOFF = 8000; liveTick(true); liveConnect(); });
+    /* كل دقيقة: لو الاتصال اللحظي واقف، بنحاول نرجّعه (الاستعلام الاحتياطي شغال برضه) */
+    setInterval(() => { if (!LIVE_ES && !document.hidden) liveConnect(); }, 60000);
+    /* لو المستخدم قفل الشيت اللي كان مفتوح، بنطبّق أي تحديث كان مستني */
+    if (typeof closeSheet === 'function') {
+      const origClose = closeSheet;
+      closeSheet = function () {
+        const r = origClose.apply(this, arguments);
+        setTimeout(() => { if (LIVE_PENDING) { LIVE_PENDING = false; liveTick(); } }, 200);
+        return r;
+      };
+    }
+  }
+  liveConnect();
 }
