@@ -702,6 +702,19 @@ function currentRoute() {
 }
 try { window.currentRoute = currentRoute; } catch (e) {}
 
+/* ارتفاع الهيدر الثابت بيتقاس ويتحط في --topbar-h، فالصفحة بتاخد مساحته بالظبط */
+function syncTopbarHeight() {
+  try {
+    const tb = document.querySelector('.topbar');
+    if (!tb) return;
+    const h = Math.round(tb.getBoundingClientRect().height);
+    if (h > 0) document.documentElement.style.setProperty('--topbar-h', h + 'px');
+  } catch (e) { /* ignore */ }
+}
+try { window.addEventListener('resize', syncTopbarHeight); } catch (e) {}
+/* من غير استرجاع سكرول قديم: الصفحة تفتح من فوق، والهيدر يبان على طول */
+try { if ('scrollRestoration' in history) history.scrollRestoration = 'manual'; } catch (e) {}
+
 function render() {
   const raw = (location.hash || '').replace(/^#\/?/, '');
   const parts = raw.split('/').filter(Boolean);
@@ -718,6 +731,7 @@ function render() {
   const _title = (v.title ? v.title + ' — ' : '') + 'Luxury Vacations';
   document.title = (typeof isEN === 'function' && isEN() && typeof tEn === 'function') ? tEn(_title) : _title;
   if (v.mount) v.mount();
+  syncTopbarHeight();
   if (!v.keepScroll) window.scrollTo(0, 0);
   try { sweepNumbers(document.body); } catch (e) {}
   try { if (typeof translateDOM === 'function') { translateDOM(document.body); latinizeNumbers(document.body); translateDOM(document.body); } } catch (e) {}
