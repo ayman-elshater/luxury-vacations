@@ -9,7 +9,7 @@ function usRangeRow(kind, r, i) {
     <input type="date" value="${esc(r.from || '')}" data-rf="${kind}" data-i="${i}" data-k="from" style="flex:1;min-width:0">
     <input type="date" value="${esc(r.to || '')}" data-rf="${kind}" data-i="${i}" data-k="to" style="flex:1;min-width:0">
     <input type="number" inputmode="numeric" placeholder="سعر" value="${r.price || ''}" data-rf="${kind}" data-i="${i}" data-k="price" style="width:86px">
-    <button type="button" class="icon-btn" data-act="us-del-range" data-kind="${kind}" data-i="${i}" aria-label="حذف" style="color:var(--danger);background:#f7e9e9;width:32px;height:32px">✕</button>
+    <button type="button" class="icon-btn" data-act="us-del-range" data-kind="${kind}" data-i="${i}" aria-label="حذف" style="color:var(--danger);background:var(--danger-soft);width:32px;height:32px">✕</button>
   </div>`;
 }
 
@@ -48,7 +48,7 @@ function usSettingsHtml(p) {
       <p class="tiny muted" style="margin:0 0 8px">الصق لينك الـ iCal بتاع الوحدة من كل منصة (في Airbnb: التقويم ← تصدير، وفي Booking: Rates &amp; Availability ← Sync calendars). الأيام المحجوزة هناك تتقفل هنا أوتوماتيك.</p>
       <div id="usSources">${(UNIT_SETTINGS.sources || []).map((s, i) => `<div class="row" style="gap:6px;margin-bottom:6px">
         <input value="${esc(s.url)}" data-src="${i}" style="flex:1;min-width:0;font-size:12px" dir="ltr">
-        <button type="button" class="icon-btn" data-act="us-del-source" data-i="${i}" aria-label="حذف" style="color:var(--danger);background:#f7e9e9;width:32px;height:32px">✕</button>
+        <button type="button" class="icon-btn" data-act="us-del-source" data-i="${i}" aria-label="حذف" style="color:var(--danger);background:var(--danger-soft);width:32px;height:32px">✕</button>
       </div>
       <div class="tiny ${/error/.test((s.last_status || '')) ? '' : 'muted'}" style="margin:-2px 0 8px">${/error/.test(s.last_status || '') ? '<span style="color:var(--danger)">تعذر القراءة: ' + esc(String(s.last_status).replace('error: ', '')) + '</span>' : 'آخر قراءة: ' + (s.last_status === 'pending' ? 'لسه' : esc(String(s.last_status || '').replace('ok:', 'أيام محجوزة: ')))}</div>`).join('')}
       </div>

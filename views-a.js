@@ -525,7 +525,7 @@ VIEWS.property = function (parts) {
 
   const html = shell(`
     <div class="gal">
-      ${gal.length ? `<img class="ph-img" src="img/${gal[idx]}.jpg" alt="" onerror="this.remove()">` : `<div class="ph-none" style="background:#e7eef0;min-height:200px"></div>`}
+      ${gal.length ? `<img class="ph-img" src="img/${gal[idx]}.jpg" alt="" onerror="this.remove()">` : `<div class="ph-none" style="background:var(--surface-2);min-height:200px"></div>`}
       <span class="tag">صورة توضيحية</span>
       <button type="button" class="fav fav-lg ${isFav(p.id) ? 'on' : ''}" data-act="toggle-fav" data-id="${p.id}" aria-pressed="${isFav(p.id) ? 'true' : 'false'}" aria-label="${isFav(p.id) ? 'شيل من المفضلة' : 'أضف للمفضلة'}">${heartSvg(isFav(p.id), 20)}</button>
     </div>
@@ -540,7 +540,7 @@ VIEWS.property = function (parts) {
       </div>
       ${p.verification === 'inspected'
         ? `<div class="note ok small" style="margin-top:9px"><b>${esc(CONFIG.VERIFICATION.BADGE_TEXT)}:</b> ${esc(CONFIG.VERIFICATION.MEANING)}${p.inspectedAt ? '<span>آخر فحص: ' + fmtDateShort(isoDate(p.inspectedAt)) + '</span>' : ''}</div>`
-        : `<div class="note small" style="margin-top:9px;background:#f1efe8;color:#5e7378;border:1px solid var(--line)">${esc(CONFIG.VERIFICATION.UNVERIFIED_TEXT)}</div>`}
+        : `<div class="note small" style="margin-top:9px;background:var(--surface-2);color:var(--muted);border:1px solid var(--line)">${esc(CONFIG.VERIFICATION.UNVERIFIED_TEXT)}</div>`}
       <h2 style="font-size:20px;margin:9px 0 4px">${esc(p.title)}</h2>
       <p class="small muted">${esc(p.desc)}</p>
 
@@ -746,7 +746,7 @@ function ownerInspectionBlock(p) {
     inner = `<div class="note danger small">زيارة الفحص سجلت عدم مطابقة. راجع الملاحظات أو اطلب فحص جديد.</div>
       <button class="btn block" style="margin-top:9px" data-act="request-inspection" data-id="${p.id}">اطلب فحص جديد ${money(CONFIG.INSPECTION_FEE_EGP)}</button>`;
   } else {
-    inner = `<div class="note small" style="background:#f1efe8;border:1px solid var(--line)">
+    inner = `<div class="note small" style="background:var(--surface-2);border:1px solid var(--line)">
         <b>الفحص اختياري.</b> عقارك بيظهر ويتحجز عادي من غير فحص، وبس بيظهر عليه: «${esc(CONFIG.VERIFICATION.UNVERIFIED_TEXT)}».
         لو عايز تزوّد ثقة المستأجرين، اطلب زيارة مفتش — ${money(CONFIG.INSPECTION_FEE_EGP)} <span class="tiny">(${esc(CONFIG.INSPECTION_FEE_NOTE)})</span> — وبعد الزيارة تتفعّل شارة «${esc(CONFIG.VERIFICATION.BADGE_TEXT)}».</div>
       <button class="btn block" style="margin-top:9px" data-act="request-inspection" data-id="${p.id}">اطلب فحص اختياري — ${money(CONFIG.INSPECTION_FEE_EGP)}</button>`;

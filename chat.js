@@ -151,7 +151,7 @@ VIEWS.chat = function (parts) {
     return {
       html: shell(`${head}
         <div class="card pad" style="text-align:center;padding:26px 16px">
-          <div style="width:58px;height:58px;border-radius:50%;background:#f1efe8;display:grid;place-items:center;margin:0 auto 10px;color:var(--muted)">
+          <div style="width:58px;height:58px;border-radius:50%;background:var(--surface-2);display:grid;place-items:center;margin:0 auto 10px;color:var(--muted)">
             <span style="width:26px;height:26px;display:block">${I.lock}</span>
           </div>
           <h3 style="font-size:17px">${lockTitle}</h3>

@@ -94,9 +94,9 @@ function calendarHTML(p) {
 
   return `<div class="cal-wrap">
     <div class="cal-top">
-      <button type="button" class="icon-btn cal-nav" data-act="cal-next" aria-label="الشهر اللي بعده" style="color:var(--sea-700);background:#f1efe8">‹</button>
+      <button type="button" class="icon-btn cal-nav" data-act="cal-next" aria-label="الشهر اللي بعده" style="color:var(--sea-700);background:var(--surface-2)">‹</button>
       <span class="tiny muted">${en ? 'Tap a free night, then the checkout night' : 'اضغط ليلة الوصول، وبعدها ليلة الخروج'}</span>
-      <button type="button" class="icon-btn cal-nav" data-act="cal-prev" aria-label="الشهر اللي فاته" style="color:var(--sea-700);background:#f1efe8">›</button>
+      <button type="button" class="icon-btn cal-nav" data-act="cal-prev" aria-label="الشهر اللي فاته" style="color:var(--sea-700);background:var(--surface-2)">›</button>
     </div>
     ${monthBlock(CAL.offset)}${monthBlock(CAL.offset + 1)}
     <div class="cal-legend">

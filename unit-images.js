@@ -50,5 +50,5 @@ function propPhoto(p, cls) {
     return '<img class="' + c + '" src="img/' + img + '.jpg" alt="" loading="lazy" onerror="this.remove()">';
   }
   /* ممنوع رسم توضيحي في مكان صورة: بنسيب مكان فاضي محايد */
-  return '<div class="' + c + ' ph-none" style="background:#e7eef0;min-height:120px"></div>';
+  return '<div class="' + c + ' ph-none" style="background:var(--surface-2);min-height:120px"></div>';
 }
