@@ -752,10 +752,19 @@ function htmlEsc(v) {
 }
 
 /* صورة المعاينة: صورة الوحدة لو موجودة، وبعدها صورة القرية/المنطقة، وبعدها شعار التطبيق */
-const AREA_IMG = { gouna: 'city-gouna', alamein: 'alamein-beach', 'north-coast': 'marassi-beach' };
+const AREA_IMG = {
+  marassi: 'marassi-beach', 'hacienda-bay': 'city-north-coast', 'hacienda-white': 'city-north-coast',
+  'hacienda-blue': 'city-north-coast', 'silver-sands': 'city-north-coast', lavista: 'city-north-coast',
+  azha: 'city-north-coast', zoya: 'city-north-coast', gaya: 'city-north-coast', dbay: 'city-north-coast',
+  'swan-lake': 'city-north-coast', 'mountain-view': 'city-north-coast', 'fouka-bay': 'city-north-coast',
+  'crystal-bay': 'city-north-coast', amwaj: 'city-north-coast', 'ghazala-bay': 'city-north-coast',
+  alamein: 'alamein-beach', 'sidi-abdelrahman': 'city-matrouh', 'ras-elhekma': 'city-matrouh-corniche',
+  'alex-stanley': 'city-alex', 'sokhna-porto': 'city-sokhna', 'gouna-lagoon': 'city-gouna',
+  'ismailia-canal': 'city-ismailia', 'suez-corniche': 'city-suez'
+};
 function areaImageName(p) {
   const key = String((p && (p.city || p.location)) || '').toLowerCase();
-  return AREA_IMG[key] || 'marassi-beach';
+  return AREA_IMG[key] || 'city-north-coast';
 }
 function shareImageName(p) {
   if (!p) return '';
