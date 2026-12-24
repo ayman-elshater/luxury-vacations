@@ -356,6 +356,19 @@ function cancelOutcome(b, opts) {
     refund: Math.max(0, paid - fee - toOwner), toOwner, appKeeps: fee, compensation: 0, free: false });
 }
 
+/* تسوية الإلغاء في سطور المحفظة: تعويض المالك، مصاريف التطبيق، والباقي للمستأجر.
+   المجموع دايمًا = المدفوع، وضمان المالك بيرجع صاحبه. */
+function settleCancellation(b, o, at) {
+  const when = at || new Date().toISOString();
+  const ref = 'cancel-' + b.id;
+  const out = (b.pays || []).filter((x) => x.kind === 'guarantee')
+    .map((x) => Object.assign({}, x, { status: 'returned' }));
+  if (o.toOwner > 0) out.push({ kind: 'deposit', amount: o.toOwner, status: 'forfeited', ref: ref, at: when });
+  if (o.appKeeps > 0) out.push({ kind: 'fee', amount: o.appKeeps, status: 'kept', ref: ref, at: when });
+  if (o.refund > 0) out.push({ kind: 'refund', amount: o.refund, status: 'refunded', ref: ref, at: when });
+  b.pays = out;
+}
+
 const dayWord = (n) => (n >= 3 && n <= 10 ? 'أيام' : 'يوم');
 /* صيغة عدد الليالي: ليلة واحدة / ليلتين / ٣ ليالي / ١١ ليلة */
 const nightsWord = (n) => (n === 1 ? 'ليلة واحدة' : n === 2 ? 'ليلتين' : (n >= 3 && n <= 10 ? toAr(n) + ' ليالي' : toAr(n) + ' ليلة'));

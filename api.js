@@ -110,6 +110,24 @@ function pushBooking(b) {
   _pushTimer = setTimeout(flushBookingPushes, 60);
 }
 
+/* بعت فوري لحجز واحد (بنستخدمه في الإلغاء عشان نستنى تنبيهات السيرفر) */
+async function pushBookingNow(b) {
+  if (!b || !b.id) return;
+  try {
+    await apiReq('POST', '/api/bookings/' + encodeURIComponent(b.id) + '/state', {
+      state: b.state,
+      pays: b.pays || [],
+      log: b.log || [],
+      cancelPolicy: b.cancelPolicy || null,
+      cancelRequest: b.cancelRequest || null,
+      cancelledAt: b.cancelledAt || null,
+      reminders: b.reminders || null
+    });
+  } catch (e) {
+    if (typeof console !== 'undefined') console.warn('booking sync failed', b.id, e.message);
+  }
+}
+
 async function flushBookingPushes() {
   _pushTimer = null;
   const items = Array.from(_pushQueue);

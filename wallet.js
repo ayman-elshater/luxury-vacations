@@ -94,6 +94,15 @@ function walletOf(userId) {
           rows.push(Object.assign(base, { label: 'مصاريف إدارية ١٠٪ — لا تُسترد', amount: pay.amount, dir: 'out' }));
         }
       }
+      if (pay.kind === 'refund') {
+        if (isOwnerRole) {
+          // مبلغ رجع للمستأجر — مش دخل ولا خصم للمالك
+          rows.push(Object.assign(base, { label: 'مبلغ رجع للمستأجر', amount: pay.amount, dir: 'neutral' }));
+        } else {
+          availParts.push({ v: pay.amount, label: 'مبلغ مرتجع' });
+          rows.push(Object.assign(base, { label: 'مبلغ مرتجع من الإلغاء', amount: pay.amount, dir: 'in' }));
+        }
+      }
       if (pay.kind === 'guarantee' && !isOwnerRole) {
         // ضمان المالك عمره ما يظهر كدخل للمستأجر. التعويض بس هو اللي بيوصله.
         if (pay.status === 'held') {
@@ -243,7 +252,7 @@ VIEWS.wallet = function () {
     const mOut = rs.filter((r) => r.dir === 'out').reduce((s, r) => s + r.amount, 0);
     const mHold = rs.filter((r) => r.dir === 'hold').reduce((s, r) => s + r.amount, 0);
     return `<details ${idx === 0 ? 'open' : ''} style="margin-bottom:10px">
-      <summary style="list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px;background:#f2f8f9;border-radius:12px">
+      <summary class="w-sum">
         <b style="font-size:12.5px">${monthLabelOf(k)}</b>
         <span class="tiny muted">${fmt(rs.length)} حركة</span>
       </summary>

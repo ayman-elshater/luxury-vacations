@@ -23,6 +23,7 @@ const PAY_STATUS = {
   held: { label: 'محتجز لدى البوابة', tone: 'info' },
   released: { label: 'محوّل للمالك', tone: 'ok' },
   refunded: { label: 'مُسترد', tone: 'muted' },
+  kept: { label: 'لا تُسترد', tone: 'warn' },
   forfeited: { label: 'مُصادر لصالح المالك', tone: 'warn' },
   returned: { label: 'مُرجع للمالك', tone: 'ok' },
   deducted: { label: 'خُصم كتعويض', tone: 'danger' },
@@ -106,10 +107,10 @@ function checkoutSheet(opt) {
         <div class="kv"><span>رقم العملية</span><b dir="ltr" style="font-size:12px">${esc(intent.id)}</b></div>
         <div class="hr"></div>
         <p class="tiny muted" style="margin-bottom:8px">في التشغيل الحقيقي، الحقول دي جوه صفحة البوابة، ورقم البطاقة ما بيوصلش لسيرفر التطبيق ولا بيتخزن.</p>
-        <div class="field"><span>رقم البطاقة</span><input value="•••• •••• •••• 4242" disabled style="background:#f7f6f2;color:#9aa"></div>
+        <div class="field"><span>رقم البطاقة</span><input value="•••• •••• •••• 4242" disabled style="background:var(--surface-2);color:var(--muted)"></div>
         <div class="grid2">
-          <label class="field"><span>تاريخ الانتهاء</span><input value="12 / 30" disabled style="background:#f7f6f2;color:#9aa"></label>
-          <label class="field"><span>CVV</span><input value="•••" disabled style="background:#f7f6f2;color:#9aa"></label>
+          <label class="field"><span>تاريخ الانتهاء</span><input value="12 / 30" disabled style="background:var(--surface-2);color:var(--muted)"></label>
+          <label class="field"><span>CVV</span><input value="•••" disabled style="background:var(--surface-2);color:var(--muted)"></label>
         </div>
         <button class="btn block" id="gwPayNow">ادفع ${money(intent.amount)}</button>
       </div>

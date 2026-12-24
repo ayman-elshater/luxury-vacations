@@ -127,6 +127,15 @@ function checkPassword(pw, stored) {
 const metaGet = (k) => { const r = db.prepare('SELECT v FROM meta WHERE k=?').get(k); return r ? r.v : null; };
 const metaSet = (k, v) => db.prepare('INSERT INTO meta(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v').run(k, String(v));
 
+/* رقم الحجز بيكبر ومش بيرجع لورا: مسح حجز قديم مش بيخلي رقمه يتكرر على حجز جديد */
+function nextBookingCode() {
+  let n = parseInt(metaGet('booking_seq') || '0', 10) || 0;
+  if (!n) n = 1044 + db.prepare('SELECT count(*) AS c FROM bookings').get().c;
+  n += 1;
+  metaSet('booking_seq', n);
+  return 'BK-' + n;
+}
+
 /* ---------------- الحسابات ---------------- */
 function accountById(id) {
   const r = db.prepare('SELECT * FROM accounts WHERE id=?').get(id);
@@ -195,6 +204,49 @@ function pushNotif(userId, text, extra) {
   if (!userId) return;
   const n = Object.assign({ id: rid('n'), to: userId, text, at: nowISO(), read: false }, extra || {});
   db.prepare('INSERT INTO notifs(id,user_id,data,created_at) VALUES(?,?,?,?)').run(n.id, userId, JSON.stringify(n), n.at);
+}
+/* تنبيه واحد بس لكل حدث: لو نفس المفتاح اتبعت قبل كده لنفس المستخدم، مش بنكرره */
+function pushNotifOnce(userId, key, text, extra) {
+  if (!userId) return;
+  const rows = db.prepare('SELECT data FROM notifs WHERE user_id=?').all(userId);
+  for (let i = 0; i < rows.length; i++) {
+    try { if (JSON.parse(rows[i].data).key === key) return; } catch (e) {}
+  }
+  pushNotif(userId, text, Object.assign({ key: key }, extra || {}));
+}
+
+/* إلغاء حجز: تنبيه واحد للمالك وتنبيه واحد للمستأجر، بالمبالغ اللي اتسوّت في الحجز */
+function notifyCancellation(b) {
+  const prow = db.prepare('SELECT data FROM properties WHERE id=?').get(b.propertyId);
+  const p = prow ? JSON.parse(prow.data) : {};
+  const name = p.title || 'الوحدة';
+  const sum = (kind, st) => (b.pays || [])
+    .filter((x) => x.kind === kind && (!st || st.indexOf(x.status) > -1))
+    .reduce((s2, x) => s2 + (x.amount || 0), 0);
+  const toOwner = sum('deposit', ['forfeited']);
+  const appKeeps = sum('fee', ['kept']);
+  const refund = sum('refund', ['refunded']);
+  const fmt = (n) => Number(n || 0).toLocaleString('en-US');
+  const byTenant = b.state === 'cancelled_tenant';
+  const link = '#/booking/' + b.id;
+
+  if (b.ownerId) {
+    const ownerText = byTenant
+      ? (toOwner > 0
+        ? 'المستأجر لغى حجز ' + b.code + ' على «' + name + '». جدية الحجز اتحوّلت لك تعويض: ' + fmt(toOwner) + ' ج.م.'
+        : 'المستأجر لغى حجز ' + b.code + ' على «' + name + '» في ميعاد الإلغاء المجاني. جدية الحجز رجعت له، ومفيش تعويض لك.')
+      : 'اتلغى حجز ' + b.code + ' على «' + name + '» من المالك.';
+    pushNotifOnce(b.ownerId, 'cancel:' + b.id + ':owner', ownerText, { kind: 'cancel', link: link });
+  }
+  if (b.tenantId) {
+    const tenantText = byTenant
+      ? 'اتلغى حجزك ' + b.code + ' على «' + name + '». '
+        + (refund > 0 ? 'هيرجع لك ' + fmt(refund) + ' ج.م' : 'مفيش مبلغ هيرجع لك')
+        + (toOwner > 0 ? '، و' + fmt(toOwner) + ' ج.م اتحوّلوا للمالك تعويض' : '')
+        + (appKeeps > 0 ? '، و' + fmt(appKeeps) + ' ج.م مصاريف إدارية غير مستردة' : '') + '.'
+      : 'اتلغى حجزك ' + b.code + ' على «' + name + '» من المالك.';
+    pushNotifOnce(b.tenantId, 'cancel:' + b.id + ':tenant', tenantText, { kind: 'cancel', link: link });
+  }
 }
 
 /* ---------------- التوفر ---------------- */
@@ -504,7 +556,7 @@ function createBooking(acc, body) {
     : { name: acc.data.name || '', at: nowISO(), ref: 'SIG-' + crypto.randomBytes(3).toString('hex').toUpperCase() };
 
   const id = rid('b');
-  const code = 'BK-' + (1044 + db.prepare('SELECT count(*) AS c FROM bookings').get().c);
+  const code = nextBookingCode();
   const b = {
     id, code, propertyId: p.id, tenantId: acc.id, ownerId: p.ownerId,
     checkIn: from, checkOut: to, nights, nightly, rent, base, fee, rate: deposit, deposit,
@@ -562,6 +614,11 @@ function updateBookingState(acc, id, body) {
   next.state = state;
 
   db.prepare('UPDATE bookings SET state=?, data=? WHERE id=?').run(state, JSON.stringify(next), id);
+  /* الإلغاء بيوصل للطرف التاني كتنبيه على السيرفر — مرة واحدة لكل طرف */
+  const CANCEL_STATES = ['cancelled_tenant', 'cancelled_owner', 'cancelled_timeout', 'cancelled_late_payment'];
+  if (CANCEL_STATES.indexOf(state) > -1 && CANCEL_STATES.indexOf(b.state) === -1) {
+    try { notifyCancellation(next); } catch (e) {}
+  }
   return { status: 200, booking: next };
 }
 

@@ -205,6 +205,45 @@ function ownerSchedule(b) {
   });
 }
 
+const payKindLabel = (k) => (k === 'deposit' ? 'جدية الحجز' : k === 'guarantee' ? 'الضمان'
+  : k === 'fee' ? 'مصاريف إدارية ١٠٪' : k === 'refund' ? 'مبلغ مرتجع' : 'دفعة');
+
+/* ---------- ملخص الإلغاء: اللي رجع، اللي اتحوّل، واللي اتخصم ---------- */
+function cancelSummaryCard(b, asOwner) {
+  const sum = (kind, st) => (b.pays || [])
+    .filter((x) => x.kind === kind && (!st || st.indexOf(x.status) > -1))
+    .reduce((s, x) => s + (x.amount || 0), 0);
+  const toOwner = sum('deposit', ['forfeited']);
+  const appKeeps = sum('fee', ['kept']);
+  const refund = sum('refund', ['refunded']);
+  const guarReturned = sum('guarantee', ['returned']);
+  const paid = toOwner + appKeeps + refund;
+  const key = b.cancelPolicy || '';
+  const why = key === 'free' ? 'إلغاء مجاني — بند ١'
+    : key === 'late' ? 'إلغاء متأخر — بند ٢'
+      : key === 'force' ? 'ظروف قاهرة — بند ٥'
+        : b.state === 'cancelled_owner' ? 'إلغاء من المالك — بند ٦'
+          : b.state === 'cancelled_timeout' ? 'إلغاء لعدم تأكيد المالك'
+            : 'الحجز ملغي';
+  const rows = asOwner
+    ? `<div class="kv"><span>تعويض اتحوّل لك من جدية الحجز</span><b>${money(toOwner)}</b></div>
+       <div class="kv"><span>ضمانك</span><b>${money(guarReturned)}</b></div>`
+    : `<div class="kv"><span>المدفوع منك</span><b>${money(paid)}</b></div>
+       <div class="kv"><span>يرجع لك</span><b>${money(refund)}</b></div>
+       <div class="kv"><span>اتحوّل للمالك تعويض</span><b>${money(toOwner)}</b></div>
+       <div class="kv"><span>مصاريف إدارية ١٠٪ غير مستردة</span><b>${money(appKeeps)}</b></div>`;
+  return `<div class="card pad flat" style="margin-top:10px">
+      <div class="row between" style="align-items:baseline">
+        <div class="small" style="font-weight:800">ملخص الإلغاء</div>
+        <span class="badge muted" style="font-size:10px;padding:2px 7px">${esc(why)}</span>
+      </div>
+      ${rows}
+      <div class="tiny muted" style="margin-top:6px">${asOwner
+        ? 'الأرقام دي نصيبك انت بس.'
+        : 'الحجز ملغي، والأرقام دي تسوية الإلغاء النهائية.'}</div>
+    </div>`;
+}
+
 ACTIONS['booking-details'] = function (t, d) {
   const b = booking(d.id);
   if (!b) return;
@@ -241,8 +280,10 @@ ACTIONS['booking-details'] = function (t, d) {
       <div class="kv"><span>جدية الحجز (ليلة + ١٠٪)</span><b>${money(b.deposit)}</b></div>
       <div class="kv"><span>ضمان المالك (قيمة يوم)</span><b>${money(b.guarantee)}</b></div>
       <div class="hr"></div>
-      ${b.pays.map((x) => `<div class="kv"><span>${x.kind === 'deposit' ? 'جدية الحجز' : 'الضمان'} — ${esc(payLabel(x.status))}</span><b>${money(x.amount)}</b></div>`).join('')}`}
+      ${b.pays.map((x) => `<div class="kv"><span>${esc(payKindLabel(x.kind))} — ${esc(payLabel(x.status))}</span><b>${money(x.amount)}</b></div>`).join('')}`}
     </div>
+
+    ${['cancelled_tenant', 'cancelled_owner', 'cancelled_timeout', 'declined', 'cancelled_late_payment'].indexOf(b.state) > -1 ? cancelSummaryCard(b, asOwner) : ''}
 
     ${asOwner && ownerSchedule(b).length ? `
     <div class="card pad flat" style="margin-top:10px">
@@ -468,16 +509,16 @@ ACTIONS['tenant-cancel'] = function (t, d) {
         b.state = 'cancelled_tenant';
         b.cancelPolicy = o.key;
         b.cancelledAt = now;
-        (b.pays || []).forEach((x) => {
-          if (x.kind === 'deposit') x.status = o.key === 'free' ? 'refunded' : 'forfeited';
-          if (x.kind === 'guarantee') x.status = 'returned';
-        });
-        b.log.push({ at: now, text: 'ألغى المستأجر الحجز (' + o.title + '): يُرد له ' + money(o.refund) + '، وللمالك ' + money(o.toOwner) + '.' });
-        pushNotif(b.tenantId, `اتلغى حجزك ${b.code} على «${p.title}». هيرجع لك ${money(o.refund)}.`);
-        pushNotif(b.ownerId, o.key === 'free'
-          ? `المستأجر لغى حجز ${b.code} على «${p.title}» في ميعاد الإلغاء المجاني (قبل ${toAr(o.fi.days)} يوم من الدخول). جدية الحجز رجعت له، ومفيش تعويض لك.`
-          : `المستأجر لغى حجز ${b.code} على «${p.title}» بعد ميعاد الإلغاء المجاني. الليلة الأولى ${money(o.toOwner)} اتحولت لك.`);
-        pushBooking(b); saveDB(); closeSheet(); toast('تم إلغاء الحجز — هيرجع لك ' + money(o.refund)); render();
+        settleCancellation(b, o, now);
+        b.log.push({ at: now, text: 'ألغى المستأجر الحجز (' + o.title + '): يُرد له ' + money(o.refund) + '، وللمالك ' + money(o.toOwner) + '، وللتطبيق ' + money(o.appKeeps) + '.' });
+        saveDB(); closeSheet();
+        toast('تم إلغاء الحجز — هيرجع لك ' + money(o.refund));
+        render();
+        /* السيرفر بيسجّل الحجز ويبعت تنبيه واحد للمالك وتنبيه واحد للمستأجر،
+           وبعدها بنزامن عشان التنبيهات تظهر في شاشة التنبيهات على الجهازين. */
+        if (typeof pushBookingNow === 'function') {
+          pushBookingNow(b).then(() => (typeof apiSync === 'function' ? apiSync() : null)).then(() => render()).catch(() => {});
+        } else { pushBooking(b); }
       });
     }
   });

@@ -38,7 +38,8 @@ function nfSync() {
     const name = p.title || 'الوحدة';
     const mine = b.tenantId === u.id, owns = b.ownerId === u.id;
     if (!mine && !owns) return;
-    const done = b.state === 'completed' || b.state === 'cancelled';
+    /* أي إلغاء أو رفض معناه الحجز خلص — مفيش تنبيهات سداد أو تأكيد عليه بعد كده */
+    const done = b.state === 'completed' || /^cancelled/.test(b.state || '') || b.state === 'declined';
 
     if (mine && !done) {
       const sch = paySchedule(b.checkIn, b.nights, b.nightly);
@@ -80,7 +81,9 @@ function nfSync() {
       if (awaiting) {
         const created = (b.createdAt || '').slice(0, 10);
         const age = nfDays(t, created);
-        if (age >= 0 && age <= 4) {
+        /* تنبيه السيرفر وقت الحجز موجود بالفعل — مش بنكرر نفس الحدث بتنبيه تاني */
+        const alreadyNotified = (DB.notifs || []).some((x) => x.to === u.id && String(x.text || '').indexOf('حجز جديد ' + b.code) > -1);
+        if (age >= 0 && age <= 4 && !alreadyNotified) {
           nfPush(u.id, 'new-' + b.id,
             'حجز جديد ' + b.code + ' على «' + name + '» بانتظار تأكيدك خلال ٢٤ ساعة.',
             '#/booking/' + b.id, 'new', nfAt(created, 20, 40));
