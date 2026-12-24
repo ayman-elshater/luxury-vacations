@@ -70,6 +70,9 @@ CREATE TABLE IF NOT EXISTS notifs (
   data TEXT NOT NULL,
   created_at TEXT NOT NULL
 );
+/* تنبيهات اتشالت من السيرفر: بتتبعت للجهاز عشان يمسح نسخته المحلية في أول مزامنة */
+CREATE TABLE IF NOT EXISTS notif_deletes (id TEXT PRIMARY KEY, deleted_at TEXT NOT NULL);
+
 CREATE TABLE IF NOT EXISTS ical_sources (
   property_id TEXT NOT NULL,
   url TEXT NOT NULL,
@@ -820,8 +823,9 @@ const server = http.createServer(async (req, res) => {
         .map((r) => ({ propertyId: r.property_id, checkIn: r.check_in, checkOut: r.check_out, source: 'booking' }))
         .concat(db.prepare('SELECT property_id, start_date, end_date FROM ical_blocks').all()
           .map((r) => ({ propertyId: r.property_id, checkIn: r.start_date, checkOut: r.end_date, source: 'ical' })));
-      if (!acc) return sendJSON(res, 200, { ok: true, me: null, users, properties: props, bookings: [], notifs: [], busy, cart: null });
-      return sendJSON(res, 200, { ok: true, me: selfUser(acc), users, properties: props, bookings: bookingsFor(acc), notifs: notifsFor(acc.id), busy, cart: cartFor(acc.id), messages: messagesForAccount(acc) });
+      if (!acc) return sendJSON(res, 200, { ok: true, me: null, users, properties: props, bookings: [], notifs: [], deletedNotifs: [], busy, cart: null });
+      const deletedNotifs = db.prepare('SELECT id FROM notif_deletes ORDER BY deleted_at DESC LIMIT 500').all().map((r) => r.id);
+      return sendJSON(res, 200, { ok: true, me: selfUser(acc), users, properties: props, bookings: bookingsFor(acc), notifs: notifsFor(acc.id), deletedNotifs: deletedNotifs, busy, cart: cartFor(acc.id), messages: messagesForAccount(acc) });
     }
 
     if (!acc) return sendJSON(res, 401, { error: 'محتاج تسجيل دخول' });
