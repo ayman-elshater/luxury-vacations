@@ -324,10 +324,18 @@ function paidAmountOf(b) {
   return (b.pays || []).filter((x) => PAY_KINDS.indexOf(x.kind) > -1 && ['paid', 'held', 'released'].indexOf(x.status) > -1)
     .reduce((s, x) => s + Number(x.amount || 0), 0);
 }
+const CHAT_CONFIRMED_STATES = ['confirmed', 'handed_over', 'completed'];
+function guaranteePaidOf(b) {
+  return (b.pays || []).some((x) => x.kind === 'guarantee' && ['held', 'returned', 'deducted'].indexOf(x.status) > -1);
+}
+/* الشات يفتح بتلاتة مع بعض: سداد ١٠٠٪ + تأكيد المالك + ضمان الوحدة مدفوع */
 function chatOpen(b) {
   const closed = ['cancelled', 'cancelled_owner', 'cancelled_tenant', 'cancelled_auto', 'declined', 'rejected', 'expired', 'cancelled_timeout', 'cancelled_late_payment'];
   if (closed.indexOf(b.state) > -1) return false;
-  return paidAmountOf(b) >= (Number(b.total || 0) - 1);
+  if (paidAmountOf(b) < (Number(b.total || 0) - 1)) return false;
+  if (CHAT_CONFIRMED_STATES.indexOf(b.state) === -1) return false;
+  if (!guaranteePaidOf(b)) return false;
+  return true;
 }
 function messagesFor(bookingId) {
   return db.prepare('SELECT id, booking_id, from_id, to_id, text, created_at FROM messages WHERE booking_id=? ORDER BY created_at').all(bookingId)
@@ -887,12 +895,12 @@ const server = http.createServer(async (req, res) => {
       if (acc.role !== 'admin' && b.tenantId !== acc.id && b.ownerId !== acc.id) return sendJSON(res, 403, { error: 'المحادثة مش بتاعتك' });
       if (req.method === 'GET') {
         /* القراءة كمان ممنوعة قبل سداد ١٠٠٪ — السيرفر مش بس الواجهة */
-        if (acc.role !== 'admin' && !chatOpen(b)) return sendJSON(res, 403, { error: 'المحادثة مقفولة لحد سداد كامل قيمة الحجز', open: false });
+        if (acc.role !== 'admin' && !chatOpen(b)) return sendJSON(res, 403, { error: 'المحادثة مقفولة لحد ما الحجز يتسدد بالكامل ويتأكد ويتدفع ضمانه', open: false });
         return sendJSON(res, 200, { ok: true, messages: messagesFor(bid), open: chatOpen(b) });
       }
       if (req.method === 'POST') {
         const body = await readBody(req);
-        if (!chatOpen(b)) return sendJSON(res, 403, { error: 'المحادثة مقفولة لحد سداد كامل قيمة الحجز', open: false });
+        if (!chatOpen(b)) return sendJSON(res, 403, { error: 'المحادثة مقفولة لحد ما الحجز يتسدد بالكامل ويتأكد ويتدفع ضمانه', open: false });
         const text = String(body.text || '').trim().slice(0, 600);
         if (!text) return sendJSON(res, 400, { error: 'الرسالة فاضية' });
         if (/[0-9\u0660-\u0669]/.test(text)) return sendJSON(res, 400, { error: 'الأرقام ممنوعة في المحادثة' });

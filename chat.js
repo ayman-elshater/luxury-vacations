@@ -70,11 +70,22 @@ function chatPaidPercent(b) {
   if (!total) return 0;
   return Math.min(100, Math.round((paidAmount(b) / total) * 100));
 }
+/* المحادثة بتفتح بتلاتة مع بعض: سداد ١٠٠٪ + تأكيد المالك + دفع ضمان الوحدة */
+const CHAT_CONFIRMED_STATES = ['confirmed', 'handed_over', 'completed'];
+function chatGuaranteePaid(b) {
+  return (b.pays || []).some((x) => x.kind === 'guarantee' && ['held', 'returned', 'deducted'].indexOf(x.status) > -1);
+}
+function chatMissing(b) {
+  if (!b) return 'payment';
+  if (paidAmount(b) < (Number(b.total || 0) - 1)) return 'payment';
+  if (CHAT_CONFIRMED_STATES.indexOf(b.state) === -1) return b.state === 'awaiting_guarantee' ? 'guarantee' : 'confirm';
+  if (!chatGuaranteePaid(b)) return 'guarantee';
+  return null;
+}
 function chatUnlocked(b) {
   if (!b) return false;
   if (CHAT_CLOSED_STATES.indexOf(b.state) > -1) return false;
-  if (CHAT_RULES.minPaidPercent >= 100) return paidAmount(b) >= (Number(b.total || 0) - 1);
-  return chatPaidPercent(b) >= CHAT_RULES.minPaidPercent;
+  return chatMissing(b) === null;
 }
 
 function chatMessages(b) {
@@ -85,9 +96,27 @@ function chatMessages(b) {
 function chatGone(b) { return CHAT_CLOSED_STATES.indexOf(b.state) > -1; }
 function chatLockText(b, asOwner) {
   if (chatGone(b)) return 'المحادثة اتقفلت لأن الحجز ملغي.';
+  const miss = chatMissing(b);
   const pct = toAr(chatPaidPercent(b));
-  if (asOwner) return 'الشات يفتح لما المستأجر يسدد كامل قيمة الحجز. المستأجر سدّد ' + pct + '٪ لحد دلوقتي، ومفيش تواصل بينك وبينه قبل ما الحجز يتسدد ١٠٠٪ — الشات بيتفتح أوتوماتيك للطرفين لما يكتمل السداد.';
-  return 'الشات يفتح بعد سداد كامل قيمة الحجز. المدفوع لحد دلوقتي ' + pct + '٪، وفاضل عليك ' + money(Math.max(0, Number(b.total || 0) - paidAmount(b))) + '. أول ما يكتمل السداد، الشات بيتفتح أوتوماتيك للطرفين.';
+  if (miss === 'payment') {
+    if (asOwner) return 'الشات يفتح لما المستأجر يسدد كامل قيمة الحجز. المستأجر سدّد ' + pct + '٪ لحد دلوقتي، ومفيش تواصل بينك وبينه قبل ما الحجز يتسدد ١٠٠٪ — الشات بيتفتح أوتوماتيك للطرفين لما يكتمل السداد.';
+    return 'الشات يفتح بعد سداد كامل قيمة الحجز. المدفوع لحد دلوقتي ' + pct + '٪، وفاضل عليك ' + money(Math.max(0, Number(b.total || 0) - paidAmount(b))) + '. أول ما يكتمل السداد، الشات بيتفتح أوتوماتيك للطرفين.';
+  }
+  if (miss === 'confirm') {
+    return asOwner
+      ? 'المستأجر سدّد قيمة الحجز بالكامل، والحجز مستني تأكيدك انت. الشات يفتح لما تأكد الحجز وتدفع ضمان الوحدة.'
+      : 'الحجز اتسدد بالكامل. الشات يفتح لما المالك يأكد الحجز ويدفع ضمان الوحدة.';
+  }
+  return asOwner
+    ? 'الحجز متأكد، وفاضل ضمان الوحدة. الشات يفتح لما تدفع ضمان الوحدة.'
+    : 'الحجز اتسدد واتأكد. الشات يفتح لما المالك يدفع ضمان الوحدة.';
+}
+function chatLockTitle(b, asOwner) {
+  if (chatGone(b)) return 'المحادثة مقفولة — الحجز ملغي';
+  const miss = chatMissing(b);
+  if (miss === 'payment') return asOwner ? 'الشات يفتح لما المستأجر يسدد كامل قيمة الحجز' : 'الشات يفتح بعد سداد كامل قيمة الحجز';
+  if (miss === 'confirm') return asOwner ? 'الشات يفتح لما تأكد الحجز وتدفع الضمان' : 'الشات يفتح لما المالك يأكد الحجز';
+  return 'الشات يفتح لما المالك يدفع ضمان الوحدة';
 }
 function chatRuleText(b, asOwner) {
   if (chatUnlocked(b)) return 'المحادثة مفتوحة — الحجز اتسدد بالكامل.';
@@ -118,10 +147,7 @@ VIEWS.chat = function (parts) {
 
   if (locked) {
     const asOwnerNow = b.ownerId === u.id;
-    const gone = chatGone(b);
-    const lockTitle = gone ? 'المحادثة مقفولة — الحجز ملغي'
-      : asOwnerNow ? 'الشات يفتح لما المستأجر يسدد كامل قيمة الحجز'
-      : 'الشات يفتح بعد سداد كامل قيمة الحجز';
+    const lockTitle = chatLockTitle(b, asOwnerNow);
     return {
       html: shell(`${head}
         <div class="card pad" style="text-align:center;padding:26px 16px">
