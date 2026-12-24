@@ -1,9 +1,11 @@
-/* build v150 */
+/* build v151 */
 /* ساحلي — service worker
    استراتيجية الشبكة أولًا: التطبيق بيجيب أحدث نسخة من الشبكة دايمًا،
    والكاش بيُستخدم للعمل بدون إنترنت فقط. رفع رقم الكاش مع كل نشر
    بيمسح النسخة القديمة من الأجهزة اللي فتحت التطبيق قبل كده. */
-const CACHE = 'lv-v189';
+const CACHE = 'lv-v190';
+const START_CACHE = 'lv-start-v1';
+const START_PAGE = '/_start/start.html';
 const ASSETS = [
   './',
   './index.html',
@@ -39,7 +41,11 @@ const ASSETS = [
 
 self.addEventListener('install', (e) => {
   e.waitUntil(
-    caches.open(CACHE).then((c) => c.addAll(ASSETS)).catch(() => {}).then(() => self.skipWaiting())
+    Promise.all([
+      caches.open(CACHE).then((c) => c.addAll(ASSETS)).catch(() => {}),
+      /* شاشة «التطبيق بيشتغل» بنحفظها عندنا عشان تظهر لو السيرفر كان نايم */
+      caches.open(START_CACHE).then((c) => c.add(new Request(START_PAGE, { cache: 'reload' }))).catch(() => {})
+    ]).then(() => self.skipWaiting())
   );
 });
 
@@ -57,15 +63,21 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(req.url);
   if (url.origin !== location.origin) return;
 
+  const nav = req.mode === 'navigate';
+  const startScreen = () => caches.open(START_CACHE).then((c) => c.match(START_PAGE)).then((hit) => hit || caches.match('./index.html'));
+
   e.respondWith(
     fetch(req)
       .then((res) => {
+        /* السيرفر ردّ بخطأ ٥٠٢/٥٠٣/٥٠٤ = الحاوية لسه بتصحى: نعرض شاشة التشغيل
+           بدل صفحة الخطأ، وهي بتحاول لوحدها وتفتح الصفحة اللي طلبها. */
+        if (nav && res && res.status >= 500) return startScreen().then((p) => p || res);
         if (res && res.status === 200 && res.type === 'basic') {
           const copy = res.clone();
           caches.open(CACHE).then((c) => c.put(req, copy)).catch(() => {});
         }
         return res;
       })
-      .catch(() => caches.match(req).then((hit) => hit || (req.mode === 'navigate' ? caches.match('./index.html') : null)))
+      .catch(() => caches.match(req).then((hit) => hit || (nav ? startScreen() : null)))
   );
 });
