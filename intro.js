@@ -155,15 +155,29 @@
   window.addEventListener('lv-ready', wire);
 
   /* التشغيل: بعد ما التطبيق يرندر (عشان يبان تحته) */
+  /* اسم الراوت الحالي بنفس تقسيم core.js: من غير hash أو #/ أو #/home كلها «الرئيسية» */
+  const routeName = () => {
+    const raw = (location.hash || '').replace(/^#\/?/, '');
+    return raw.split('/').filter(Boolean)[0] || 'home';
+  };
+
   const boot = () => {
     try {
       if (typeof Intro === 'undefined') return;
+      /* الفيلم للصفحة الرئيسية بس: أي لينك مباشر على صفحة تانية ميفتحش الفيلم */
+      if (routeName() !== 'home') return;
       if (document.getElementById('intro')) return;
       Intro.show();
     } catch (e) {}
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(boot, 60));
   else setTimeout(boot, 60);
+
+  /* لو حد اتنقّل من الرئيسية لصفحة تانية وهو لسه بيتفرج، الفيلم بيتشال فورًا.
+     ومش بيرجع لو رجع الرئيسية في نفس التحميل — بيرجع بس مع إعادة تحميل. */
+  window.addEventListener('hashchange', () => {
+    try { if (routeName() !== 'home' && el) close('route'); } catch (e) {}
+  });
 
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
 })();

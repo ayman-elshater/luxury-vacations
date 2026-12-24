@@ -548,8 +548,8 @@ function loginPrompt(title) {
     <h2 style="font-size:18px;color:var(--ink);margin:6px 0 4px">${esc(title)} محتاجة تسجيل دخول</h2>
     <p class="small">ادخل بحساب تجريبي بضغطة واحدة.</p>
     <div class="stack" style="margin-top:14px;text-align:start">
-      ${(typeof API_DEMO === 'undefined' || API_DEMO) ? `<button class="btn block" data-act="switch-demo" data-role="tenant">دخول تجريبي كمستأجر — أحمد سامي</button>
-      <button class="btn aqua block" data-act="switch-demo" data-role="owner">دخول تجريبي كمالك — محمود عبد العال</button>` : `<button class="btn block" data-act="login">تسجيل الدخول</button>`}
+      ${(typeof API_DEMO === 'undefined' || API_DEMO) ? `<button class="btn block" data-act="switch-demo" data-role="tenant">دخول تجريبي كمستأجر — سلمى فتحي</button>
+      <button class="btn aqua block" data-act="switch-demo" data-role="owner">دخول تجريبي كمالك — عادل منصور</button>` : `<button class="btn block" data-act="login">تسجيل الدخول</button>`}
     </div>
     <p class="tiny muted" style="margin-top:12px">أو سجّل حساب جديد من صفحة الدخول.</p>
   </div>`;
@@ -567,9 +567,8 @@ VIEWS.login = function () {
 
     <div class="card pad" style="margin-top:12px">
       ${(typeof API_DEMO === 'undefined' || API_DEMO) ? `<h3 style="font-size:14px;margin-bottom:8px">دخول تجريبي سريع</h3>` : `<h3 style="font-size:14px;margin-bottom:8px">دخول</h3>`}
-      ${(typeof API_DEMO === 'undefined' || API_DEMO) ? `<button class="btn block" data-act="switch-demo" data-role="tenant">مستأجر — أحمد سامي · 01000000001</button>
-      <button class="btn aqua block" style="margin-top:8px" data-act="switch-demo" data-role="owner">مالك — محمود عبد العال · 01000000002</button>
-      <button class="btn ghost block" style="margin-top:8px" data-act="switch-demo" data-role="admin">إدارة — الإيرادات والتحليلات وتوثيق العقارات</button>
+      ${(typeof API_DEMO === 'undefined' || API_DEMO) ? `<button class="btn block" data-act="switch-demo" data-role="tenant">مستأجر — سلمى فتحي · 01000000014</button>
+      <button class="btn aqua block" style="margin-top:8px" data-act="switch-demo" data-role="owner">مالك — عادل منصور · 01000000013</button>
       <p class="tiny muted" style="margin-top:8px;text-align:center">رمز الدخول التجريبي: 1234</p>` : `<p class="tiny muted" style="margin:0">ادخل باسم المستخدم وكلمة المرور بتوعك.</p>`}
     </div>
 
@@ -630,9 +629,9 @@ ACTIONS['set-theme'] = function (el) { applyTheme(el.dataset.t); render(); };
 ACTIONS['owner-tab'] = function (t, d) { go(d.tab === 'props' ? '#/owner/props' : (d.tab === 'bookings' ? '#/owner/bookings' : (d.tab === 'analytics' ? '#/owner/analytics' : '#/owner'))); };
 ACTIONS['switch-demo'] = async function (t, d) {
   const role = d.role || 'tenant';
-  const uname = role === 'owner' ? '01000000002' : role === 'admin' ? '01000000009' : '01000000001';
+  const uname = role === 'owner' ? '01000000013' : '01000000014';
   try {
-    await apiLogin(uname, '1234');
+    await apiLogin(uname, '123456');
   } catch (e) { toast(e.message || 'الدخول التجريبي متوقف'); return; }
   closeSheet();
   go(role === 'owner' ? '#/owner' : role === 'admin' ? '#/admin' : '#/home');
