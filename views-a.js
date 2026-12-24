@@ -657,6 +657,46 @@ VIEWS.place = function (parts) {
 };
 
 /* ---------- صفحة العقار ---------- */
+function priceHead(p) {
+  const o = activeOffer(p);
+  return `<div class="card pad" style="margin-top:12px">
+    <div class="row between" style="align-items:flex-start">
+      <div>
+        <div style="font-size:24px;font-weight:900">${money(o ? o.price : p.nightly)} <span style="font-size:13px;color:var(--muted);font-weight:700">/ الليلة</span></div>
+        ${o ? `<div class="tiny muted" style="margin-top:3px">بدل ${money(p.nightly)} — عرض لحد ${esc(o.to)}</div>` : ''}
+      </div>
+      <span class="badge info">${toAr(p.minNights)} ليلة أقل مدة</span>
+    </div>
+    <p class="tiny muted" style="margin-top:8px">السعر النهائي بيتحسب في الكالندر تحت حسب الليالي والمواسم، والمصاريف الإدارية ١٠٪ بتتضاف على الإجمالي.</p>
+  </div>`;
+}
+
+function pricesNotes() {
+  return `<div class="note warn small" style="margin-top:12px">
+      <div>جدية الحجز: قيمة الليلة الأولى شاملة نصيبها من المصاريف الإدارية. المصاريف الإدارية ١٠٪ من إجمالي قيمة الإقامة، ولا تُسترد في أي حال من الأحوال.</div>
+      <div>جدية الليلة الأولى محتجزة لصالحك ومش بتتحوّل للمالك غير بعد ما تأكد استلام العقار، ولو ألغيت الحجز بتتحوّل له كتعويض.</div>
+    </div>`;
+}
+
+function propBookingCard(p) {
+  return unitLocked(p) ? `<div class="card pad" style="margin-top:12px;border:1px solid var(--danger);background:var(--danger-soft)">
+      <b style="color:var(--danger)">الوحدة مقفولة من العرض</b>
+      <p class="small" style="margin-top:4px">ضمانها ناقص ${money(unitGuarantee(p.id).shortfall)}. مش متاحة للحجز لحد ما الضمان يرجع كامل.</p>
+    </div>` : `<div class="card pad" style="margin-top:12px">
+      <h3 style="font-size:16px;margin-bottom:10px">احجز إقامتك</h3>
+      <div id="calBox" class="cal-card"></div>
+      <div style="display:grid;gap:10px">
+        <label class="field"><span>تاريخ الوصول</span>
+          ${dateField('qFrom', '', 'data-quote')}
+        </label>
+        <label class="field"><span>تاريخ الخروج</span>
+          ${dateField('qTo', '', 'data-quote')}
+        </label>
+      </div>
+      <div id="quoteBox"></div>
+    </div>`;
+}
+
 VIEWS.property = function (parts) {
   const p = prop(parts[0]);
   if (!p) return { html: shell('<div class="empty">العقار غير موجود</div>', { active: 'search' }), title: 'عقار' };
@@ -668,7 +708,8 @@ VIEWS.property = function (parts) {
     ? `الحجز بأسابيع كاملة من ${WEEKDAYS[p.weekStart]} إلى ${WEEKDAYS[p.weekStart]}، من أسبوع وحتى ${toAr(p.maxWeeks)} أسبوع.`
     : `الحجز بأي عدد أيام من ${toAr(p.minNights)} ليلة، بدون حد أقصى.`;
 
-  const html = shell(`
+  if (PROP_TAB_ID !== p.id) { PROP_TAB = 'info'; PROP_TAB_ID = p.id; }
+  const body = `
     <div class="gal">
       ${gal.length ? `<img class="ph-img" src="img/${gal[idx]}.jpg" alt="" onerror="this.remove()">` : `<div class="ph-none" style="background:var(--surface-2);min-height:200px"></div>`}
       <span class="tag">صورة توضيحية</span>
@@ -722,22 +763,7 @@ VIEWS.property = function (parts) {
       <span><span style="font-weight:800;display:block">التقويم والأسعار</span><span class="tiny muted" style="display:block;margin-top:2px">أسعار الويك إند والمواسم والأعياد، وربط تقويم Airbnb و Booking</span></span>
       <span class="muted">›</span></button>` : ''}
 
-    ${unitLocked(p) ? `<div class="card pad" style="margin-top:12px;border:1px solid var(--danger);background:var(--danger-soft)">
-      <b style="color:var(--danger)">الوحدة مقفولة من العرض</b>
-      <p class="small" style="margin-top:4px">ضمانها ناقص ${money(unitGuarantee(p.id).shortfall)}. مش متاحة للحجز لحد ما الضمان يرجع كامل.</p>
-    </div>` : `<div class="card pad" style="margin-top:12px">
-      <h3 style="font-size:16px;margin-bottom:10px">احجز إقامتك</h3>
-      <div id="calBox" class="cal-card"></div>
-      <div style="display:grid;gap:10px">
-        <label class="field"><span>تاريخ الوصول</span>
-          ${dateField('qFrom', '', 'data-quote')}
-        </label>
-        <label class="field"><span>تاريخ الخروج</span>
-          ${dateField('qTo', '', 'data-quote')}
-        </label>
-      </div>
-      <div id="quoteBox"></div>
-    </div>`}
+    ${propBookingCard(p)}
 
     <div class="note warn small" style="margin-top:12px">
       <div>جدية الحجز: قيمة الليلة الأولى شاملة نصيبها من المصاريف الإدارية. المصاريف الإدارية ١٠٪ من إجمالي قيمة الإقامة، ولا تُسترد في أي حال من الأحوال.</div>
@@ -745,7 +771,8 @@ VIEWS.property = function (parts) {
     </div>
 
     <p class="footnote">الصور المعروضة توضيحية من إنشاء التطبيق، ويتم استبدالها بصور المالك الحقيقية عند التسجيل.</p>
-  `, { active: 'search', back: true, title: p.title });
+  `;
+  const html = shell(propTabs(p, PROP_TAB) + (PROP_TAB === 'reviews' ? rvBlock(p) : PROP_TAB === 'location' ? locBlock(p) : PROP_TAB === 'photos' ? rvPhotos(p) : PROP_TAB === 'prices' ? priceHead(p) + propBookingCard(p) + pricesNotes() : body), { active: 'search', back: true, title: p.title });
 
   return {
     html, title: p.title,

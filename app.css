@@ -752,3 +752,19 @@ html[data-theme="dark"] .prop .pc-title,html[data-theme="dark"] .prop b{color:va
 .sw.on i{transform:translateX(18px)}
 /* عنوان مجموعة في «حسابي» */
 .acc-h{font-size:12.5px;font-weight:800;color:var(--muted);margin:18px 4px 6px;letter-spacing:0}
+
+/* تابات صفحة الوحدة */
+.ptabs{display:flex;gap:2px;margin:12px 0 0;border-bottom:1px solid var(--line);overflow-x:auto}
+.ptabs button{flex:0 0 auto;background:none;border:0;padding:10px 8px;font-family:inherit;font-size:12.5px;font-weight:800;color:var(--muted);border-bottom:2.5px solid transparent;cursor:pointer}
+.ptabs button.on{color:var(--sea-500);border-bottom-color:var(--sea-500)}
+/* تقييمات */
+.rv-chips{display:flex;flex-wrap:wrap;gap:6px}
+.rv-chip{font-size:12px;font-weight:700;color:var(--ink);background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:7px 10px}
+.rv-bar{display:flex;align-items:center;gap:8px;margin-top:7px;font-size:12px}
+.rv-bar-l{flex:0 0 64px;color:var(--muted);font-weight:700}
+.rv-bar-t{flex:1;height:8px;background:var(--line);border-radius:99px;overflow:hidden}
+.rv-bar-t i{display:block;height:100%;background:var(--sea-500);border-radius:99px}
+.rv-bar-p{flex:0 0 38px;text-align:left;font-weight:800;color:var(--ink)}
+.rv-score{display:flex;gap:5px;flex-wrap:wrap}
+.rv-score button{width:32px;height:32px;border-radius:9px;border:1px solid var(--line);background:var(--card);font-family:inherit;font-weight:800;font-size:13px;color:var(--ink);cursor:pointer}
+.rv-score button.on{background:var(--sea-500);border-color:var(--sea-500);color:#fff}
