@@ -664,6 +664,12 @@ function render() {
   const fn = VIEWS[name] || VIEWS.home;
   const v = fn ? fn(parts.slice(1)) : { html: '<p>غير موجود</p>' };
   APP.innerHTML = v.html;
+  APP.setAttribute('data-route', name);
+  /* الفيلم للرئيسية بس: أي راوت غير الرئيسية — سواء جاي من لينك أو من إعادة رندر
+     (تحديث لحظي، مزامنة، رجوع) — بيتأكد إن الفيلم مش موجود على الشاشة */
+  if (name !== 'home') {
+    try { if (typeof Intro !== 'undefined' && Intro && typeof Intro.close === 'function') Intro.close('route'); } catch (e) {}
+  }
   const _title = (v.title ? v.title + ' — ' : '') + 'Luxury Vacations';
   document.title = (typeof isEN === 'function' && isEN() && typeof tEn === 'function') ? tEn(_title) : _title;
   if (v.mount) v.mount();

@@ -166,6 +166,9 @@
       if (typeof Intro === 'undefined') return;
       /* الفيلم للصفحة الرئيسية بس: أي لينك مباشر على صفحة تانية ميفتحش الفيلم */
       if (routeName() !== 'home') return;
+      /* تأكيد تاني من الراوت اللي اتّرندر فعلاً، لو الصفحة كانت جاهزة قبل التحميل */
+      const appEl = document.getElementById('app');
+      if (appEl && appEl.getAttribute('data-route') && appEl.getAttribute('data-route') !== 'home') return;
       if (document.getElementById('intro')) return;
       Intro.show();
     } catch (e) {}
@@ -178,6 +181,10 @@
   window.addEventListener('hashchange', () => {
     try { if (routeName() !== 'home' && el) close('route'); } catch (e) {}
   });
+  /* نفس الحكم لو الرجوع اتعمل بزر البراوز أو رجوع الموبايل، أو الصفحة رجعت من الكاش */
+  const routeGuard = () => { try { if (routeName() !== 'home' && el) close('route'); } catch (e) {} };
+  window.addEventListener('popstate', routeGuard);
+  window.addEventListener('pageshow', (e) => { try { if (e && e.persisted) routeGuard(); } catch (e2) {} });
 
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
 })();
