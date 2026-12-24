@@ -271,5 +271,9 @@ EN_RULES.unshift(
     (m, a, b) => 'Admin fee ' + pct(a) + ' paid by the tenant to the app — ' + tEnDeep(b)],
   [/^(\S+) أسبوع = الموسم الصيفي كامل$/, (m, a) => a + ' weeks = the whole summer season'],
   [/^(\S+) أيام$/, (m, a) => a + ' days'],
-  [/^(\S+) يوم$/, (m, a) => a + ' days']
+  [/^(\S+) يوم$/, (m, a) => a + ' days'],
+  [/^الشات يفتح بعد سداد كامل قيمة الحجز\. المدفوع لحد دلوقتي (\S+)٪، وفاضل عليك (.+)\. أول ما يكتمل السداد، الشات بيتفتح أوتوماتيك للطرفين\.$/,
+    (m, a, b) => 'Chat opens after the booking is paid in full. You have paid ' + a + '% so far, ' + b + ' left. Once payment is complete, chat opens for both sides automatically.'],
+  [/^الشات يفتح لما المستأجر يسدد كامل قيمة الحجز\. المستأجر سدّد (\S+)٪ لحد دلوقتي، ومفيش تواصل بينك وبينه قبل ما الحجز يتسدد ١٠٠٪ — الشات بيتفتح أوتوماتيك للطرفين لما يكتمل السداد\.$/,
+    (m, a) => 'Chat opens when the renter pays the booking in full. The renter has paid ' + a + '% so far, and there is no contact between you before the booking is fully paid — chat opens for both sides automatically once payment is complete.']
 );

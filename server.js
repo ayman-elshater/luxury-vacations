@@ -334,10 +334,17 @@ function messagesFor(bookingId) {
     .map((r) => ({ id: r.id, bookingId: r.booking_id, from: r.from_id, to: r.to_id, text: r.text, at: r.created_at }));
 }
 function messagesForAccount(acc) {
-  const ids = acc.role === 'admin'
-    ? db.prepare('SELECT DISTINCT booking_id AS id FROM messages').all().map((r) => r.id)
-    : db.prepare('SELECT DISTINCT booking_id AS id FROM messages WHERE from_id=? OR to_id=?').all(acc.id, acc.id).map((r) => r.id);
-  return ids.reduce((all, id) => all.concat(messagesFor(id)), []);
+  if (acc.role === 'admin') {
+    const all = db.prepare('SELECT DISTINCT booking_id AS id FROM messages').all().map((r) => r.id);
+    return all.reduce((out, id) => out.concat(messagesFor(id)), []);
+  }
+  const ids = db.prepare('SELECT DISTINCT booking_id AS id FROM messages WHERE from_id=? OR to_id=?').all(acc.id, acc.id).map((r) => r.id);
+  /* الشات مقفول لحد سداد كامل قيمة الحجز — الرسائل ما بتنزلش للجهاز غير على حجز مفتوح */
+  return ids.filter((id) => {
+    const row = db.prepare('SELECT data FROM bookings WHERE id=?').get(id);
+    if (!row) return false;
+    try { return chatOpen(JSON.parse(row.data)); } catch (e) { return false; }
+  }).reduce((out, id) => out.concat(messagesFor(id)), []);
 }
 
 /* ---------------- سلة السداد ---------------- */
@@ -878,10 +885,14 @@ const server = http.createServer(async (req, res) => {
       if (!row) return sendJSON(res, 404, { error: 'الحجز غير موجود' });
       const b = JSON.parse(row.data);
       if (acc.role !== 'admin' && b.tenantId !== acc.id && b.ownerId !== acc.id) return sendJSON(res, 403, { error: 'المحادثة مش بتاعتك' });
-      if (req.method === 'GET') return sendJSON(res, 200, { ok: true, messages: messagesFor(bid), open: chatOpen(b) });
+      if (req.method === 'GET') {
+        /* القراءة كمان ممنوعة قبل سداد ١٠٠٪ — السيرفر مش بس الواجهة */
+        if (acc.role !== 'admin' && !chatOpen(b)) return sendJSON(res, 403, { error: 'المحادثة مقفولة لحد سداد كامل قيمة الحجز', open: false });
+        return sendJSON(res, 200, { ok: true, messages: messagesFor(bid), open: chatOpen(b) });
+      }
       if (req.method === 'POST') {
         const body = await readBody(req);
-        if (!chatOpen(b)) return sendJSON(res, 403, { error: 'المحادثة تفتح بعد سداد كامل المبلغ' });
+        if (!chatOpen(b)) return sendJSON(res, 403, { error: 'المحادثة مقفولة لحد سداد كامل قيمة الحجز', open: false });
         const text = String(body.text || '').trim().slice(0, 600);
         if (!text) return sendJSON(res, 400, { error: 'الرسالة فاضية' });
         if (/[0-9\u0660-\u0669]/.test(text)) return sendJSON(res, 400, { error: 'الأرقام ممنوعة في المحادثة' });

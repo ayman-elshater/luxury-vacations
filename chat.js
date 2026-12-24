@@ -81,6 +81,19 @@ function chatMessages(b) {
   return (DB.messages || []).filter((m) => m.bookingId === b.id);
 }
 
+/* ---------- نص القفل: واحد للعرض في كل مكان (شاشة الشات، الكارت، التفاصيل) ---------- */
+function chatGone(b) { return CHAT_CLOSED_STATES.indexOf(b.state) > -1; }
+function chatLockText(b, asOwner) {
+  if (chatGone(b)) return 'المحادثة اتقفلت لأن الحجز ملغي.';
+  const pct = toAr(chatPaidPercent(b));
+  if (asOwner) return 'الشات يفتح لما المستأجر يسدد كامل قيمة الحجز. المستأجر سدّد ' + pct + '٪ لحد دلوقتي، ومفيش تواصل بينك وبينه قبل ما الحجز يتسدد ١٠٠٪ — الشات بيتفتح أوتوماتيك للطرفين لما يكتمل السداد.';
+  return 'الشات يفتح بعد سداد كامل قيمة الحجز. المدفوع لحد دلوقتي ' + pct + '٪، وفاضل عليك ' + money(Math.max(0, Number(b.total || 0) - paidAmount(b))) + '. أول ما يكتمل السداد، الشات بيتفتح أوتوماتيك للطرفين.';
+}
+function chatRuleText(b, asOwner) {
+  if (chatUnlocked(b)) return 'المحادثة مفتوحة — الحجز اتسدد بالكامل.';
+  return chatLockText(b, asOwner);
+}
+
 /* ---------- شاشة الشات ---------- */
 VIEWS.chat = function (parts) {
   const b = booking(parts[0]);
@@ -104,14 +117,19 @@ VIEWS.chat = function (parts) {
   </div>`;
 
   if (locked) {
+    const asOwnerNow = b.ownerId === u.id;
+    const gone = chatGone(b);
+    const lockTitle = gone ? 'المحادثة مقفولة — الحجز ملغي'
+      : asOwnerNow ? 'الشات يفتح لما المستأجر يسدد كامل قيمة الحجز'
+      : 'الشات يفتح بعد سداد كامل قيمة الحجز';
     return {
       html: shell(`${head}
         <div class="card pad" style="text-align:center;padding:26px 16px">
           <div style="width:58px;height:58px;border-radius:50%;background:#f1efe8;display:grid;place-items:center;margin:0 auto 10px;color:var(--muted)">
             <span style="width:26px;height:26px;display:block">${I.lock}</span>
           </div>
-          <h3 style="font-size:17px">المحادثة تفتح بعد سداد كامل المبلغ</h3>
-          <p class="small muted" style="margin-top:6px">مفيش تواصل بين المستأجر والمالك غير لما الحجز يتسدد ١٠٠٪. المدفوع لحد دلوقتي <b>${toAr(chatPaidPercent(b))}٪</b> من قيمة الحجز. أول ما يكتمل السداد، المحادثة بتتفتح أوتوماتيك للطرفين.</p>
+          <h3 style="font-size:17px">${lockTitle}</h3>
+          <p class="small muted" style="margin-top:6px">${chatLockText(b, asOwnerNow)}</p>
         </div>
         <div class="note info small" style="margin-top:10px">
           السبب: منع تبادل أرقام التليفونات والاتفاق خارج التطبيق.

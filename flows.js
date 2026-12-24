@@ -189,6 +189,22 @@ async function createBooking(p, from, to, q, sig, it) {
 }
 
 /* ---------- تفاصيل الحجز ---------- */
+/* ---------- جدول السداد بنصيب المالك: نفس المواعيد، أرقام الإيجار بس ---------- */
+const OWNER_STEP_LABEL = { dep: 'جدية الحجز — ليلة واحدة', m1: 'الدفعة الأولى', m2: 'الدفعة الثانية (الباقي)', full: 'سداد كامل قيمة الحجز' };
+function ownerSchedule(b) {
+  const total = Number(b.total || 0);
+  const rent = Number(b.base != null ? b.base : (Number(b.rent || 0) - Number(b.fee || 0))) || 0;
+  const steps = b.schedule || [];
+  if (!steps.length || !total || !rent) return [];
+  const ratio = rent / total;
+  let acc = 0;
+  return steps.map((st, i) => {
+    const amt = i === steps.length - 1 ? Math.round(rent - acc) : Math.round(Number(st.amount || 0) * ratio);
+    acc += amt;
+    return { key: st.key, label: OWNER_STEP_LABEL[st.key] || st.label, due: st.due, amount: amt };
+  });
+}
+
 ACTIONS['booking-details'] = function (t, d) {
   const b = booking(d.id);
   if (!b) return;
@@ -226,6 +242,23 @@ ACTIONS['booking-details'] = function (t, d) {
       <div class="kv"><span>ضمان المالك (قيمة يوم)</span><b>${money(b.guarantee)}</b></div>
       <div class="hr"></div>
       ${b.pays.map((x) => `<div class="kv"><span>${x.kind === 'deposit' ? 'جدية الحجز' : 'الضمان'} — ${esc(payLabel(x.status))}</span><b>${money(x.amount)}</b></div>`).join('')}`}
+    </div>
+
+    ${asOwner && ownerSchedule(b).length ? `
+    <div class="card pad flat" style="margin-top:10px">
+      <div class="small" style="font-weight:800;margin-bottom:4px">جدول السداد — نصيبك</div>
+      ${ownerSchedule(b).map((st) => `<div class="kv"><span>${esc(st.label)}<span class="tiny muted"> · ${fmtDate(st.due)}</span></span><b>${money(st.amount)}</b></div>`).join('')}
+      <div class="hr"></div>
+      <div class="kv"><span>إجمالي نصيبك من الحجز</span><b>${money(b.base != null ? b.base : b.rent - b.fee)}</b></div>
+      <div class="tiny muted" style="margin-top:6px">نفس مواعيد جدول المستأجر، والأرقام دي نصيبك انت بس — إيجار الليالي من غير أي مصاريف أو عمولة.</div>
+    </div>` : ''}
+
+    <div class="card pad flat" style="margin-top:10px">
+      <div class="row between">
+        <div class="small" style="font-weight:800">المحادثة</div>
+        <a class="btn ghost sm" href="#/chat/${b.id}">${chatUnlocked(b) ? 'افتح المحادثة' : '🔒 المحادثة'}</a>
+      </div>
+      <div class="tiny muted" style="margin-top:5px">${esc(chatRuleText(b, asOwner))}</div>
     </div>
 
     <div class="card pad flat" style="margin-top:10px">
