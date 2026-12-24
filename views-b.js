@@ -329,14 +329,16 @@ VIEWS.account = function () {
     <div class="card pad" style="margin-top:12px">
       <div class="row between">
         <h3 style="font-size:15px">بطاقة الرقم القومي</h3>
-        <span class="badge ${u.idDoc ? (ID_STATUS[u.idDoc.status] || { tone: 'muted' }).tone : 'muted'}">${u.idDoc ? esc((ID_STATUS[u.idDoc.status] || { label: u.idDoc.status }).label) : 'لم تُرفع'}</span>
+        <span class="badge ${(u.idDoc ? (ID_STATUS[u.idDoc.status] || { tone: 'muted' }).tone : 'muted')}">${u.idDoc ? esc((ID_STATUS[u.idDoc.status] || { label: u.idDoc.status }).label) : 'لم تُرفع'}</span>
       </div>
-      <p class="small muted" style="margin-top:5px">صورة البطاقة محفوظة على جهازك في هذه النسخة. في التشغيل الحقيقي: مشفرة عند التخزين، ومتاحة لك والإدارة فقط، ومش بتتسجل في أي لوج.</p>
-      <div class="row" style="gap:8px;margin-top:8px">
-        ${u.idDoc ? `<button class="btn ghost sm" data-act="id-view">عرض الصورة</button>` : ''}
-        <label class="btn sm" style="position:relative;overflow:hidden">${u.idDoc ? 'استبدل الصورة' : 'ارفع صورة البطاقة'}
-          <input type="file" accept="image/*" id="idFile" style="position:absolute;inset:0;opacity:0;font-size:0">
-        </label>
+      <p class="small muted" style="margin-top:5px">مكان للوش ومكان للضهر، كل واحد لوحده. أول مرة لازم الاتنين مع بعض. الصور محفوظة على جهازك في هذه النسخة؛ في التشغيل الحقيقي: مشفرة عند التخزين، ومتاحة لك والإدارة فقط، ومش بتتسجل في أي لوج.</p>
+      <div class="id-slots">
+        ${idSlotBox(u, 'front', 'idFileFront')}
+        ${idSlotBox(u, 'back', 'idFileBack')}
+      </div>
+      <div class="row" style="gap:8px;margin-top:10px">
+        ${u.idDoc ? `<button class="btn ghost sm" data-act="id-view">عرض الوش والضهر</button>` : ''}
+        ${u.idDoc && u.idDoc.status === 'incomplete' ? `<span class="tiny" style="color:var(--danger);font-weight:700">${u.idDoc.front ? 'فاضل الضهر' : 'فاضل الوش'}</span>` : ''}
       </div>
     </div>
 
@@ -358,19 +360,44 @@ VIEWS.account = function () {
   return {
     html, title: 'حسابي',
     mount: () => {
-      const f = document.getElementById('idFile');
-      if (!f) return;
-      f.addEventListener('change', async () => {
-        const file = f.files && f.files[0];
-        if (!file) return;
-        if (!/^image\//.test(file.type)) { toast('اختار صورة'); return; }
-        toast('جاري الحفظ…');
-        try {
-          await saveIdDoc(u.id, file);
-          toast('تم حفظ صورة البطاقة على جهازك');
-          render();
-        } catch (e) { toast('تعذر حفظ الصورة'); }
+      ['front', 'back'].forEach((side) => {
+        const el = document.getElementById(side === 'front' ? 'idFileFront' : 'idFileBack');
+        if (!el) return;
+        el.addEventListener('change', async () => {
+          const file = el.files && el.files[0];
+          if (!file) return;
+          if (!/^image\//.test(file.type)) { toast('اختار صورة'); return; }
+          toast('جاري الحفظ…');
+          try {
+            const doc = await saveIdDoc(u.id, file, side);
+            toast(doc.status === 'pending_review' ? 'تم حفظ الوش والضهر'
+              : (side === 'front' ? 'تم حفظ الوش — فاضل الضهر' : 'تم حفظ الضهر — فاضل الوش'));
+            render();
+          } catch (e) { toast('تعذر حفظ الصورة'); }
+        });
       });
+      /* المعاينة والحالة بتتحمّلوا بعد الرسم لأن الصور في مخزن الجهاز */
+      (async () => {
+        try {
+          const derived = await reconcileIdState(u.id);
+          const curStatus = u.idDoc ? u.idDoc.status : null;
+          const nextStatus = derived ? derived.status : null;
+          if (curStatus !== nextStatus) {
+            u.idDoc = derived;
+            saveDB();
+            render();
+            /* الرسم التاني بيجي بعد ترجمة الصفحة، فبنعيد الترجمة على النص الجديد */
+            if (typeof translateDOM === 'function' && isEN()) translateDOM(document.getElementById('app'));
+            return;
+          }
+          for (const side of ['front', 'back']) {
+            const box = document.getElementById('slot_' + side);
+            if (!box) continue;
+            const d = await docGet(idKey(u.id, side));
+            if (d && d.dataUrl && box.isConnected) box.innerHTML = '<img src="' + d.dataUrl + '" alt="">';
+          }
+        } catch (e) { /* ignore */ }
+      })();
     }
   };
 };

@@ -248,9 +248,10 @@ VIEWS.admin = function (parts) {
           <span class="badge ${st.tone}">${esc(st.label)}</span>
         </div>
         <div class="small muted">${x.role === 'owner' ? 'مالك' : 'مستأجر'}</div>
+        <div class="tiny muted" style="margin-top:4px"><span>الوش:</span> <b>${doc && doc.front ? 'مرفوع ✓' : 'ناقص'}</b> · <span>الضهر:</span> <b>${doc && doc.back ? 'مرفوع ✓' : 'ناقص'}</b></div>
         <div class="row" style="gap:8px;margin-top:8px">
-          ${doc ? `<button class="btn ghost sm" data-act="admin-view-id" data-id="${x.id}">عرض الصورة</button>` : ''}
-          ${doc && doc.status !== 'verified' ? `<button class="btn sm" data-act="admin-verify-id" data-id="${x.id}">توثيق الهوية</button>` : ''}
+          ${doc ? `<button class="btn ghost sm" data-act="admin-view-id" data-id="${x.id}">عرض الوش والضهر</button>` : ''}
+          ${doc && doc.status !== 'verified' && doc.front && doc.back ? `<button class="btn sm" data-act="admin-verify-id" data-id="${x.id}">توثيق الهوية</button>` : ''}
         </div>
       </div>`;
     }).join('');
@@ -326,10 +327,21 @@ ACTIONS['admin-verify-id'] = function (t, d) {
   render();
 };
 ACTIONS['admin-view-id'] = async function (t, d) {
-  const doc = await docGet('id_' + d.id);
+  const front = await docGet(idKey(d.id, 'front'));
+  const back = await docGet(idKey(d.id, 'back'));
   const u = user(d.id);
-  openSheet(`${sheetHead('صورة الرقم القومي — ' + u.name, 'وصول مقصور على الإدارة ومالك الحساب')}
-    ${doc ? `<img src="${doc.dataUrl}" style="width:100%;border-radius:14px;border:1px solid var(--line)">` : '<p class="small muted">الصورة غير موجودة على هذا الجهاز.</p>'}
-    <div class="note info small" style="margin-top:10px">في التشغيل الحقيقي الصورة متشفرة عند التخزين، ومتاحة للمالك والإدارة فقط، ومش بتتسجل في أي لوج.</div>`);
+  const box = (label, doc) => `
+    <div class="id-slot">
+      <div class="id-slot-head">${label}</div>
+      <div class="id-slot-box">${doc && doc.dataUrl ? `<img src="${doc.dataUrl}" alt="">` : '<span class="tiny muted">مش مرفوعة</span>'}</div>
+    </div>`;
+  openSheet(`${sheetHead('بطاقة الرقم القومي — ' + u.name, 'وصول مقصور على الإدارة ومالك الحساب')}
+    <div class="id-slots">
+      ${box('الوش', front)}
+      ${box('الضهر', back)}
+    </div>
+    ${(!front && !back) ? '<p class="small muted" style="margin-top:8px">الصور غير موجودة على هذا الجهاز.</p>' : ''}
+    <div class="note info small" style="margin-top:10px">الصور محفوظة على جهاز صاحب الحساب في النسخة التجريبية.</div>`);
 };
+
 

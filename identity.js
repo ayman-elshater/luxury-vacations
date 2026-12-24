@@ -64,16 +64,73 @@ function compressImage(file, maxSide) {
   });
 }
 
-async function saveIdDoc(userId, file) {
+/* الوش والضهر بيتحفظوا في مكانين منفصلين، وكل واحد ليه مفتاحه */
+const ID_SIDES = { front: 'الوش', back: 'الضهر' };
+function idKey(userId, side) { return 'id_' + (side === 'back' ? 'back' : 'front') + '_' + userId; }
+
+async function saveIdDoc(userId, file, side) {
+  const s = side === 'back' ? 'back' : 'front';
   const dataUrl = await compressImage(file, 1000);
-  await docPut('id_' + userId, { dataUrl, at: new Date().toISOString() });
+  const at = new Date().toISOString();
+  await docPut(idKey(userId, s), { dataUrl, at });
   const u = user(userId);
-  u.idDoc = { at: new Date().toISOString(), status: 'pending_review', ref: 'ID-' + Math.random().toString(36).slice(2, 7).toUpperCase() };
+  const prev = u.idDoc || {};
+  const front = s === 'front' ? at : (prev.front || null);
+  const back = s === 'back' ? at : (prev.back || null);
+  u.idDoc = {
+    front: front,
+    back: back,
+    at: at,
+    /* أول رفع لازم الوش والضهر مع بعض: الحالة تفضل ناقصة لحد ما الاتنين يوصلوا */
+    status: (front && back) ? 'pending_review' : 'incomplete',
+    ref: prev.ref || ('ID-' + Math.random().toString(36).slice(2, 7).toUpperCase())
+  };
   saveDB();
   return u.idDoc;
 }
 
+/* الحقيقة هي اللي محفوظ في مخزن الجهاز: بنشتق منها الحالة كل مرة،
+   عشان الحالة تفضل صح بعد إعادة تحميل الصفحة أو فتح التطبيق تاني. */
+async function reconcileIdState(userId) {
+  const u = user(userId);
+  if (!u) return null;
+  const f = await docGet(idKey(userId, 'front'));
+  const b = await docGet(idKey(userId, 'back'));
+  const hasF = !!(f && f.dataUrl);
+  const hasB = !!(b && b.dataUrl);
+  const cur = u.idDoc || {};
+  if (!hasF && !hasB) return null;
+  const verified = cur.status === 'verified' && hasF && hasB;
+  return {
+    front: hasF ? (cur.front || (f.at || new Date().toISOString())) : null,
+    back: hasB ? (cur.back || (b.at || new Date().toISOString())) : null,
+    at: cur.at || (hasB ? b.at : f.at) || new Date().toISOString(),
+    status: verified ? 'verified' : ((hasF && hasB) ? 'pending_review' : 'incomplete'),
+    ref: cur.ref || ('ID-' + Math.random().toString(36).slice(2, 7).toUpperCase())
+  };
+}
+
+/* مكانين منفصلين للبطاقة: مكان للوش ومكان للضهر، كل واحد برفع لوحده */
+const ID_LABELS = {
+  front: { title: 'الوش', upload: 'ارفع صورة الوش', replace: 'استبدل صورة الوش' },
+  back: { title: 'الضهر', upload: 'ارفع صورة الضهر', replace: 'استبدل صورة الضهر' }
+};
+
+function idSlotBox(u, side, inputId) {
+  const L = ID_LABELS[side === 'back' ? 'back' : 'front'];
+  const has = !!(u && u.idDoc && u.idDoc[side]);
+  return `
+  <div class="id-slot">
+    <div class="id-slot-head">${L.title}${has ? ' <span class="ok-tick">✓</span>' : ''}</div>
+    <div class="id-slot-box" id="slot_${side}">${has ? '' : '<span class="tiny muted">مكان الصورة</span>'}</div>
+    <label class="btn ghost sm" style="position:relative;overflow:hidden;margin-top:6px;width:100%;justify-content:center">${has ? L.replace : L.upload}
+      <input type="file" accept="image/*" id="${inputId}" style="position:absolute;inset:0;opacity:0;font-size:0">
+    </label>
+  </div>`;
+}
+
 const ID_STATUS = {
+  incomplete: { label: 'ناقصة — لازم الوش والضهر', tone: 'danger' },
   pending_review: { label: 'بانتظار مراجعة الإدارة', tone: 'warn' },
   verified: { label: 'هوية موثقة', tone: 'ok' },
   rejected: { label: 'مرفوضة — أعد الرفع', tone: 'danger' }
@@ -82,10 +139,20 @@ const ID_STATUS = {
 ACTIONS['id-view'] = async function () {
   const u = me();
   if (!u) return;
-  const doc = await docGet('id_' + u.id);
-  openSheet(`${sheetHead('صورة بطاقة الرقم القومي')}
+  const front = await docGet(idKey(u.id, 'front'));
+  const back = await docGet(idKey(u.id, 'back'));
+  const box = (side, label, doc) => `
+    <div class="id-slot">
+      <div class="id-slot-head">${label}</div>
+      <div class="id-slot-box">${doc && doc.dataUrl
+        ? `<img src="${doc.dataUrl}" alt="">`
+        : '<span class="tiny muted">مش مرفوعة</span>'}</div>
+    </div>`;
+  openSheet(`${sheetHead('بطاقة الرقم القومي — الوش والضهر')}
     <div class="demo-strip inside">${I.lock}<span>${DEMO_BANNER_TEXT} متستخدمش صورة بطاقتك الحقيقية.</span></div>
-    ${doc ? `<img src="${doc.dataUrl}" style="width:100%;border-radius:14px;border:1px solid var(--line)">`
-           : '<p class="small muted">مفيش صورة محفوظة على الجهاز ده.</p>'}
+    <div class="id-slots">
+      ${box('front', 'الوش', front)}
+      ${box('back', 'الضهر', back)}
+    </div>
     <div class="note info small" style="margin-top:10px">محفوظة محليًا على جهازك في النسخة التجريبية. في التشغيل الحقيقي بتتخزن مشفرة، ومتاحة لك والإدارة فقط.</div>`);
 };

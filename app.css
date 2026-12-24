@@ -638,3 +638,12 @@ html[data-theme="dark"] .prop .pc-title,html[data-theme="dark"] .prop b{color:va
 /* زر المشاركة جانب زر المفضلة على صورة الوحدة */
 .fav.fav-lg.share-lg{inset-inline-start:58px}
 [dir="ltr"] .fav.fav-lg.share-lg{inset-inline-start:auto;right:58px}
+
+/* بطاقة الرقم القومي: مكان للوش ومكان للضهر */
+.id-slots { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+.id-slot { display: flex; flex-direction: column; }
+.id-slot-head { font-size: 12.5px; font-weight: 800; margin-bottom: 5px; color: var(--m-in); }
+.id-slot-head .ok-tick { color: var(--ok); }
+.id-slot-box { border: 1.5px dashed var(--line); border-radius: 12px; min-height: 92px; display: grid; place-items: center; background: var(--surface-2); overflow: hidden; }
+.id-slot-box img { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: 10px; }
+@media (max-width: 380px) { .id-slots { grid-template-columns: 1fr; } }
