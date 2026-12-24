@@ -534,6 +534,7 @@ const I = {
   shield: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/><path d="m8.5 12 2.5 2.5 3.5-4"/></svg>',
   plus: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
   filter: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 6h16M7 12h10M10 18h4"/></svg>',
+  wallet: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18"/><circle cx="16.5" cy="14.5" r="1.4" fill="currentColor" stroke="none"/></svg>',
   logo: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><circle cx="17" cy="7" r="3" fill="#ffd77a" stroke="none"/><path d="M2 15q2.5-2.5 5 0t5 0 5 0 5 0"/><path d="M2 20q2.5-2.5 5 0t5 0 5 0 5 0"/></svg>'
 };
 
@@ -587,12 +588,23 @@ function shell(inner, opts) {
 }
 
 function navBar(active) {
-  const items = [
-    ['home', 'الرئيسية', I.home],
-    ['search', 'البحث', I.search],
-    ['bookings', 'حجوزاتي', I.cal],
-    ['account', 'حسابي', I.user]
-  ];
+  const u = me();
+  const isOwner = !!(u && u.role === 'owner');
+  /* المالك مش محتاج «حجوزاتي» — دي شاشة المستأجر. تاب المالك هو «وحداتى»:
+     وحداته هو والحجوزات اللي عليها بمبالغه، من غير أي عمولة. */
+  const items = isOwner
+    ? [
+        ['home', 'الرئيسية', I.home],
+        ['owner', 'وحداتى', I.cal],
+        ['wallet', 'المحفظة', I.wallet],
+        ['account', 'حسابي', I.user]
+      ]
+    : [
+        ['home', 'الرئيسية', I.home],
+        ['search', 'البحث', I.search],
+        ['bookings', 'حجوزاتي', I.cal],
+        ['account', 'حسابي', I.user]
+      ];
   return `<nav class="nav"><div class="nav-in">${items.map(([k, label, ic]) =>
     `<a href="#/${k}" class="${active === k ? 'on' : ''}">${ic}<span style="white-space:nowrap;letter-spacing:0">${label}</span></a>`).join('')}</div></nav>`;
 }

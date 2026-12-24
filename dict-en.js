@@ -54,6 +54,8 @@ const EN_DICT = {
   'الرئيسية': 'Home',
   'البحث': 'Search',
   'حجوزاتي': 'My bookings',
+  'وحداتى': 'My units',
+  'المحفظة': 'Wallet',
   'المفضلة': 'Favorites',
   'اللغة': 'Language',
   'العربية': 'Arabic',

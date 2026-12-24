@@ -230,7 +230,7 @@ function unitsGuaranteeBlock(u) {
 /* ---------- الشاشة ---------- */
 VIEWS.wallet = function () {
   const u = me();
-  if (!u) return { html: shell(loginPrompt('المحفظة'), { active: 'account' }), title: 'المحفظة' };
+  if (!u) return { html: shell(loginPrompt('المحفظة'), { active: 'wallet' }), title: 'المحفظة' };
   const w = walletOf(u.id);
 
   /* سطر واحد لكل حركة: النوع، التاريخ، كود الحجز، الوحدة، المبلغ، والحالة — كل حاجة في سطرها */

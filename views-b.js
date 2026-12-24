@@ -117,7 +117,7 @@ VIEWS.owner = function (parts) {
       const bs = live.filter((b) => b.propertyId === p.id);
       const rev = bs.reduce((s2, b) => s2 + (b.base != null ? b.base : (b.rent || 0) - (b.fee || 0)), 0);
       const nights = bs.reduce((s2, b) => s2 + (b.nights || 0), 0);
-      return { p, n: bs.length, rev, nights };
+      return { p, n: bs.length, rev, nights, bs };
     }).sort((a, b) => b.rev - a.rev);
   })();
   const mineTotal = mineRows.reduce((s2, r) => s2 + r.rev, 0);
@@ -134,20 +134,26 @@ VIEWS.owner = function (parts) {
       <div class="row between" style="align-items:baseline;margin-bottom:6px">
         <b style="font-size:14px">إيراد كل وحدة</b><span class="tiny muted">الأعلى أولًا</span>
       </div>
-      ${mineRows.map((r) => `<a href="#/property/${r.p.id}" style="display:block;color:inherit;padding:9px 0;border-top:1px solid var(--line)">
-        <div class="row between" style="align-items:baseline;gap:8px">
-          <span style="font-weight:700;font-size:13.5px">${esc(r.p.title)}</span>
-          <b style="font-size:16.5px">${money(r.rev)}</b>
-        </div>
-        <div class="tiny muted" style="margin-top:2px">${esc(locName(r.p.location))} · ${fmt(r.n)} حجز · ${fmt(r.nights)} ليلة · ${money(r.p.nightly)} / الليلة</div>
-        <div style="height:6px;border-radius:99px;background:var(--line);margin-top:5px;overflow:hidden">
-          <div style="height:100%;width:${Math.max(2, Math.round(r.rev / mineMax * 100))}%;background:var(--sea-700)"></div>
-        </div>
-      </a>`).join('')}
+      ${mineRows.map((r) => `<div style="padding:9px 0;border-top:1px solid var(--line)">
+        <a href="#/property/${r.p.id}" style="display:block;color:inherit">
+          <div class="row between" style="align-items:baseline;gap:8px">
+            <span style="font-weight:700;font-size:13.5px">${esc(r.p.title)}</span>
+            <b style="font-size:16.5px">${money(r.rev)}</b>
+          </div>
+          <div class="tiny muted" style="margin-top:2px">${esc(locName(r.p.location))} · ${fmt(r.n)} حجز · ${fmt(r.nights)} ليلة · ${money(r.p.nightly)} / الليلة</div>
+          <div style="height:6px;border-radius:99px;background:var(--line);margin-top:5px;overflow:hidden">
+            <div style="height:100%;width:${Math.max(2, Math.round(r.rev / mineMax * 100))}%;background:var(--sea-700)"></div>
+          </div>
+        </a>
+        ${r.bs && r.bs.length ? `<div style="margin-top:6px">${r.bs.map((b) => `<a href="#/owner/bookings" class="row between" style="color:inherit;padding:5px 0;font-size:12.5px;gap:8px">
+          <span><b>${esc(b.code)}</b> · ${fmtDateShort(b.checkIn)} ${dateArrow()} ${fmtDateShort(b.checkOut)}</span>
+          <b style="color:var(--m-in)">${money(b.base != null ? b.base : (b.rent || 0) - (b.fee || 0))}</b>
+        </a>`).join('')}</div>` : ''}
+      </div>`).join('')}
     </div>`;
 
   const tabsHtml = `<div class="seg tight" style="margin-bottom:12px">
-    <button class="${tab === 'mine' ? 'on' : ''}" data-act="owner-tab" data-tab="mine">شاليهاتي</button>
+    <button class="${tab === 'mine' ? 'on' : ''}" data-act="owner-tab" data-tab="mine">وحداتى</button>
     <button class="${tab === 'bookings' ? 'on' : ''}" data-act="owner-tab" data-tab="bookings">الحجوزات</button>
     <button class="${tab === 'props' ? 'on' : ''}" data-act="owner-tab" data-tab="props">عقاراتي</button>
     <button class="${tab === 'analytics' ? 'on' : ''}" data-act="owner-tab" data-tab="analytics">التحليلات</button>
@@ -193,7 +199,7 @@ VIEWS.owner = function (parts) {
     <div class="note info small" style="margin-top:14px">
       رسالة التطبيق للمالك عند كل حجز: <b>«جدية الحجز محتجزة ومضمونة لك»</b> — بتوصل في التنبيهات (أيقونة الجرس فوق).
     </div>
-  `, { active: 'account' });
+  `, { active: 'owner' });
   return { html, title: 'لوحة المالك' };
 };
 
@@ -268,7 +274,7 @@ function viewAddProperty() {
 
     <button class="btn block" style="margin-top:14px" data-act="save-property">${I.check} حفظ العقار</button>
     <p class="footnote">الحفظ في هذه النسخة على جهازك فقط (Local Storage) — لا يوجد خادم.</p>
-  `, { active: 'account', back: true, title: 'سجّل عقارك' });
+  `, { active: 'owner', back: true, title: 'سجّل عقارك' });
 
   return {
     html, title: 'سجّل عقارك',
