@@ -80,6 +80,8 @@ const fmtDateShort = (iso) => {
   if (sameYear(d)) return DFshort.format(d);
   return (EN_ON() ? DFysEn : DFysAr).format(d);
 };
+/* ترتيب التنبيهات: رقمي دايمًا، عشان أي صيغة تاريخ مختلفة ما تقلبش الترتيب */
+const nfTs = (x) => { const t = Date.parse(x); return isNaN(t) ? 0 : t; };
 const fmtTime = (iso) => {
   if (!iso) return '';
   const d = new Date(iso);
@@ -185,7 +187,7 @@ const ownerProps = (uid2) => DB.properties.filter((p) => p.ownerId === uid2);
 const myBookings = () => DB.bookings.filter((b) => b.tenantId === (me() ? me().id : ''));
 
 function pushNotif(toUserId, text) {
-  DB.notifs.unshift({ id: uid('n'), to: toUserId, text, at: new Date().toISOString(), read: false });
+  DB.notifs.unshift({ id: uid('n'), to: toUserId, text, at: new Date().toISOString(), read: false, local: true });
   saveDB();
 }
 function notifsFor(userId) {

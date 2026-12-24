@@ -11,7 +11,7 @@ function nfAt(dateStr, hh, mm) {
 function nfHas(key) { return (DB.notifs || []).some((n) => n.key === key); }
 function nfPush(to, key, text, link, kind, at) {
   if (nfHas(key)) return;
-  DB.notifs.unshift({ id: uid('n'), to: to, key: key, kind: kind || 'info', text: text, link: link || '', at: at || new Date().toISOString(), read: false });
+  DB.notifs.unshift({ id: uid('n'), to: to, key: key, kind: kind || 'info', text: text, link: link || '', at: at || new Date().toISOString(), read: false, local: true });
 }
 /* صيغة العدد */
 function nfCount(n) {
@@ -110,7 +110,7 @@ VIEWS.notifs = function () {
   const u = me();
   if (!u) return VIEWS.login();
   nfSync();
-  const list = notifsFor(u.id).slice().sort((a, b) => (a.at < b.at ? 1 : -1));
+  const list = notifsFor(u.id).slice().sort((a, b) => nfTs(b.at) - nfTs(a.at));
   const fresh = list.filter((n) => !n.read);
   const old = list.filter((n) => n.read);
   const row = (n) => `<a class="card pad flat nf-row ${n.read ? '' : 'unread'}" href="${n.link || '#/notifs'}" data-act="nf-open" data-id="${n.id}">

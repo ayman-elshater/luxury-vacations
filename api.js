@@ -34,8 +34,10 @@ function applyServerState(s) {
   DB.bookings = s.bookings || [];
   const serverNotifs = s.notifs || [];
   const known = new Set(serverNotifs.map((n) => n.id));
-  const localOnly = (DB.notifs || []).filter((n) => n && n.id && !known.has(n.id));
-  DB.notifs = serverNotifs.concat(localOnly).sort((a, b) => String(b.at).localeCompare(String(a.at))).slice(0, 300);
+  /* اللي اتعمل على الجهاز بس هو اللي بيفضل محلي. أي تنبيه جاي من السيرفر واتحذف هناك
+     لازم يختفي من الجهاز في أول مزامنة — من غير كده بيفضل معلّق كأنه حقيقي. */
+  const localOnly = (DB.notifs || []).filter((n) => n && n.id && n.local && !known.has(n.id));
+  DB.notifs = serverNotifs.concat(localOnly).sort((a, b) => nfTs(b.at) - nfTs(a.at)).slice(0, 300);
   BUSY = s.busy || [];
   CART = s.cart || null;
   if (Array.isArray(s.messages)) {
