@@ -144,17 +144,58 @@ VIEWS.favorites = function () {
 };
 
 /* ---------- الرئيسية ---------- */
+/* ---------- الصفحة الرئيسية (نسخة B): صورة كبيرة + كارت بحث شيت ---------- */
+const HS_KEY = 'lv_home_search';
+const HS_DESTS = [{ id: 'north-coast', ar: 'الساحل الشمالي' }, { id: 'red-sea', ar: 'الجونة' }];
+function hsLoad() {
+  const d = { dest: 'north-coast', village: '', type: '', from: '', to: '', rooms: 0 };
+  try {
+    const s = JSON.parse(localStorage.getItem(HS_KEY) || '{}') || {};
+    if (s.dest) d.dest = s.dest;
+    d.village = s.village || ''; d.type = s.type || '';
+    d.from = s.from || ''; d.to = s.to || ''; d.rooms = Number(s.rooms) || 0;
+  } catch (e) {}
+  return d;
+}
+function hsSave(v) { try { localStorage.setItem(HS_KEY, JSON.stringify(v)); } catch (e) {} }
+let HS_OPEN = '';   /* أي قائمة منسدلة مفتوحة دلوقتي: dest | vill | type */
+function hsDestName(id) { const d = HS_DESTS.find((x) => x.id === id); return d ? d.ar : (HS_DESTS[0] || {}).ar; }
+function hsVillageName(dest, id) { if (!id) return 'الكل'; return locName(id); }
+function hsTypeName(id) { const t = UNIT_TYPES.find((x) => x.id === id); return t ? t.ar : 'الكل — شاليه وفيلا'; }
+/* قرى كل وجهة — بمعرّفات locations.js، مش من حقول الوحدة،
+   عشان تشتغل حتى لو الوحدة مسجّلة من غير region/city. */
+const HS_DEST_LOCS = {
+  'north-coast': ['marassi', 'hacienda-bay', 'hacienda-white', 'amwaj', 'sidi-abdelrahman', 'ras-elhekma', 'alamein', 'alex-stanley', 'alex'],
+  'red-sea': ['gouna-lagoon']
+};
+function hsDestLocations(dest, onlyWithUnits) {
+  const ids = HS_DEST_LOCS[dest] || [];
+  const live = DB.properties.filter((p) => p.active && !unitLocked(p));
+  return ids.filter((id) => (!onlyWithUnits ? true : live.some((p) => p.location === id)));
+}
+function hsVillages(dest) {
+  return hsDestLocations(dest, true).map((id) => ({ id: id, ar: locName(id) }));
+}
+function hsVillageOptions(dest, cur) {
+  return '<option value="">الكل</option>' + hsVillages(dest).map((v) =>
+    `<option value="${v.id}" ${cur === v.id ? 'selected' : ''}>${esc(v.ar)}</option>`).join('');
+}
+function hsRoomsLabel(n) { return n ? toAr(n) + (n === 4 ? '+' : '') + ' غرف' : 'أي عدد'; }
+
 VIEWS.home = function () {
   const u = me();
-  const featured = DB.properties.filter((p) => p.active && !unitLocked(p)).slice(0, 3);
+  const hs = hsLoad();
+  const live = DB.properties.filter((p) => p.active && !unitLocked(p));
+  const grid = live.slice().sort((a, b) => b.rating - a.rating).slice(0, 4);
+  const top = grid[0];
   const ownerCard = u && u.role === 'owner' ? (() => {
     const props = ownerProps(u.id);
     const incoming = DB.bookings.filter((b) => b.ownerId === u.id && ['awaiting_owner', 'awaiting_guarantee', 'handed_over'].indexOf(b.state) > -1);
-    return `<a class="card pad" href="#/owner" style="display:block;color:inherit;background:linear-gradient(150deg,#0d5560,#0a4450);color:#fff">
+    return `<a class="card pad" href="#/owner" style="display:block;color:#fff;background:linear-gradient(150deg,#0d5560,#0a4450);margin-top:14px">
       <div class="row between">
         <div>
           <div style="font-weight:800;font-size:16px">لوحة المالك</div>
-          <div class="small" style="opacity:.85">${props.length} عقار · ${incoming.length} حجز يحتاج إجراء منك</div>
+          <div class="small" style="opacity:.85">${toAr(props.length)} عقار · ${toAr(incoming.length)} حجز يحتاج إجراء منك</div>
         </div>
         <span class="btn sand sm">افتح</span>
       </div>
@@ -162,48 +203,78 @@ VIEWS.home = function () {
   })() : '';
 
   const html = shell(`
-    <div class="hero">
-      <div class="art"><img class="ph-img hero-owner" src="img/hero-owner%20(2).jpg" alt="" onerror="this.remove()"></div>
-      <div class="overlay">
-        <h1>شاليهات وفيلات</h1>
-        <p>احجز بثقة: جدية حجزك محتجزة، وضمان المالك يحميك.</p>
-        <div class="cta">
-          <a class="btn sand" href="#/search">${I.search} ابحث الآن</a>
-          <a class="btn aqua" href="#/owner/new">${I.plus} سجّل عقارك</a>
-        </div>
+    <div class="hs-top">
+      <img src="img/city-gouna.jpg" alt="">
+      <div class="hs-ov"></div>
+      <div class="hs-head">
+        <span class="hs-k">نسخة تجريبية</span>
+        <h1>ابحث مرة واحدة<br>واختار وحدتك على البحر</h1>
+        <p>الساحل الشمالي والجونة · أسعار الليلة بالجنيه</p>
       </div>
     </div>
 
-    ${(me() && me().role === 'owner') ? '' : `<div class="note info" style="margin-top:10px;line-height:1.95">
-      <b>قاعدة الحجز — الحماية على الطرفين:</b>
-      <br>• المالك ما أكدش الحجز خلال ٢٤ ساعة: يرجع لك المبلغ كامل، من غير مصاريف ومن غير تعويض.
-      <br>• المالك أكد الحجز وبعدها لغاه: يرجع لك كل اللي دفعته ما عدا المصاريف الإدارية ١٠٪، وتعويض ليلة واحدة من ضمان المالك.
-    </div>`}
-
-    <div class="stats" style="margin-top:12px">
-      <div class="stat"><b>${I.lock}</b><span>جدية الحجز محتجزة</span></div>
-      <div class="stat"><b>${I.check}</b><span>تأكيد استلام</span></div>
+    <div class="hs-sheet">
+      <div class="hs-grab"></div>
+      <div class="hs-two">
+        <div class="hs-sel hs-dd ${HS_OPEN === 'dest' ? 'open' : ''}" data-act="hs-dd" data-dd="dest">
+          <span>الوجهة</span><b>${esc(hsDestName(hs.dest))}</b><i>▾</i>
+          ${HS_OPEN === 'dest' ? `<div class="hs-menu">${HS_DESTS.map((d) => `<button type="button" class="${hs.dest === d.id ? 'on' : ''}" data-act="hs-pick" data-dd="dest" data-v="${d.id}">${esc(d.ar)}</button>`).join('')}</div>` : ''}
+        </div>
+        <div class="hs-sel hs-dd ${HS_OPEN === 'vill' ? 'open' : ''}" data-act="hs-dd" data-dd="vill">
+          <span>القرية</span><b>${esc(hsVillageName(hs.dest, hs.village))}</b><i>▾</i>
+          ${HS_OPEN === 'vill' ? `<div class="hs-menu">
+            <button type="button" class="${!hs.village ? 'on' : ''}" data-act="hs-pick" data-dd="vill" data-v="">الكل</button>
+            ${hsVillages(hs.dest).map((v) => `<button type="button" class="${hs.village === v.id ? 'on' : ''}" data-act="hs-pick" data-dd="vill" data-v="${v.id}">${esc(v.ar)}</button>`).join('')}
+          </div>` : ''}
+        </div>
+      </div>
+      <div class="hs-sel hs-dd hs-wide ${HS_OPEN === 'type' ? 'open' : ''}" data-act="hs-dd" data-dd="type">
+        <span>نوع الوحدة</span><b>${esc(hsTypeName(hs.type))}</b><i>▾</i>
+        ${HS_OPEN === 'type' ? `<div class="hs-menu">
+          <button type="button" class="${!hs.type ? 'on' : ''}" data-act="hs-pick" data-dd="type" data-v="">الكل — شاليه وفيلا</button>
+          ${UNIT_TYPES.map((t) => `<button type="button" class="${hs.type === t.id ? 'on' : ''}" data-act="hs-pick" data-dd="type" data-v="${t.id}">${esc(t.ar)}</button>`).join('')}
+        </div>` : ''}
+      </div>
+      <div class="hs-range">
+        <label class="hs-half"><span>الوصول</span><input type="date" id="hsFrom" value="${esc(hs.from)}"></label>
+        <label class="hs-half"><span>المغادرة</span><input type="date" id="hsTo" value="${esc(hs.to)}"></label>
+      </div>
+      <div class="hs-rooms">
+        <div><span>عدد الغرف</span><b id="hsRoomsLbl">${hsRoomsLabel(hs.rooms)}</b></div>
+        <div class="hs-seg">
+          ${[1, 2, 3, 4].map((n) => `<button type="button" class="${hs.rooms === n ? 'on' : ''}" data-act="hs-rooms" data-n="${n}">${n === 4 ? '+٤' : toAr(n)}</button>`).join('')}
+        </div>
+      </div>
+      <button class="hs-cta" data-act="hs-search">ابحث عن وحدات</button>
     </div>
 
-    <div class="section-title"><h2>مناطق ساحلية</h2><a class="link" href="#/search">كل العروض</a></div>
-    ${CITY_GROUPS.map((g) => `
-      <div class="city-group">
-        <div class="city-group-h"><b>${esc(g.ar)}</b><span class="tiny muted">${toAr(g.cities.length)} مناطق</span></div>
-        <div class="city-row">
-          ${g.cities.map((c) => {
-            const n = cityCount(c.id);
-            return `<button class="city-card${c.img ? '' : ' noph'}" data-act="city" data-city="${c.id}">
-              <span class="cc-ph">${I.pin}</span>
-              ${c.img ? `<img src="img/${c.img}" alt="" loading="eager" width="640" height="426" onerror="this.closest('.city-card').classList.add('noph');this.remove()">` : ''}
-              <span class="cc-body"><b>${esc(c.ar)}</b><span class="${n ? '' : 'soon'}">${n ? countLabel(n) : 'قريبًا'}</span></span>
-            </button>`;
-          }).join('')}
-        </div>
-      </div>`).join('')}
-    <p class="tiny muted" style="margin:6px 2px 0">صور المدن من ويكيميديا كومنز — <a href="#/about" style="font-weight:700">المصادر والرخص</a></p>
+    <div class="hs-quick">
+      ${HS_DESTS.map((d) => `<button class="hs-q" data-act="hs-dest" data-dest="${d.id}"><img src="img/${d.id === 'red-sea' ? 'city-gouna.jpg' : 'city-north-coast.jpg'}" alt="">${d.ar}</button>`).join('')}
+      <button class="hs-q" data-act="hs-dest" data-dest="north-coast" data-vill="marassi">مراسي</button>
+    </div>
 
-    <div class="section-title"><h2>عروض مميزة</h2></div>
-    <div class="stack">${featured.map(propCard).join('')}</div>
+    ${top ? `<a class="hs-banner" href="#/property/${top.id}">
+      ${propPhoto(top)}
+      <div class="hs-bov"></div>
+      <div class="hs-btx"><b>${esc(top.title)} — ${esc(locName(top.location))}</b>
+        <span class="hs-p">${money(top.nightly)} ج.م / ليلة</span>
+        <span class="hs-s">${esc(unitType(top) === 'villa' ? 'فيلا' : 'شاليه')} · ${toAr(top.rating)} ★ من ${toAr(top.reviews || 0)} تقييم</span></div>
+    </a>` : ''}
+
+    <div class="section-title" style="margin-top:16px"><h2>وحدات مقترحة</h2><a class="link" href="#/search">شاهد الكل</a></div>
+    <div class="hs-grid">
+      ${grid.map((p) => `<a class="hs-g" href="#/property/${p.id}">
+        <div class="hs-ph">${propPhoto(p)}
+          <span class="hs-badge">${esc(locName(p.location))}</span>
+          <span class="hs-rt">${toAr(p.rating)} ★</span>
+        </div>
+        <div class="hs-bd">
+          <div class="hs-t">${esc(p.title)}</div>
+          <div class="hs-v">${esc(unitType(p) === 'villa' ? 'فيلا' : 'شاليه')} · ${toAr(p.guests || 0)} نزلاء</div>
+          <div class="hs-pr"><b>${money(p.nightly)}</b><small>ج.م / ليلة</small></div>
+        </div>
+      </a>`).join('')}
+    </div>
 
     ${ownerCard}
 
@@ -219,7 +290,75 @@ VIEWS.home = function () {
 
     <p class="footnote">صور العقارات في هذه النسخة رسومات توضيحية من إنشاء التطبيق، ويمكن استبدالها بصور حقيقية لاحقًا.</p>
   `, { active: 'home' });
-  return { html, title: 'الرئيسية', mount: () => { const b = document.getElementById('install-banner'); if (b && installPrompt) b.style.display = 'flex'; } };
+
+  return {
+    html, title: 'الرئيسية',
+    mount: () => {
+      const b = document.getElementById('install-banner');
+      if (b && installPrompt) b.style.display = 'flex';
+      const st = hsLoad();
+      const from = document.getElementById('hsFrom');
+      const to = document.getElementById('hsTo');
+      if (from) from.addEventListener('change', () => { st.from = from.value; hsSave(st); });
+      if (to) to.addEventListener('change', () => { st.to = to.value; hsSave(st); });
+    }
+  };
+};
+
+ACTIONS['hs-dd'] = function (el) {
+  const k = el.getAttribute('data-dd') || '';
+  HS_OPEN = (HS_OPEN === k) ? '' : k;
+  render();
+};
+
+ACTIONS['hs-pick'] = function (el) {
+  const k = el.getAttribute('data-dd');
+  const v = el.getAttribute('data-v') || '';
+  const st = hsLoad();
+  if (k === 'dest') { st.dest = v; st.village = ''; }
+  else if (k === 'vill') st.village = v;
+  else if (k === 'type') st.type = v;
+  hsSave(st);
+  HS_OPEN = '';
+  render();
+};
+
+ACTIONS['hs-rooms'] = function (el) {
+  const n = Number(el.getAttribute('data-n')) || 0;
+  const st = hsLoad();
+  st.rooms = (st.rooms === n) ? 0 : n;
+  hsSave(st);
+  render();
+};
+
+ACTIONS['hs-dest'] = function (el) {
+  const st = hsLoad();
+  st.dest = el.getAttribute('data-dest') || 'north-coast';
+  st.village = el.getAttribute('data-vill') || '';
+  hsSave(st);
+  render();
+  const sheet = document.querySelector('.hs-sheet');
+  if (sheet && sheet.scrollIntoView) sheet.scrollIntoView({ behavior: 'smooth', block: 'center' });
+};
+
+ACTIONS['hs-search'] = function () {
+  const st = hsLoad();
+  const f = document.getElementById('hsFrom');
+  const tt = document.getElementById('hsTo');
+  st.from = f ? f.value : st.from;
+  st.to = tt ? tt.value : st.to;
+  HS_OPEN = '';
+  if (st.from && st.to && st.to <= st.from) { toast('تاريخ المغادرة لازم يكون بعد تاريخ الوصول'); return; }
+  hsSave(st);
+  FILTERS.region = '';
+  FILTERS.city = '';
+  FILTERS.locations = st.village ? [st.village] : hsDestLocations(st.dest, false);
+  FILTERS.type = st.type || '';
+  FILTERS.from = st.from || '';
+  FILTERS.to = st.to || '';
+  FILTERS.bedrooms = Number(st.rooms) || 0;
+  FILTERS.maxPrice = 100000;
+  go('#/search');
 };
 
 /* ---------- كروت المدن الساحلية: ١٧ مدينة في ٣ مجموعات ---------- */
@@ -267,12 +406,21 @@ const FILTERS = {
   from: '', to: '', sort: 'default'
 };
 
+/* نوع الوحدة: الحقل المخزّن لو موجود، وإلا من اسم الوحدة نفسه
+   (وحدات كتير اتسجلت من غير نوع، والاسم بيقول شاليه ولا فيلا). */
+function unitType(p) {
+  if (p.type) return p.type;
+  const t = String(p.title || '');
+  if (/^\s*فيلا/.test(t)) return 'villa';
+  if (/^\s*شاليه/.test(t)) return 'chalet';
+  return '';
+}
 function filteredProps() {
   let list = DB.properties.filter((p) => p.active);
   if (FILTERS.region) list = list.filter((p) => p.region === FILTERS.region);
   if (FILTERS.city) list = list.filter((p) => p.city === FILTERS.city);
   if (FILTERS.locations.length) list = list.filter((p) => FILTERS.locations.indexOf(p.location) > -1);
-  if (FILTERS.type) list = list.filter((p) => p.type === FILTERS.type);
+  if (FILTERS.type) list = list.filter((p) => unitType(p) === FILTERS.type);
   if (FILTERS.amenities.length) list = list.filter((p) => FILTERS.amenities.every((a) => (p.amenities || []).indexOf(a) > -1));
   if (FILTERS.bedrooms) list = list.filter((p) => p.bedrooms >= FILTERS.bedrooms);
   list = list.filter((p) => p.nightly >= FILTERS.minPrice && p.nightly <= FILTERS.maxPrice
