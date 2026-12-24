@@ -273,7 +273,7 @@ ACTIONS['booking-details'] = function (t, d) {
       <div class="kv"><span>الليلة الأولى مضمونة لك</span><b>${money(b.nightly || 0)}</b></div>
       <div class="kv"><span>ضمانك (قيمة يوم)</span><b>${money(b.guarantee)}</b></div>
       <div class="hr"></div>
-      ${b.pays.filter((x) => x.kind === 'guarantee').map((x) => `<div class="kv"><span>ضمانك — ${esc(payLabel(x.status))}</span><b>${money(x.amount)}</b></div>`).join('') || '<div class="tiny muted">ضمانك لسه ما اتدفعش — بيتدفع وقت تأكيد الحجز.</div>'}` : `
+      ${b.pays.filter((x) => x.kind === 'guarantee').map((x) => `<div class="kv"><span>ضمانك — ${esc(payLabel(x.status))}</span><b>${money(x.amount)}</b></div>`).join('') || '<div class="tiny muted">ضمانك لم يسدد بعد — بيتدفع وقت تأكيد الحجز.</div>'}` : `
       <div class="kv"><span>إيجار ${nightsWord(b.nights)}</span><b>${money(b.base != null ? b.base : b.rent - b.fee)}</b></div>
       <div class="kv"><span>مصاريف إدارية ١٠٪</span><b>${money(b.fee)}</b></div>
       <div class="kv"><span>إجمالي الحجز</span><b>${money(b.total)}</b></div>

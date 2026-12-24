@@ -209,7 +209,7 @@ function unitsGuaranteeBlock(u) {
     const state = locked ? 'locked' : (remaining === 0 ? 'funded' : 'idle');
     const badge = state === 'locked' ? ['danger', timeoutLock ? 'مقفولة — ما اتأكدش في ٢٤ ساعة' : 'مقفولة لحد السداد']
       : state === 'funded' ? ['ok', 'متاحة للعرض']
-      : ['warn', 'الضمان لسه ما اترفعش'];
+      : ['warn', 'الضمان لم يسدد بعد'];
     return `<details class="w-acc">
       <summary class="w-acc-h">
         <span style="min-width:0">

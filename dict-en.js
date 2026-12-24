@@ -86,7 +86,7 @@ const EN_DICT = {
 
   /* الكروت */
   'صورة توضيحية': 'Sample photo',
-  'مقفولة مؤقتًا — ضمان المالك مش متسدد': 'Temporarily closed — owner guarantee not settled',
+  'مقفولة مؤقتًا — الضمان لم يسدد بعد': 'Temporarily closed — guarantee not settled yet',
   'موثّق بالفحص': 'Verified by inspection',
   'لم يتم الفحص من قبل إدارة التطبيق': 'Not yet inspected by the app team',
   'متر مربع': 'sqm',
@@ -474,7 +474,9 @@ const EN_DICT = {
   "متاحة للعرض — الضمان مرفوع": "Available to list — guarantee raised",
   "مقفولة — ما اتأكدش في 24 ساعة": "Closed — not confirmed within 24 hours",
   "الوحدة مقفولة من العرض لأن حجز عليها اتلغى بعد 24 ساعة بدون تأكيدك.": "The unit is closed from listing because a booking on it was cancelled after 24 hours without your confirmation.",
-  "متاحة للعرض — الضمان لسه ما اترفعش": "Available to list — guarantee not raised yet",
+  "الضمان لم يسدد بعد": "Guarantee not settled yet",
+  "متاحة للعرض — الضمان لم يسدد بعد": "Available to list — guarantee not settled yet",
+  "ضمانك لم يسدد بعد — بيتدفع وقت تأكيد الحجز.": "Your guarantee is not settled yet — it is paid when you confirm the booking.",
   "الضمان بيترفع مع تأكيد أول حجز على الوحدة، والوحدة متاحة للعرض في الوقت ده.": "The guarantee is raised when the first booking on the unit is confirmed, and the unit is available to list until then.",
   "المحتجز فعليًا": "Actually held",
   "الناقص المطلوب سداده (خصم لم يُسدد)": "Shortfall to pay (a deduction that was not settled)",

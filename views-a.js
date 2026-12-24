@@ -30,7 +30,7 @@ function propCard(p) {
     </div>
     <div class="body">
       <h3>${esc(p.title)}</h3>
-      ${unitLocked(p) ? '<div class="small" style="margin-top:2px;color:var(--m-out);font-weight:700">مقفولة مؤقتًا — ضمان المالك مش متسدد</div>' : ''}
+      ${unitLocked(p) ? '<div class="small" style="margin-top:2px;color:var(--m-out);font-weight:700">مقفولة مؤقتًا — الضمان لم يسدد بعد</div>' : ''}
       <div class="illus">صورة توضيحية</div>
       <div style="margin-top:4px">${p.verification === 'inspected'
         ? `<span class="badge ok" style="font-size:10.5px;padding:2px 7px">✓ ${esc(CONFIG.VERIFICATION.BADGE_TEXT)}</span>`
