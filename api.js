@@ -37,7 +37,11 @@ function applyServerState(s) {
   /* أي تنبيه السيرفر قال إنه اتشال بيتشال من الجهاز في أول مزامنة.
      اللي اتعمل على الجهاز (وكان ليه أثر محلي) بيفضل، عشان مايضيعش تنبيه حقيقي. */
   const gone = new Set(s.deletedNotifs || []);
-  const localOnly = (DB.notifs || []).filter((n) => n && n.id && !known.has(n.id) && !gone.has(n.id));
+  /* تنبيه مربوط بحجز مش موجود على السيرفر = بقايا حجز اتشال (زي حجز الاختبار BK-1047)،
+     بيتشال من الجهاز. أي تنبيه تاني اتعمل على الجهاز بيفضل. */
+  const bookingIds = new Set((DB.bookings || []).map((b) => b.id));
+  const localOnly = (DB.notifs || []).filter((n) => n && n.id && !known.has(n.id) && !gone.has(n.id)
+    && !(n.bookingId && !bookingIds.has(n.bookingId)));
   DB.notifs = serverNotifs.concat(localOnly).sort((a, b) => nfTs(b.at) - nfTs(a.at)).slice(0, 300);
   BUSY = s.busy || [];
   CART = s.cart || null;
