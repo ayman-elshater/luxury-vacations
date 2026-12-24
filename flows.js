@@ -569,7 +569,7 @@ ACTIONS['save-property'] = async function () {
     amenities: amenities.length ? amenities : ['تكييف'],
     mode,
     minNights: mode === 'weeks' ? 7 : (Number(v('npMin')) || 1),
-    maxNights: mode === 'weeks' ? (Number(v('npWeeks')) || 4) * 7 : (Number(v('npMax')) || 30),
+    maxNights: mode === 'weeks' ? (Number(v('npWeeks')) || 4) * 7 : 0,
     weekStart: Number(v('npWeek')) || 5,
     maxWeeks: mode === 'weeks' ? (Number(v('npWeeks')) || 4) : 0,
     desc: 'عقار مسجّل من التطبيق. الصور توضيحية، وتُستبدل بصور العقار الحقيقية بعد ربط الخادم.',

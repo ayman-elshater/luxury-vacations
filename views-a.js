@@ -465,7 +465,6 @@ function quote(p, from, to) {
     if (nights / 7 > p.maxWeeks) return { error: `أقصى مدة ${p.maxWeeks} أسبوع` };
   } else {
     if (nights < p.minNights) return { error: `أقل مدة ${p.minNights} ليلة` };
-    if (nights > p.maxNights) return { error: `أقصى مدة ${p.maxNights} ليلة` };
   }
   const baseStay = (typeof stayBase === 'function') ? stayBase(p, from, nights) : effectiveNightly(p) * nights;
   const nightly = Math.round((baseStay / nights) * 100) / 100;   // متوسط سعر الليلة بعد أسعار الأيام
@@ -522,7 +521,7 @@ VIEWS.property = function (parts) {
 
   const ruleText = p.mode === 'weeks'
     ? `الحجز بأسابيع كاملة من ${WEEKDAYS[p.weekStart]} إلى ${WEEKDAYS[p.weekStart]}، من أسبوع وحتى ${toAr(p.maxWeeks)} أسبوع.`
-    : `الحجز بأي عدد أيام من ${toAr(p.minNights)} ليلة وحتى ${toAr(p.maxNights)} ليلة.`;
+    : `الحجز بأي عدد أيام من ${toAr(p.minNights)} ليلة، بدون حد أقصى.`;
 
   const html = shell(`
     <div class="gal">

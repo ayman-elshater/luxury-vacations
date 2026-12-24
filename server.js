@@ -417,6 +417,23 @@ function todayCairo() {
   const f = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit' });
   return f.format(new Date());
 }
+/* تاريخ عربي مختصر للتنبيهات: ٢٦ ديسمبر — ونضيف السنة لو الحجز بيعدي لسنة تانية */
+const AR_MONTHS_S = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+const AR_DIGITS_S = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
+function arNumS(v) { return String(v).replace(/[0-9]/g, (d) => AR_DIGITS_S[+d]); }
+function arDateS(iso) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || ''));
+  if (!m) return String(iso || '');
+  return arNumS(Number(m[3])) + ' ' + AR_MONTHS_S[Number(m[2]) - 1];
+}
+function arDateSpanS(from, to) {
+  const f = String(from || ''), t = String(to || '');
+  if (/^\d{4}-\d{2}-\d{2}$/.test(f) && /^\d{4}-\d{2}-\d{2}$/.test(t) && f.slice(0, 4) !== t.slice(0, 4)) {
+    return arDateS(f) + ' ' + arNumS(f.slice(0, 4)) + ' إلى ' + arDateS(t) + ' ' + arNumS(t.slice(0, 4));
+  }
+  return arDateS(f) + ' إلى ' + arDateS(t);
+}
+
 function nightsBetween(a, b) {
   return Math.round((new Date(b + 'T12:00:00Z') - new Date(a + 'T12:00:00Z')) / 86400000);
 }
@@ -445,7 +462,6 @@ function createBooking(acc, body) {
     if (p.maxWeeks && nights / 7 > p.maxWeeks) return { status: 400, error: 'أقصى مدة ' + p.maxWeeks + ' أسبوع' };
   } else {
     if (p.minNights && nights < p.minNights) return { status: 400, error: 'أقل مدة ' + p.minNights + ' ليلة' };
-    if (p.maxNights && nights > p.maxNights) return { status: 400, error: 'أقصى مدة ' + p.maxNights + ' ليلة' };
   }
   if (p.lockReason) return { status: 409, error: 'الوحدة مقفولة مؤقتًا' };
 
@@ -499,7 +515,7 @@ function createBooking(acc, body) {
     try { db.exec('ROLLBACK'); } catch (e2) {}
     return { status: 500, error: 'تعذر حفظ الحجز' };
   }
-  pushNotif(p.ownerId, 'حجز جديد ' + b.code + ' على «' + p.title + '» من ' + from + ' إلى ' + to + '.');
+  pushNotif(p.ownerId, 'حجز جديد ' + b.code + ' على «' + p.title + '» من ' + arDateSpanS(from, to) + '.');
   pushNotif(acc.id, 'تم إرسال طلب حجزك ' + b.code + ' على «' + p.title + '». بانتظار تأكيد المالك.');
   return { status: 201, booking: b };
 }
@@ -910,7 +926,7 @@ const server = http.createServer(async (req, res) => {
         guests: Number(prop.guests) || 2, scenes: Array.isArray(prop.scenes) ? prop.scenes.slice(0, 3) : [],
         amenities: Array.isArray(prop.amenities) ? prop.amenities.slice(0, 20) : [],
         mode: prop.mode === 'weeks' ? 'weeks' : 'days', minNights: Number(prop.minNights) || 1,
-        maxNights: Number(prop.maxNights) || 30, weekStart: Number(prop.weekStart) || 5, maxWeeks: Number(prop.maxWeeks) || 0,
+        maxNights: 0, weekStart: Number(prop.weekStart) || 5, maxWeeks: Number(prop.maxWeeks) || 0,
         desc: String(prop.desc || '').slice(0, 600), rating: 4.5, reviews: 0, active: true
       };
       if (clean.nightly < 200) return sendJSON(res, 400, { error: 'اكتب سعر ليلة صحيح' });

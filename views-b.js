@@ -242,7 +242,8 @@ function viewAddProperty() {
       <div id="modeDays">
         <div class="grid2">
           <label class="field"><span>أقل مدة (ليالي)</span><input id="npMin" type="number" value="1"></label>
-          <label class="field"><span>أقصى مدة (ليالي)</span><input id="npMax" type="number" value="30"></label>
+          <div class="field"><span>أقصى مدة</span><b class="small">بلا حد أقصى</b>
+            <span class="hint">أي عدد ليالي — الحجز متاح طول ما الوحدة فاضية</span></div>
         </div>
       </div>
       <div id="modeWeeks" style="display:none">
