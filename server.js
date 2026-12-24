@@ -767,12 +767,75 @@ function shareImageName(p) {
   return String(mapped || areaImageName(p));
 }
 
+/* الإعلان المسموح مشاركته: لازم يكون موجود ومنشور (active = 1).
+   لو اتشال أو مش منشور، اللينك ميعرضش إعلان تاني خالص. */
+function shareProperty(id) {
+  if (!id) return null;
+  let r;
+  try { r = db.prepare('SELECT active, data FROM properties WHERE id=?').get(id); } catch (e) { return null; }
+  if (!r || !r.active) return null;
+  try { return JSON.parse(r.data); } catch (e) { return null; }
+}
+
+const DEMO_TAG_AR = 'نسخة تجريبية، بيانات وهمية';
+const DEMO_TAG_EN = 'demo version, sample data';
+
+/* صفحة «الإعلان غير متاح» — صفحة مستقلة، مفيش تحويل ولا إعلان تاني */
+function serveUnavailable(req, res, en, base) {
+  const t = en ? {
+    title: 'Listing unavailable — Luxury Vacations',
+    head: 'This listing is not available',
+    body: 'The link points to a listing that was removed or is no longer published. No other listing is shown here.',
+    demo: 'Demo version — sample data, no real payments.',
+    cta: 'Open the app'
+  } : {
+    title: 'الإعلان غير متاح — Luxury Vacations',
+    head: 'الإعلان ده مش متاح',
+    body: 'اللينك ده لإعلان اتشال أو مش منشور دلوقتي. مفيش إعلان تاني بيتعرض هنا.',
+    demo: 'نسخة تجريبية — البيانات وهمية ومفيش أي مدفوعات حقيقية.',
+    cta: 'افتح التطبيق'
+  };
+  const desc = t.body + ' · ' + t.demo;
+  const img = base + '/icon-512.png';
+  const meta = [
+    '<meta property="og:type" content="website">',
+    '<meta property="og:site_name" content="Luxury Vacations">',
+    '<meta property="og:title" content="' + htmlEsc(t.title) + '">',
+    '<meta property="og:description" content="' + htmlEsc(desc) + '">',
+    '<meta property="og:url" content="' + htmlEsc(base + '/s/') + '">',
+    '<meta property="og:image" content="' + htmlEsc(img) + '">',
+    '<meta property="og:locale" content="' + (en ? 'en_US' : 'ar_EG') + '">',
+    '<meta name="twitter:card" content="summary">',
+    '<meta name="twitter:title" content="' + htmlEsc(t.title) + '">',
+    '<meta name="twitter:description" content="' + htmlEsc(desc) + '">',
+    '<meta name="twitter:image" content="' + htmlEsc(img) + '">',
+    '<meta name="robots" content="noindex">'
+  ].join('\n');
+  const html = '<!doctype html>\n<html lang="' + (en ? 'en' : 'ar') + '" dir="' + (en ? 'ltr' : 'rtl') + '">\n<head>\n' +
+    '<meta charset="utf-8">\n<meta name="viewport" content="width=device-width,initial-scale=1">\n' +
+    '<title>' + htmlEsc(t.title) + '</title>\n' + meta + '\n' +
+    '<style>body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;background:#f4f1ea;color:#08333c;display:flex;min-height:100vh;align-items:center;justify-content:center;padding:24px}' +
+    '.card{max-width:420px;background:#fff;border:1px solid #e3ddcf;border-radius:18px;padding:26px 22px;text-align:center;box-shadow:0 10px 30px rgba(8,51,60,.08)}' +
+    '.ic{width:56px;height:56px;border-radius:50%;background:#f4f1ea;display:flex;align-items:center;justify-content:center;margin:0 auto 14px;font-size:26px}' +
+    'h1{font-size:20px;margin:0 0 10px}p{font-size:15px;line-height:1.7;margin:0 0 14px;color:#3d5b60}' +
+    '.demo{font-size:13px;background:#fff7e6;border:1px solid #f0d9a8;color:#7a5a13;border-radius:10px;padding:10px 12px;margin:0 0 18px;line-height:1.6}' +
+    'a.btn{display:inline-block;background:#08333c;color:#fff;text-decoration:none;font-weight:600;padding:12px 22px;border-radius:12px;font-size:15px}' +
+    '.brand{font-size:12px;color:#7d8f92;margin-top:16px}</style>\n</head>\n<body>\n<div class="card">\n' +
+    '<div class="ic">🔒</div>\n<h1>' + htmlEsc(t.head) + '</h1>\n<p>' + htmlEsc(t.body) + '</p>\n' +
+    '<div class="demo">' + htmlEsc(t.demo) + '</div>\n<a class="btn" href="/">' + htmlEsc(t.cta) + '</a>\n' +
+    '<div class="brand">Luxury Vacations</div>\n</div>\n</body>\n</html>\n';
+  res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' });
+  res.end(req.method === 'HEAD' ? '' : html);
+}
+
 function serveShare(req, res, id, lang) {
   const host = String(req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0].trim();
   const proto = (String(req.headers['x-forwarded-proto'] || 'https').split(',')[0].trim() || 'https');
   const base = host ? proto + '://' + host : '';
-  const prop = id ? propertyById(id) : null;
   const en = String(lang || '').toLowerCase() === 'en';
+  const prop = shareProperty(id);
+  /* إعلان مطلوب بس مش موجود أو مش منشور: صفحة «غير متاح» — مش إعلان تاني */
+  if (id && !prop) return serveUnavailable(req, res, en, base);
   const title = prop ? String(prop.title || 'Luxury Vacations') : 'Luxury Vacations';
   const nightly = prop && prop.nightly ? Number(prop.nightly) : 0;
   const guests = prop && prop.guests ? Number(prop.guests) : 0;
@@ -784,16 +847,19 @@ function serveShare(req, res, id, lang) {
       if (guests) bits.push(guests + (guests === 1 ? ' guest' : ' guests'));
       if (nightly) bits.push(nightly.toLocaleString('en-US') + ' EGP a night');
       bits.push('booking deposit held and guaranteed');
+      bits.push(DEMO_TAG_EN);
     } else {
       if (place) bits.push(place);
       if (guests) bits.push(guests + ' أفراد');
       if (nightly) bits.push(nightly.toLocaleString('en-US') + ' ج.م / ليلة');
       bits.push('جدية الحجز محتجزة ومضمونة');
+      bits.push(DEMO_TAG_AR);
     }
   } else {
     bits.push(en
       ? 'Book a chalet or villa on the coast: the deposit is held, the owner is guaranteed, and the money moves only after handover is confirmed.'
       : 'احجز شاليه أو فيلا على الساحل: جدية الحجز محتجزة، ضمان للمالك، وتأكيد استلام قبل تحويل المبلغ.');
+    bits.push(en ? DEMO_TAG_EN : DEMO_TAG_AR);
   }
   const desc = bits.join(' · ');
   const imgName = shareImageName(prop);
