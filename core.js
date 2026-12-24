@@ -391,9 +391,9 @@ function cancelClauseText(b) {
   const o = cancelOutcome(b);
   const fi = o.fi;
   if (o.key === 'free') {
-    return 'لا يزال متبقيًا ' + toAr(fi.left) + ' يوم على الدخول (' + fmtDate(b.checkIn) + ')، وميعاد آخر يوم للإلغاء المجاني ' + fmtDate(fi.lastDay) + '. الموسم: ' + fi.season + ' — الميعاد ' + toAr(fi.days) + ' ' + dayWord(fi.days) + ' قبل الدخول.';
+    return 'لا يزال متبقيًا ' + toAr(fi.left) + ' يوم على الدخول (' + fmtDate(b.checkIn) + ')، وميعاد آخر يوم للإلغاء المجاني ' + fmtDate(fi.lastDay) + '. المواسم: ' + fi.season + ' — الميعاد ' + toAr(fi.days) + ' ' + dayWord(fi.days) + ' قبل الدخول.';
   }
-  return 'فاضل ' + toAr(Math.max(0, fi.left)) + ' يوم بس على الدخول (' + fmtDate(b.checkIn) + ')، وميعاد آخر يوم للإلغاء المجاني كان ' + fmtDate(fi.lastDay) + '. الموسم: ' + fi.season + ' — الميعاد ' + toAr(fi.days) + ' ' + dayWord(fi.days) + ' قبل الدخول.';
+  return 'فاضل ' + toAr(Math.max(0, fi.left)) + ' يوم بس على الدخول (' + fmtDate(b.checkIn) + ')، وميعاد آخر يوم للإلغاء المجاني كان ' + fmtDate(fi.lastDay) + '. المواسم: ' + fi.season + ' — الميعاد ' + toAr(fi.days) + ' ' + dayWord(fi.days) + ' قبل الدخول.';
 }
 /* ---------- جدول السداد ---------- */
 const PCFG = () => (CONFIG.PAYMENT || {});

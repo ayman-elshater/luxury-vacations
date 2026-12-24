@@ -151,7 +151,7 @@ function adminRevenueTab() {
         <b style="font-size:13.5px">إيراد التطبيق</b>
         <span class="badge info">إدارة</span>
       </div>
-      <div class="kv" style="margin-top:8px"><span>الفترة</span><b style="font-size:12.5px;text-align:end">${anDay(f.from)} — ${anDay(f.to)}</b></div>
+      <div class="kv" style="margin-top:8px"><span>الفترة</span><b style="font-size:12.5px;text-align:end">من ${anDay(f.from)} إلى ${anDay(f.to)}</b></div>
       <button class="btn ghost block sm" style="margin-top:6px" data-act="adm-dates">تغيير الفترة</button>
       <div class="row" style="gap:6px;margin-top:8px">
         ${preset('12m', 'آخر ١٢ شهر')}${preset('year', 'السنة الحالية')}${preset('summer', 'الصيف')}${preset('all', 'كل الفترة')}
@@ -197,7 +197,7 @@ function adminRevenueTab() {
       ${shown.length ? ledger : '<p class="small muted">لا توجد حجوزات في هذه الفترة.</p>'}
     </div>
 
-    <p class="footnote">كل الأرقام دي من الحجوزات المسجلة بنفس دوال داشبورد المالك: قيمة الحجز = الإقامة + ١٠٪، والإيراد = المصاريف الإدارية المتخزنة على كل حجز. الحجوزات بتتوزّع على الفترة حسب تاريخ الدخول، ولا يوجد عد مزدوج بين الشاشتين.</p>`;
+    <p class="footnote">كل هذه الأرقام من الحجوزات المسجلة بنفس دوال لوحة المالك: قيمة الحجز = الإقامة + ١٠٪، والإيراد = المصاريف الإدارية المتخزنة على كل حجز. الحجوزات بتتوزّع على الفترة حسب تاريخ الدخول، ولا يوجد عد مزدوج بين الشاشتين.</p>`;
 }
 
 VIEWS.admin = function (parts) {

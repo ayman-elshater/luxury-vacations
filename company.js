@@ -274,38 +274,20 @@
   }
 
   ACTIONS['fm-approve'] = async function (t, d) {
-    const b = booking(d.id);
-    if (!b) return;
-    const now = new Date().toISOString();
-    const o = cancelOutcome(b, { forceMajeure: true });
-    b.state = 'cancelled_tenant';
-    b.cancelPolicy = 'force';
-    b.cancelledAt = now;
-    settleCancellation(b, o, now);
-    b.cancelRequest = null;
-    b.log = b.log || [];
-    b.log.push({ at: now, text: 'وافقت الإدارة على الإلغاء بالظروف القاهرة: يُسترد للمستأجر ' + money(o.refund) + ' كاملة (شاملة المصاريف الإدارية)، ولا تعويض للمالك.' });
     try {
-      await apiReq('POST', '/api/bookings/' + b.id + '/state', { state: 'cancelled_tenant', pays: b.pays, log: b.log, cancelPolicy: 'force', cancelledAt: now, cancelRequest: null });
+      await apiReq('POST', '/api/bookings/' + encodeURIComponent(d.id) + '/cancel-decision', { decision: 'approve' });
       await apiSync();
-      toast('تمت الموافقة على الطلب — استرداد كامل');
+      toast('تمت الموافقة — استرداد كامل');
       render();
-    } catch (e) { toast(e.message || 'لا أستطيع أنفذ الموافقة'); }
+    } catch (e) { toast(e.message || 'تعذر تنفيذ الموافقة'); }
   };
 
   ACTIONS['fm-reject'] = async function (t, d) {
-    const b = booking(d.id);
-    if (!b) return;
-    const now = new Date().toISOString();
-    b.cancelRequest = null;
-    b.log = b.log || [];
-    b.log.push({ at: now, text: 'رفضت الإدارة طلب الإلغاء بالظروف القاهرة — الحجز كما هو.' });
-    pushNotif(b.tenantId, 'طلب الإلغاء بالظروف القاهرة على حجز ' + b.code + ' تم الرفض. الحجز كما هو.');
     try {
-      await apiReq('POST', '/api/bookings/' + b.id + '/state', { state: b.state, log: b.log, cancelRequest: null });
+      await apiReq('POST', '/api/bookings/' + encodeURIComponent(d.id) + '/cancel-decision', { decision: 'reject' });
       await apiSync();
       toast('تم رفض الطلب');
       render();
-    } catch (e) { toast(e.message || 'لا أستطيع أرفض الطلب'); }
+    } catch (e) { toast(e.message || 'تعذر رفض الطلب'); }
   };
 })();

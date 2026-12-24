@@ -532,7 +532,7 @@ function policyEnHtml(c, pay, fullDateEn) {
 
     <div class="card pad" style="margin-bottom:12px">
       <div class="kv" style="padding-top:0"><span>All times are in</span><b>Egypt time</b></div>
-      <div class="kv"><span>High season</span><b>May – September + official holidays</b></div>
+      <div class="kv"><span>Seasons</span><b>May – September + official holidays</b></div>
       <div class="kv"><span>Free cancellation</span><b>Up to ${c.FREE_CANCEL_DAYS_NORMAL} days before check-in</b></div>
       <div class="kv"><span>Admin fee</span><b>${c.ADMIN_FEE_PERCENT}% — non-refundable</b></div>
       <p class="tiny muted" style="margin-top:8px">The clock shown in the app is labelled "Cairo time".</p>
@@ -634,7 +634,7 @@ VIEWS.policy = function () {
 
     <div class="card pad" style="margin-bottom:12px">
       <div class="kv" style="padding-top:0"><span>المواعيد كلها بتوقيت</span><b>مصر</b></div>
-      <div class="kv"><span>الموسم العالي</span><b>مايو – سبتمبر + الأعياد الرسمية</b></div>
+      <div class="kv"><span>المواسم</span><b>مايو – سبتمبر + الأعياد الرسمية</b></div>
       <div class="kv"><span>إلغاء مجاني</span><b>حتى ${toAr(c.FREE_CANCEL_DAYS_NORMAL)} أيام قبل الدخول</b></div>
       <div class="kv"><span>المصاريف الإدارية</span><b>${toAr(c.ADMIN_FEE_PERCENT)}٪ — لا تُرد</b></div>
       <p class="tiny muted" style="margin-top:8px">الساعة اللي بتظهر لك في التطبيق مكتوب جانبها «${esc(c.TZ_LABEL)}».</p>
@@ -665,7 +665,7 @@ VIEWS.policy = function () {
     <div class="card pad">
       <p class="small" style="line-height:1.9;margin:0">
         إجمالي الحجز = عدد الليالي × (سعر ليلة المالك + ${toAr(c.ADMIN_FEE_PERCENT)}٪ مصاريف إدارية).
-        في <b>الصيف (مايو – سبتمبر)</b> — والموسم بيتحدد بتاريخ الوصول:
+        في <b>الصيف (مايو – سبتمبر)</b> — وتُحدَّد المواسم بتاريخ الوصول:
       </p>
       <div class="kv"><span>عند الحجز</span><b>جدية = سعر ليلة واحدة شامل الـ${toAr(c.ADMIN_FEE_PERCENT)}٪</b></div>
       <div class="kv"><span>قبل ${toAr(pay.MILESTONE_1_DAYS_BEFORE)} يوم من الدخول</span><b>يوصل المدفوع ${toAr(pay.MILESTONE_1_PCT)}٪ من الإجمالي</b></div>

@@ -40,7 +40,7 @@ function usSettingsHtml(p) {
         <button type="button" class="btn ghost sm" data-act="us-add-range" data-kind="holidays">+ عيد</button>
       </div>
       <div id="usHolidays">${holidays.map((r, i) => usRangeRow('holidays', r, i)).join('') || '<p class="tiny muted">لا يوجد أعياد مسجلة.</p>'}</div>
-      <p class="tiny muted" style="margin-top:6px">الترتيب: العيد يغلب الموسم، والموسم يغلب سعر الويك إند، والويك إند يغلب الأساسي.</p>
+      <p class="tiny muted" style="margin-top:6px">الترتيب: العيد يغلب المواسم، والمواسم تغلب سعر الويك إند، والويك إند يغلب الأساسي.</p>
     </div>
 
     <div class="card pad flat" style="margin-top:10px">

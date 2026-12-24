@@ -498,7 +498,7 @@ ACTIONS['tenant-cancel'] = function (t, d) {
         root.querySelector('#doTCancel').textContent = kind === 'force' ? 'ابعت الطلب للإدارة' : 'تأكيد الإلغاء';
       });
 
-      root.querySelector('#doTCancel').addEventListener('click', () => {
+      root.querySelector('#doTCancel').addEventListener('click', async () => {
         if (!root.querySelector('#cAgree').checked) { toast('فعّل الإقرار الأول'); return; }
         const now = new Date().toISOString();
         b.log = b.log || [];
@@ -507,10 +507,14 @@ ACTIONS['tenant-cancel'] = function (t, d) {
           const paid = tenantPaid(b);
           b.cancelRequest = { kind: 'force_majeure', at: now, by: me().id, status: 'pending' };
           b.log.push({ at: now, text: 'طلب المستأجر إلغاء بظروف قاهرة — بانتظار قرار الإدارة (استرداد كامل ١٠٠٪ في حال الموافقة).' });
-          (DB.users || []).filter((x) => x.role === 'admin').forEach((adm) => {
-            pushNotif(adm.id, `طلب إلغاء بظروف قاهرة على حجز ${b.code} — «${p.title}». في حال الموافقة، يُسترد للمستأجر المبلغ كامل ${money(paid)} شاملة المصاريف الإدارية.`);
-          });
-          pushBooking(b); saveDB(); closeSheet(); toast('تم إرسال الطلب للإدارة'); render();
+          saveDB();
+          try {
+            await apiReq('POST', '/api/bookings/' + encodeURIComponent(b.id) + '/cancel-request', { kind: 'force_majeure' });
+            await apiSync();
+            closeSheet(); toast('تم إرسال الطلب للإدارة'); render();
+          } catch (e) {
+            closeSheet(); toast(e.message || 'تعذر إرسال الطلب للإدارة'); render();
+          }
           return;
         }
 

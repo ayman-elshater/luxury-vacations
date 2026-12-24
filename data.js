@@ -238,7 +238,7 @@ function seedData() {
       scenes: ['beach', 'pool', 'sunset'], amenities: ['مسبح', 'شاطئ خاص', 'تكييف', 'واي فاي', 'مطبخ مجهز', 'شرفة بحرية'],
       photo: 'marassi-marina-1',
       mode: 'days', minNights: 1, maxNights: 30, weekStart: 5, maxWeeks: 0,
-      desc: 'شاليه فيو بحر مباشر داخل قرية سياحية مسورة، شاطئ خاص ورمال ناعمة، مناسب للعائلات. الصور توضيحية ويمكن استبدالها بصور العقار الحقيقية.',
+      desc: 'شاليه بإطلالة مباشرة على البحر داخل قرية سياحية مسوّرة، بشاطئ خاص ورمال ناعمة، ومناسب للعائلات. الصور توضيحية ويمكن استبدالها بصور العقار الحقيقية.',
       rating: 4.8, reviews: 34, active: true
     },
     {
@@ -256,7 +256,7 @@ function seedData() {
       scenes: ['beach', 'dunes', 'night'], amenities: ['شاطئ خاص', 'تكييف', 'مطبخ مجهز', 'ألعاب أطفال'],
       photo: 'alamein-beach',
       mode: 'days', minNights: 2, maxNights: 21, weekStart: 5, maxWeeks: 0,
-      desc: 'شاليه على الشاطئ مباشرة، هادي ومناسب للأطفال، على بعد خطوات من الماء.',
+      desc: 'شاليه على الشاطئ مباشرة، هادئ ومناسب للأطفال، على بعد خطوات من الماء.',
       rating: 4.6, reviews: 47, active: true
     },
     {
@@ -274,7 +274,7 @@ function seedData() {
       scenes: ['dunes', 'beach', 'sunset'], amenities: ['تكييف', 'مطبخ مجهز', 'واي فاي', 'موقف سيارات'],
       photo: 'alamein-umbrellas',
       mode: 'days', minNights: 1, maxNights: 30, weekStart: 5, maxWeeks: 0,
-      desc: 'شاليه هادي في العلمين الجديدة، قريب من الشاطئ وأبراج العلمين، أسعار مناسبة للعائلات.',
+      desc: 'شاليه هادئ في العلمين الجديدة، قريب من الشاطئ وأبراج العلمين، بأسعار مناسبة للعائلات.',
       rating: 4.3, reviews: 29, active: true
     },
     {
@@ -328,7 +328,7 @@ function seedData() {
       scenes: ['pool', 'night', 'beach'], amenities: ['مسبح خاص', 'واي فاي', 'تكييف', 'مطبخ مجهز', 'موقف سيارات'],
       photo: 'city-sharm',
       mode: 'days', minNights: 2, maxNights: 30, weekStart: 5, maxWeeks: 0,
-      desc: 'فيلا على بحيرات الجونة بمسبح خاص، هادية وقريبة من المارينا.',
+      desc: 'فيلا على بحيرات الجونة بمسبح خاص، هادئة وقريبة من المارينا.',
       rating: 4.8, reviews: 37, active: true
     },
     {
@@ -337,7 +337,7 @@ function seedData() {
       scenes: ['sunset', 'beach', 'night'], amenities: ['تكييف', 'واي فاي', 'مطبخ مجهز'],
       photo: 'city-north-coast',
       mode: 'days', minNights: 1, maxNights: 30, weekStart: 5, maxWeeks: 0,
-      desc: 'شاليه هادي على كورنيش السويس، مناسب للعائلات والأسعار اقتصادية.',
+      desc: 'شاليه هادئ على كورنيش السويس، مناسب للعائلات وبأسعار اقتصادية.',
       rating: 4.0, reviews: 15, active: true
     },
     {

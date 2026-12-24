@@ -207,6 +207,20 @@ function propertyById(id) {
   const r = db.prepare('SELECT data FROM properties WHERE id=?').get(id);
   return r ? JSON.parse(r.data) : null;
 }
+/* المدفوع من المستأجر فعلًا في حجز (جدية + مصاريف + أي دفعات) */
+function forcePaid(b) {
+  return (b.pays || []).filter((x) => ['deposit', 'fee', 'balance', 'm1', 'm2', 'full'].indexOf(x.kind) > -1)
+    .reduce((s, x) => s + (x.amount || 0), 0);
+}
+/* تسوية الظروف القاهرة: استرداد ١٠٠٪ شامل المصاريف الإدارية، ولا شيء للمالك */
+function forceSettle(b, at) {
+  const paid = forcePaid(b);
+  const out = (b.pays || []).filter((x) => x.kind === 'guarantee').map((x) => Object.assign({}, x, { status: 'returned' }));
+  if (paid > 0) out.push({ kind: 'refund', amount: paid, status: 'refunded', ref: 'cancel-' + b.id, at: at });
+  b.pays = out;
+  return paid;
+}
+
 function bookingsFor(acc) {
   let rows;
   if (acc.role === 'admin') rows = db.prepare('SELECT data FROM bookings ORDER BY created_at DESC').all();
@@ -1304,6 +1318,55 @@ const server = http.createServer(async (req, res) => {
       const out = updateBookingState(acc, id, body);
       if (out.error) return sendJSON(res, out.status, { error: out.error });
       return sendJSON(res, 200, { ok: true, booking: out.booking });
+    }
+
+    /* طلب إلغاء بالظروف القاهرة: المستأجر يبعته، والقرار للإدارة، ومحفوظ على السيرفر
+       عشان الأدمن يشوفه من أي جهاز. */
+    if (p.startsWith('/api/bookings/') && p.endsWith('/cancel-request') && req.method === 'POST') {
+      const id = p.slice('/api/bookings/'.length, -'/cancel-request'.length);
+      const row = db.prepare('SELECT * FROM bookings WHERE id=?').get(id);
+      if (!row) return sendJSON(res, 404, { error: 'الحجز غير موجود' });
+      const b = JSON.parse(row.data);
+      if (b.tenantId !== acc.id) return sendJSON(res, 403, { error: 'الحجز ليس لك' });
+      if (b.cancelRequest && b.cancelRequest.status === 'pending') return sendJSON(res, 409, { error: 'الطلب مُرسَل بالفعل وبانتظار قرار الإدارة' });
+      const at = nowISO();
+      b.cancelRequest = { kind: 'force_majeure', at: at, by: acc.id, status: 'pending' };
+      b.log = b.log || [];
+      b.log.push({ at: at, text: 'طلب المستأجر إلغاء بظروف قاهرة — بانتظار قرار الإدارة (استرداد كامل ١٠٠٪ في حال الموافقة).' });
+      db.prepare('UPDATE bookings SET data=? WHERE id=?').run(JSON.stringify(b), id);
+      const paid = forcePaid(b);
+      db.prepare("SELECT id FROM accounts WHERE role='admin'").all().forEach((a) => {
+        pushNotif(a.id, 'طلب إلغاء بظروف قاهرة على حجز ' + b.code + ' — المبلغ المدفوع ' + paid + ' ج.م. راجعه من لوحة الإدارة.', { kind: 'force', link: '#/admin' });
+      });
+      return sendJSON(res, 200, { ok: true, booking: b });
+    }
+
+    /* قرار الإدارة في طلب الظروف القاهرة */
+    if (p.startsWith('/api/bookings/') && p.endsWith('/cancel-decision') && req.method === 'POST') {
+      if (acc.role !== 'admin') return sendJSON(res, 403, { error: 'القرار للإدارة فقط' });
+      const id = p.slice('/api/bookings/'.length, -'/cancel-decision'.length);
+      const row = db.prepare('SELECT * FROM bookings WHERE id=?').get(id);
+      if (!row) return sendJSON(res, 404, { error: 'الحجز غير موجود' });
+      const b = JSON.parse(row.data);
+      const body = await readBody(req);
+      const at = nowISO();
+      b.log = b.log || [];
+      if (body.decision === 'approve') {
+        const paid = forceSettle(b, at);
+        b.state = 'cancelled_tenant';
+        b.cancelPolicy = 'force';
+        b.cancelledAt = at;
+        b.cancelRequest = null;
+        b.log.push({ at: at, text: 'وافقت الإدارة على الإلغاء بالظروف القاهرة: يُسترد للمستأجر ' + paid + ' ج.م كاملة (شاملة المصاريف الإدارية)، ولا تعويض للمالك.' });
+        if (b.tenantId) pushNotif(b.tenantId, 'وافقت الإدارة على طلب إلغاء حجزك ' + b.code + ' بظروف قاهرة. سيُسترد لك المبلغ كامل ' + paid + ' ج.م (جدية الحجز + المصاريف الإدارية).', { kind: 'cancel', link: '#/booking/' + b.id });
+        if (b.ownerId) pushNotif(b.ownerId, 'وافقت الإدارة على إلغاء حجز ' + b.code + ' بظروف قاهرة. المبلغ يُسترد للمستأجر كاملًا، ولا تعويض لك.', { kind: 'cancel', link: '#/booking/' + b.id });
+      } else {
+        b.cancelRequest = null;
+        b.log.push({ at: at, text: 'رفضت الإدارة طلب الإلغاء بالظروف القاهرة — الحجز كما هو.' });
+        if (b.tenantId) pushNotif(b.tenantId, 'رفضت الإدارة طلب الإلغاء بالظروف القاهرة على حجز ' + b.code + '. الحجز كما هو.', { kind: 'cancel', link: '#/booking/' + b.id });
+      }
+      db.prepare('UPDATE bookings SET state=?, data=? WHERE id=?').run(b.state, JSON.stringify(b), id);
+      return sendJSON(res, 200, { ok: true, booking: b });
     }
 
     if (p === '/api/properties' && req.method === 'POST') {
