@@ -491,13 +491,14 @@ VIEWS.policy = function () {
     <div class="card pad">
       <p class="small" style="line-height:1.9;margin:0">
         إجمالي الحجز = عدد الليالي × (سعر ليلة المالك + ${toAr(c.ADMIN_FEE_PERCENT)}٪ مصاريف إدارية).
-        في <b>الصيف (مايو – سبتمبر)</b>:
+        في <b>الصيف (مايو – سبتمبر)</b> — والموسم بيتحدد بتاريخ الوصول:
       </p>
       <div class="kv"><span>عند الحجز</span><b>جدية = سعر ليلة واحدة شامل الـ${toAr(c.ADMIN_FEE_PERCENT)}٪</b></div>
       <div class="kv"><span>قبل ${toAr(pay.MILESTONE_1_DAYS_BEFORE)} يوم من الدخول</span><b>يوصل المدفوع ${toAr(pay.MILESTONE_1_PCT)}٪ من الإجمالي</b></div>
       <div class="kv"><span>قبل ${toAr(pay.MILESTONE_2_DAYS_BEFORE)} أيام من الدخول</span><b>يوصل المدفوع ${toAr(pay.MILESTONE_2_PCT)}٪ (سداد كامل)</b></div>
       <div class="kv"><span>باقي السنة</span><b>${toAr(100)}٪ من الإجمالي عند الحجز</b></div>
-      <div class="kv"><span>أي ليلة في إجازة رسمية</span><b>${toAr(100)}٪ عند الحجز — العيد يغلب الصيف</b></div>
+      <div class="kv"><span>حجز في الصيف فيه إجازة رسمية</span><b>برضه ${toAr(pay.MILESTONE_1_PCT)}٪ قبل ${toAr(pay.MILESTONE_1_DAYS_BEFORE)} يوم و${toAr(pay.MILESTONE_2_PCT)}٪ قبل ${toAr(pay.MILESTONE_2_DAYS_BEFORE)} أيام — الصيف يغلب الإجازة</b></div>
+      <div class="kv"><span>إجازة رسمية في حجز برّه الصيف</span><b>${toAr(100)}٪ عند الحجز</b></div>
       <p class="small" style="line-height:1.9;margin-top:8px">
         أي ميعاد فات وقت الحجز يبقى مستحق فورًا مع الحجز، ولو جدية الحجز لوحدها غطّت ${toAr(pay.MILESTONE_1_PCT)}٪ بتتخطى المرحلة الأولى.
         الحجز يبقى <b>مؤكد نهائي</b> عند ${toAr(100)}٪ بس، وقبل كده «بانتظار السداد».
@@ -515,7 +516,7 @@ VIEWS.policy = function () {
 
     <div class="section-title"><h2>الإجازات الرسمية ٢٠٢٧</h2></div>
     <div class="card pad">
-      <p class="small muted" style="margin-bottom:6px">أي حجز فيه ليلة واقعة في إجازة = ١٠٠٪ من الإجمالي عند الحجز، حتى لو الحجز في الصيف.</p>
+      <p class="small muted" style="margin-bottom:6px">أي ليلة واقعة في إجازة رسمية في حجز برّه الصيف = ١٠٠٪ من الإجمالي عند الحجز. الحجز اللي بيبدأ في الصيف بيمشي ٥٠/٥٠ حتى لو فيه إجازة.</p>
       ${(CONFIG.PAYMENT.HOLIDAY_DATES || []).map((h) => `<div class="kv" style="padding:6px 0"><span>${esc(h.name || 'إجازة رسمية')}${h.tentative ? ' <span class="badge warn" style="font-size:10px;padding:2px 6px">مبدئي — حسب رؤية الهلال</span>' : ''}</span><b style="font-weight:700">${fmtDate(h.date || h)}</b></div>`).join('')}
     </div>
 

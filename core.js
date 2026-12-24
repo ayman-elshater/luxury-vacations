@@ -291,6 +291,14 @@ function bookingHoliday(from, nights) {
   }
   return null;
 }
+/* الموسم اللي بيحكم جدول السداد: بتاريخ الوصول.
+   الدخول في مايو–سبتمبر = صيف (٥٠/٥٠) حتى لو الحجز فيه إجازة رسمية أو طال لحد أكتوبر.
+   الدخول قبل مايو أو بعد سبتمبر = ١٠٠٪ عند الحجز، ولو فيه ليلة في إجازة برضه ١٠٠٪. */
+function summerStay(from) {
+  const c = CONFIG.PAYMENT || {};
+  const m = Number(String(from || '').slice(5, 7));
+  return (c.SUMMER_MONTHS || [5, 6, 7, 8, 9]).indexOf(m) > -1;
+}
 function seasonOf(iso) {
   const c = CONFIG.PAYMENT || {};
   const h = holidayOn(iso);
@@ -388,7 +396,7 @@ function paySchedule(from, nights, nightly) {
   const fee = adminFee(nightly, nights);               // ١٠٪ من إجمالي الإقامة
   const total = r2(base + fee);                        // إجمالي الحجز
   const hol = bookingHoliday(from, nights);
-  const summer = !hol && seasonOf(from).high;   // العيد يغلب الصيف: ١٠٠٪ عند الحجز
+  const summer = summerStay(from);   // الصيف يغلب الإجازة: ٥٠/٥٠ حسب تاريخ الوصول
   const today = todayCairo();
   const steps = [];
   const add = (key, label, amount, due) => {
