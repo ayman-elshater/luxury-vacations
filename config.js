@@ -19,13 +19,6 @@ const CONFIG = {
     ENABLED: true
   },
 
-  /* رسوم فحص العقار — خدمة اختيارية يدفعها المالك لو حب يزوّد ثقة المستأجرين.
-     مش شرط للعرض ولا للحجز. القيمة الحالية ١٠٠٠ ج.م للعقار. */
-  INSPECTION_FEE_EGP: 1000,
-
-  /* نص يظهر بجوار الرسوم في الواجهة */
-  INSPECTION_FEE_NOTE: 'خدمة اختيارية لزيادة ثقة المستأجر',
-
   /* نسبة تُضاف على قيمة ليلة واحدة لحساب جدية الحجز */
   BOOKING_DEPOSIT_PERCENT: 10,
 
@@ -108,10 +101,5 @@ const CONFIG = {
     MILESTONE_1_DAYS_BEFORE: 30,
     MILESTONE_2_PCT: 100,
     MILESTONE_2_DAYS_BEFORE: 7
-  },
-  VERIFICATION: {
-    BADGE_TEXT: 'موثّق بالفحص',
-    UNVERIFIED_TEXT: 'لم يتم الفحص من قبل إدارة التطبيق',
-    MEANING: 'مفتش من Luxury Vacations زار العقار وتأكد إنه موجود ومطابق للوصف.'
   }
 };

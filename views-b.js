@@ -168,10 +168,7 @@ VIEWS.owner = function (parts) {
               <div style="font-weight:800">${esc(p.title)}</div>
               <div class="small muted"><span>${esc(locName(p.location))}</span> · <span>${activeOffer(p) ? `<s>${money(p.nightly)}</s> <b style="color:var(--m-in)">${money(activeOffer(p).price)}</b>` : money(p.nightly)} / الليلة</span> · <span>${fmt(p.area)} م²</span></div>
               ${activeOffer(p) ? `<div class="tiny" style="color:var(--m-in);margin-top:2px"><span>عرض ساري لحد ${fmtDateShort(activeOffer(p).to)}</span> · <span>أقل مدة ${activeOffer(p).minNights} ليلة</span></div>` : ''}
-              <div style="margin-top:4px">${p.verification === 'inspected'
-                ? `<span class="badge ok" style="font-size:10px;padding:2px 6px">✓ ${esc(CONFIG.VERIFICATION.BADGE_TEXT)}</span>`
-                : `<span class="unverified">${esc(CONFIG.VERIFICATION.UNVERIFIED_TEXT)}</span>`}
-                ${unitLocked(p) ? `<span class="badge danger" style="font-size:10px;padding:2px 6px">مقفولة لحد السداد</span>` : ''}</div>
+              <div style="margin-top:4px">${unitLocked(p) ? `<span class="badge danger" style="font-size:10px;padding:2px 6px">مقفولة لحد السداد</span>` : ''}</div>
             </div>
             <div style="display:flex;flex-direction:column;gap:6px">
               <a class="btn ghost sm" href="#/property/${p.id}">عرض</a>
@@ -309,7 +306,7 @@ VIEWS.account = function () {
 
       ${u.role === 'admin' ? `<a class="card pad" href="#/admin" style="color:inherit;display:flex;align-items:center;gap:10px;border:1px solid var(--sea-500);background:var(--card)">
         <span style="width:38px;height:38px;border-radius:12px;background:var(--sea-800);color:#fff;display:grid;place-items:center;flex:0 0 auto">${I.check}</span>
-        <span style="flex:1;min-width:0"><span style="font-weight:800;display:block">لوحة الإدارة</span><span class="tiny muted">الإيرادات والتحليلات · الحجوزات · الفحص · الهويات</span></span>
+        <span style="flex:1;min-width:0"><span style="font-weight:800;display:block">لوحة الإدارة</span><span class="tiny muted">الإيرادات والتحليلات · الحجوزات · الهويات</span></span>
         <span class="muted">›</span>
       </a>` : ''}
 
@@ -405,8 +402,7 @@ VIEWS.about = function () {
         <li><b>بطاقة الدفع:</b> رقم الكارت ما بيتخزنش ولا بيتبعت لسيرفر التطبيق. بيتدخل جوه صفحة البوابة فقط.</li>
         <li><b>بطاقة الرقم القومي:</b> بتترفع كصورة. في النسخة دي محفوظة على جهازك فقط. في التشغيل الحقيقي: مشفرة عند التخزين (at rest)، مساحة خاصة مش public، والوصول للمالك والإدارة فقط، ومن غير تسجيل في اللوجز.</li>
         <li><b>التوقيع الإلكتروني:</b> سجل قبول بالاسم والوقت. مش توقيع موثق قانونيًا زي توقيع مصر الرقمية.</li>
-        <li><b>الشارة «موثّق»:</b> مش مفتاح بتفعّله، ده مسار: طلب من المالك ← دفع رسوم الفحص (${money(CONFIG.INSPECTION_FEE_EGP)} حاليًا) ← تعيين مفتش ← تسجيل الزيارة ← الشارة تتفعّل. قبل كده العقار بيظهر عادي بدون شارة.</li>
-        <li><b>الصور:</b> صور حقيقية (مقدَّمة من صاحب المشروع أو صور مرخصة)، ومكتوب عليها «صورة توضيحية» لحد ما تتحول لصور العقارات الحقيقية.</li>
+                <li><b>الصور:</b> صور حقيقية (مقدَّمة من صاحب المشروع أو صور مرخصة)، ومكتوب عليها «صورة توضيحية» لحد ما تتحول لصور العقارات الحقيقية.</li>
         <li><b>إنستاباي:</b> رقم استلام للمالك فقط، وليس وسيلة تحصيل من المستأجر.</li>
       </ul>
     </div>

@@ -127,14 +127,6 @@ function walletOf(userId) {
     });
   });
 
-  // رسوم الفحص على المالك
-  if (isOwnerRole) {
-    DB.inspections.filter((r) => r.ownerId === userId && r.status !== 'unpaid').forEach((r) => {
-      availParts.push({ v: r.fee, label: 'رسوم فحص', neg: true });
-      rows.push({ at: r.paidAt || r.requestedAt, booking: '—', property: (prop(r.propertyId) || {}).title || '', label: 'رسوم فحص', amount: r.fee, dir: 'out' });
-    });
-  }
-
   const withdrawals = (DB.withdrawals || []).filter((w) => w.userId === userId);
   const withdrawn = withdrawals.filter((w) => w.status !== 'rejected').reduce((s, w) => s + w.amount, 0);
   if (withdrawn) availParts.push({ v: withdrawn, label: 'مسحوب', neg: true });
@@ -345,8 +337,8 @@ VIEWS.wallet = function () {
 
       <div class="note info small" style="margin-top:12px">
         ${w.isOwnerRole
-          ? 'كل الأرقام دي من عمليات التطبيق نفسها: إيجار الليالي، جدية الحجز المحتجزة لك، التعويض، ضمان وحدتك، ورسوم الفحص. مفيش أي مصاريف ولا عمولة على المالك.'
-          : 'كل الأرقام دي محسوبة من عمليات التطبيق نفسها: جدية الحجز (ليلة + ١٠٪)، الاسترداد، التعويض، ضمان الوحدة، ورسوم الفحص. مفيش عمولة ولا رسوم مضافة.'}
+          ? 'كل الأرقام دي من عمليات التطبيق نفسها: إيجار الليالي، جدية الحجز المحتجزة لك، التعويض، وضمان وحدتك. مفيش أي مصاريف ولا عمولة على المالك.'
+          : 'كل الأرقام دي محسوبة من عمليات التطبيق نفسها: جدية الحجز (ليلة + ١٠٪)، الاسترداد، التعويض، وضمان الوحدة. مفيش عمولة ولا رسوم مضافة.'}
         التحويل الفعلي محتاج بوابة دفع مرخصة، وطلب السحب هنا بيتسجل كطلب.
       </div>
     `, { active: 'wallet', back: true, title: 'المحفظة' }),

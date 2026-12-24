@@ -49,7 +49,6 @@ const EN_RULES = [
   [/^مالك العقار · عضو منذ (.+)$/, (m, a) => 'Property owner · Member since ' + a],
   [/^جدية الحجز: قيمة الليلة الأولى \+ (\S+) مصاريف إدارية للتطبيق\. المصاريف الإدارية لا تُسترد في أي حال من الأحوال\.?$/,
     (m, a) => 'Deposit: the first night price + ' + a + ' app admin fee. The admin fee is never refundable.'],
-  [/^آخر فحص: (.+)$/, (m, a) => 'Inspected on ' + a],
   [/^الحجوزات \((\S+)\)$/, (m, a) => 'Bookings (' + a + ')'],
   [/^عقاراتي \((\S+)\)$/, (m, a) => 'My listings (' + a + ')'],
   [/^(\S+) تنبيهات جديدة$/, (m, a) => a + ' new notifications'],
@@ -97,7 +96,6 @@ const EN_RULES = [
   [/^حجز بأي عدد أيام$/, () => 'Any number of nights'],
   [/^(\S+) ج\.م$/, (m, a) => 'EGP ' + a],
   [/^[\u200e\u200f]*[−-]?(\S+)٪$/, (m, a) => '-' + a + '%'],
-  [/^[✓✔]?\s*موثّق بالفحص$/, () => '✓ Verified by inspection'],
   [/^(\S+) · (\S+) تقييم$/, (m, a, b) => a + ' · ' + b + ' reviews']
 ];
 
@@ -242,7 +240,6 @@ EN_RULES.unshift(
   [/^(\S+) ليالي × (.+)$/, (m, a, b) => a + ' nights × ' + b],
   [/^(\S+) ليلة × (.+)$/, (m, a, b) => a + (a === '1' ? ' night × ' : ' nights × ') + b],
   [/^(.+) — مستحق مع الحجز$/, (m, a) => tEnDeep(a) + ' — due at booking'],
-  [/^بعد خصم (\S+) رسوم فحص$/, (m, a) => 'after ' + a + ' inspection fees'],
   [/^(.+) — Luxury Vacations$/, (m, a) => tEnDeep(a) + ' — Luxury Vacations'],
   [/^Luxury Vacations — حجز شاليهات وفيلات$/, () => 'Luxury Vacations — Chalet and villa booking'],
   [/^مصاريف إدارية (\S+) مرتجعة \((.+)\) — (.+)$/, (m, a, b, c) => 'Admin fee ' + pct(a) + ' refunded (' + tEnDeep(b) + ') — ' + tEnDeep(c)],
@@ -264,7 +261,6 @@ EN_RULES.unshift(
   [/^جدية حجز محوّلة لك — (.+)$/, (m, a) => 'Booking deposit transferred to you — ' + tEnDeep(a)],
   [/^جدية حجز محتجزة — (.+)$/, (m, a) => 'Booking deposit held — ' + tEnDeep(a)],
   [/^جدية حجز رجعت للمستأجر — (.+)$/, (m, a) => 'Booking deposit refunded to the tenant — ' + tEnDeep(a)],
-  [/^رسوم فحص — (.+)$/, (m, a) => 'Inspection fee — ' + tEnDeep(a)],
   [/^مصاريف إدارية (\S+) دفعها المستأجر للتطبيق — اتردّت للمستأجر \((.+)\) — (.+)$/,
     (m, a, b, c) => 'Admin fee ' + pct(a) + ' paid by the tenant to the app — refunded to the tenant (' + tEnDeep(b) + ') — ' + tEnDeep(c)],
   [/^مصاريف إدارية (\S+) دفعها المستأجر للتطبيق — (.+)$/,

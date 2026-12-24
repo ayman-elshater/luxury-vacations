@@ -669,63 +669,6 @@ ACTIONS['save-property'] = async function () {
 };
 
 
-/* ---------- طلب فحص العقار (خدمة مدفوعة) ---------- */
-ACTIONS['request-inspection'] = function (t, d) {
-  const p = prop(d.id);
-  if (!p) return;
-  const u = me();
-  if (!u || u.id !== p.ownerId) { toast('الفحص بيتطلب من مالك العقار'); return; }
-  let r = inspFor(p.id);
-  const fee = CONFIG.INSPECTION_FEE_EGP;
-
-  const goPay = (req) => {
-    const it = payIntent({ kind: 'inspection', amount: req.fee, label: 'رسوم فحص — ' + p.title });
-    checkoutSheet({
-      intent: it,
-      onDone: () => {
-        req.status = 'paid';
-        req.paidAt = new Date().toISOString();
-        req.intentId = it.id;
-        req.inspector = 'طارق منصور';
-        saveDB();
-        pushNotif('u-admin', `طلب فحص مدفوع: «${p.title}» — ${money(req.fee)}. مطلوب زيارة المفتش.`);
-        toast('تم دفع رسوم الفحص، المفتش هيتواصل معاك');
-        render();
-      }
-    });
-  };
-
-  if (r && r.status === 'unpaid') { goPay(r); return; }
-
-  openSheet(`${sheetHead('طلب فحص العقار', p.title)}
-    <div class="card pad flat">
-      <div class="kv"><span>رسوم الفحص</span><b>${money(fee)}</b></div>
-      <div class="kv"><span>تُدفع من</span><b>المالك</b></div>
-      <div class="kv"><span>طريقة الدفع</span><b>عبر بوابة الدفع (محاكاة)</b></div>
-    </div>
-    <div class="note info small" style="margin-top:10px">
-      الفحص اختياري: عقارك بيظهر ويتحجز عادي من غيره. لو حبيت تزوّد ثقة المستأجرين، بعد دفع الرسوم يتم تعيين مفتش،
-      وبعد زيارة العقار وتسجيلها تتفعّل شارة <b>«${esc(CONFIG.VERIFICATION.BADGE_TEXT)}»</b> على الإعلان.
-    </div>
-    <div class="row" style="gap:8px;margin-top:12px">
-      <button class="btn ghost" style="flex:1" data-act="close-sheet">إلغاء</button>
-      <button class="btn" style="flex:1.4" id="payInsp">ادفع ${money(fee)} واطلب الفحص</button>
-    </div>`, {
-    onMount: (root) => {
-      root.querySelector('#payInsp').addEventListener('click', () => {
-        const req = r && r.status !== 'completed' && r.status !== 'failed' ? r : {
-          id: uid('ins'), propertyId: p.id, ownerId: p.ownerId, status: 'unpaid', fee,
-          intentId: null, inspector: '', requestedAt: new Date().toISOString(), paidAt: null, visitAt: null, notes: ''
-        };
-        if (DB.inspections.indexOf(req) === -1) DB.inspections.unshift(req);
-        saveDB();
-        closeSheet();
-        goPay(req);
-      });
-    }
-  });
-};
-
 /* ---------- سداد مرحلة من جدول السداد ---------- */
 ACTIONS['pay-step'] = function (t, d) {
   const b = booking(d.id);

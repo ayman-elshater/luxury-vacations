@@ -239,8 +239,7 @@ function seedData() {
       photo: 'marassi-marina-1',
       mode: 'days', minNights: 1, maxNights: 30, weekStart: 5, maxWeeks: 0,
       desc: 'شاليه فيو بحر مباشر داخل قرية سياحية مسورة، شاطئ خاص ورمال ناعمة، مناسب للعائلات. الصور توضيحية ويمكن استبدالها بصور العقار الحقيقية.',
-      rating: 4.8, reviews: 34, active: true,
-      verification: 'inspected', inspectedAt: '2026-11-02T09:00:00.000Z'
+      rating: 4.8, reviews: 34, active: true
     },
     {
       id: 'p2', ownerId: 'u-owner1', title: 'فيلا لؤلؤة هاسيندا', location: 'hacienda-bay', city: 'north-coast', type: 'villa', region: 'north-coast', likes: 52,
@@ -249,8 +248,7 @@ function seedData() {
       photo: 'marassi-beach',
       mode: 'weeks', minNights: 7, maxNights: 28, weekStart: 5, maxWeeks: 4,
       desc: 'فيلا مستقلة بمسبح خاص وحديقة، الحجز بأسابيع كاملة من الجمعة إلى الجمعة. قريبة من المارينا والمطاعم.',
-      rating: 4.9, reviews: 21, active: true,
-      verification: 'inspected', inspectedAt: '2026-10-18T09:00:00.000Z'
+      rating: 4.9, reviews: 21, active: true
     },
     {
       id: 'p3', ownerId: 'u-owner1', title: 'شاليه رملة بيضاء', location: 'amwaj', city: 'north-coast', type: 'chalet', region: 'north-coast', likes: 21,
@@ -259,8 +257,7 @@ function seedData() {
       photo: 'alamein-beach',
       mode: 'days', minNights: 2, maxNights: 21, weekStart: 5, maxWeeks: 0,
       desc: 'شاليه على الشاطئ مباشرة، هادي ومناسب للأطفال، على بعد خطوات من الماء.',
-      rating: 4.6, reviews: 47, active: true,
-      verification: 'unverified', inspectedAt: null
+      rating: 4.6, reviews: 47, active: true
     },
     {
       id: 'p4', ownerId: 'u-owner1', title: 'فيلا سيدي عبد الرحمن', location: 'sidi-abdelrahman', city: 'north-coast', type: 'villa', region: 'north-coast', likes: 18,
@@ -269,8 +266,7 @@ function seedData() {
       photo: 'city-matrouh-corniche',
       mode: 'weeks', minNights: 7, maxNights: 91, weekStart: 6, maxWeeks: 13,
       desc: 'فيلا كبيرة على البحر، الحجز بأسابيع كاملة من السبت إلى السبت، وتقبل حجز الموسم الصيفي كامل (١٣ أسبوع).',
-      rating: 4.7, reviews: 12, active: true,
-      verification: 'inspected', inspectedAt: '2026-09-30T09:00:00.000Z'
+      rating: 4.7, reviews: 12, active: true
     },
     {
       id: 'p5', ownerId: 'u-owner1', title: 'شاليه العلمين بلو', location: 'alamein', city: 'alamein', type: 'chalet', region: 'north-coast', likes: 9,
@@ -279,8 +275,7 @@ function seedData() {
       photo: 'alamein-umbrellas',
       mode: 'days', minNights: 1, maxNights: 30, weekStart: 5, maxWeeks: 0,
       desc: 'شاليه هادي في العلمين الجديدة، قريب من الشاطئ وأبراج العلمين، أسعار مناسبة للعائلات.',
-      rating: 4.3, reviews: 29, active: true,
-      verification: 'unverified', inspectedAt: null
+      rating: 4.3, reviews: 29, active: true
     },
     {
       id: 'p6', ownerId: 'u-owner1', title: 'شاليه الساحل الشمالي', location: 'ras-elhekma', city: 'north-coast', type: 'chalet', region: 'north-coast', likes: 12,
@@ -289,8 +284,7 @@ function seedData() {
       photo: 'alamein-hexa',
       mode: 'weeks', minNights: 7, maxNights: 14, weekStart: 5, maxWeeks: 2,
       desc: 'شاليه بإطلالة على البحر في قرية سياحية، الحجز أسبوع كامل من الجمعة للجمعة.',
-      rating: 4.5, reviews: 18, active: true,
-      verification: 'unverified', inspectedAt: null
+      rating: 4.5, reviews: 18, active: true
     },
     {
       id: 'p7', ownerId: 'u-owner1', title: 'شاليه الغردقة', location: 'lavista', city: 'hurghada', type: 'chalet', region: 'red-sea', likes: 26,
@@ -299,8 +293,7 @@ function seedData() {
       photo: 'city-north-coast',
       mode: 'days', minNights: 1, maxNights: 30, weekStart: 5, maxWeeks: 0,
       desc: 'شاليه قريب من الشعب المرجانية، مناسب للغوص والأزواج.',
-      rating: 4.7, reviews: 63, active: true,
-      verification: 'unverified', inspectedAt: null
+      rating: 4.7, reviews: 63, active: true
     },
     {
       id: 'p8', ownerId: 'u-owner2', title: 'فيلا شرم الشيخ', location: 'zoya', city: 'sharm', type: 'villa', region: 'red-sea', likes: 31,
@@ -309,8 +302,7 @@ function seedData() {
       photo: 'gouna-redsea',
       mode: 'days', minNights: 2, maxNights: 45, weekStart: 5, maxWeeks: 0,
       desc: 'فيلا عائلية بمسبح وحديقة، قريبة من نبق والمنطقة السياحية.',
-      rating: 4.6, reviews: 9, active: true,
-      verification: 'unverified', inspectedAt: null
+      rating: 4.6, reviews: 9, active: true
     },
     {
       id: 'p9', ownerId: 'u-owner2', title: 'شقة ستانلي بإطلالة بحر', location: 'alex-stanley', city: 'alex', type: 'chalet', region: 'north-coast', likes: 44,
@@ -319,8 +311,7 @@ function seedData() {
       photo: 'city-alex',
       mode: 'days', minNights: 2, maxNights: 21, weekStart: 5, maxWeeks: 0,
       desc: 'شقة على كورنيش الإسكندرية بفيو بحر مباشر، قريبة من المطاعم والترام.',
-      rating: 4.6, reviews: 63, active: true,
-      verification: 'unverified', inspectedAt: null
+      rating: 4.6, reviews: 63, active: true
     },
     {
       id: 'p10', ownerId: 'u-owner2', title: 'شاليه بورتو السخنة', location: 'sokhna-porto', city: 'sokhna', type: 'chalet', region: 'red-sea', likes: 33,
@@ -329,8 +320,7 @@ function seedData() {
       photo: 'city-portsaid',
       mode: 'days', minNights: 1, maxNights: 14, weekStart: 5, maxWeeks: 0,
       desc: 'شاليه في قرية على خليج السويس، مسبح وشاطئ خاص وقريب من القاهرة.',
-      rating: 4.2, reviews: 41, active: true,
-      verification: 'unverified', inspectedAt: null
+      rating: 4.2, reviews: 41, active: true
     },
     {
       id: 'p11', ownerId: 'u-owner1', title: 'فيلا بحيرات الجونة', location: 'gouna-lagoon', city: 'gouna', type: 'villa', region: 'red-sea', likes: 58,
@@ -339,8 +329,7 @@ function seedData() {
       photo: 'city-sharm',
       mode: 'days', minNights: 2, maxNights: 30, weekStart: 5, maxWeeks: 0,
       desc: 'فيلا على بحيرات الجونة بمسبح خاص، هادية وقريبة من المارينا.',
-      rating: 4.8, reviews: 37, active: true,
-      verification: 'unverified', inspectedAt: null
+      rating: 4.8, reviews: 37, active: true
     },
     {
       id: 'p12', ownerId: 'u-owner1', title: 'شاليه كورنيش السويس', location: 'suez-corniche', city: 'suez', type: 'chalet', region: 'red-sea', likes: 11,
@@ -349,8 +338,7 @@ function seedData() {
       photo: 'city-north-coast',
       mode: 'days', minNights: 1, maxNights: 30, weekStart: 5, maxWeeks: 0,
       desc: 'شاليه هادي على كورنيش السويس، مناسب للعائلات والأسعار اقتصادية.',
-      rating: 4.0, reviews: 15, active: true,
-      verification: 'unverified', inspectedAt: null
+      rating: 4.0, reviews: 15, active: true
     },
     {
       id: 'p13', ownerId: 'u-owner1', title: 'شاليه مارينا مراسي', location: 'marassi', city: 'north-coast', type: 'chalet', region: 'north-coast', likes: 29,
@@ -359,8 +347,7 @@ function seedData() {
       photo: 'marassi-marina-2',
       mode: 'days', minNights: 2, maxNights: 30, weekStart: 5, maxWeeks: 0,
       desc: 'شاليه بإطلالة على مارينا مراسي، قريب من المطاعم والممشى. الصور توضيحية ويمكن استبدالها بصور العقار الحقيقية.',
-      rating: 4.7, reviews: 12, active: true,
-      verification: 'unverified', inspectedAt: null
+      rating: 4.7, reviews: 12, active: true
     }
   ];
 
@@ -756,31 +743,11 @@ function seedData() {
     return out;
   })();
 
-  const inspections = [
-    { id: 'ins-1', propertyId: 'p1', ownerId: 'u-owner1', status: 'completed', fee: CONFIG.INSPECTION_FEE_EGP,
-      intentId: 'pi_seed01', inspector: 'طارق منصور', requestedAt: iso(now - 60 * day),
-      paidAt: iso(now - 59 * day), visitAt: iso(now - 56 * day), notes: 'تمت الزيارة والتأكد من الشاليه والصور.',
-      report: { photos: [{ scene: 'beach' }, { scene: 'pool' }, { scene: 'villa' }], video: null,
-        summary: 'العقار موجود ومطابق للوصف. الشاطئ قريب كما هو مذكور، والمسبح يعمل.' } },
-    { id: 'ins-2', propertyId: 'p2', ownerId: 'u-owner1', status: 'completed', fee: CONFIG.INSPECTION_FEE_EGP,
-      intentId: 'pi_seed02', inspector: 'طارق منصور', requestedAt: iso(now - 40 * day),
-      paidAt: iso(now - 39 * day), visitAt: iso(now - 37 * day), notes: 'الفيلا مطابقة للوصف.',
-      report: { photos: [{ scene: 'villa' }, { scene: 'pool' }], video: null,
-        summary: 'زيارة كاملة للفيلا والحديقة والمسبح. مطابقة للإعلان.' } },
-    { id: 'ins-3', propertyId: 'p3', ownerId: 'u-owner1', status: 'paid', fee: CONFIG.INSPECTION_FEE_EGP,
-      intentId: 'pi_seed03', inspector: 'طارق منصور', requestedAt: iso(now - 3 * day),
-      paidAt: iso(now - 3 * day), visitAt: null, notes: '' },
-    { id: 'ins-4', propertyId: 'p5', ownerId: 'u-owner1', status: 'unpaid', fee: CONFIG.INSPECTION_FEE_EGP,
-      intentId: null, inspector: '', requestedAt: iso(now - 1 * day), paidAt: null, visitAt: null, notes: '' }
-  ];
-
   const payments = [
     { id: 'pi_seed01', bookingId: 'b1', kind: 'deposit', amount: 3520, label: 'جدية حجز — شاليه بانوراما البحر',
       status: 'released', provider: 'sandbox', createdAt: iso(now - 30 * day), events: [{ at: iso(now - 21 * day), type: 'payment.released', payload: {} }] },
     { id: 'pi_seed02', bookingId: 'b2', kind: 'deposit', amount: 7150, label: 'جدية حجز — فيلا لؤلؤة هاسيندا',
       status: 'held', provider: 'sandbox', createdAt: iso(now - 6 * day), events: [{ at: iso(now - 6 * day), type: 'payment.held', payload: {} }] },
-    { id: 'pi_seed03', bookingId: null, kind: 'inspection', amount: CONFIG.INSPECTION_FEE_EGP, label: 'رسوم فحص — شاليه رملة بيضاء',
-      status: 'paid', provider: 'sandbox', createdAt: iso(now - 3 * day), events: [{ at: iso(now - 3 * day), type: 'payment.succeeded', payload: {} }] },
     { id: 'pi_seed04', bookingId: 'b4', kind: 'deposit', amount: 2090, label: 'جدية حجز — شاليه مرسى مطروح',
       status: 'forfeited', provider: 'sandbox', createdAt: iso(now - 14 * day), events: [{ at: iso(now - 12 * day), type: 'payment.forfeited', payload: {} }] }
   ];
@@ -792,5 +759,5 @@ function seedData() {
       text: 'أهلًا، أيوه مسبح خاص وحديقة، والمفتاح هيتسلم من الأمن.', at: iso(now - 5 * day + 900000) }
   ];
 
-  return { version: 20, users, properties, bookings, notifs, inspections, payments, messages, withdrawals: [], guaranteeRepays: [], session: null, favorites: [] };
+  return { version: 20, users, properties, bookings, notifs, payments, messages, withdrawals: [], guaranteeRepays: [], session: null, favorites: [] };
 }

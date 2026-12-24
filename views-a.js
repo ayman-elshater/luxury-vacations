@@ -5,7 +5,6 @@
 
 const BLOCKING = ['awaiting_owner', 'awaiting_guarantee', 'confirmed', 'handed_over', 'completed'];
 
-const inspFor = (pid) => DB.inspections.filter((r) => r.propertyId === pid).sort((a, b) => (a.requestedAt < b.requestedAt ? 1 : -1))[0] || null;
 
 function isAvailable(p, from, to) {
   if (!from || !to) return true;
@@ -32,9 +31,6 @@ function propCard(p) {
       <h3>${esc(p.title)}</h3>
       ${unitLocked(p) ? '<div class="small" style="margin-top:2px;color:var(--m-out);font-weight:700">مقفولة مؤقتًا — الضمان لم يسدد بعد</div>' : ''}
       <div class="illus">صورة توضيحية</div>
-      <div style="margin-top:4px">${p.verification === 'inspected'
-        ? `<span class="badge ok" style="font-size:10.5px;padding:2px 7px">✓ ${esc(CONFIG.VERIFICATION.BADGE_TEXT)}</span>`
-        : `<span class="unverified">${esc(CONFIG.VERIFICATION.UNVERIFIED_TEXT)}</span>`}</div>
       <div class="meta">
         <span>${I.area}${fmt(p.area)} م²</span>
         <span>${I.wave}${fmt(p.distance)} م من البحر</span>
@@ -187,7 +183,6 @@ VIEWS.home = function () {
     <div class="stats" style="margin-top:12px">
       <div class="stat"><b>${I.lock}</b><span>جدية الحجز محتجزة</span></div>
       <div class="stat"><b>${I.check}</b><span>تأكيد استلام</span></div>
-      <div class="stat"><b>${I.shield}</b><span>توثيق بالفحص</span></div>
     </div>
 
     <div class="section-title"><h2>مناطق ساحلية</h2><a class="link" href="#/search">كل العروض</a></div>
@@ -538,9 +533,6 @@ VIEWS.property = function (parts) {
         <span class="badge info">${I.pin}${esc(locName(p.location))}</span>
         <span class="badge ok">${I.star} ${toAr(p.rating)} · ${toAr(p.reviews)} تقييم</span>
       </div>
-      ${p.verification === 'inspected'
-        ? `<div class="note ok small" style="margin-top:9px"><b>${esc(CONFIG.VERIFICATION.BADGE_TEXT)}:</b> ${esc(CONFIG.VERIFICATION.MEANING)}${p.inspectedAt ? '<span>آخر فحص: ' + fmtDateShort(isoDate(p.inspectedAt)) + '</span>' : ''}</div>`
-        : `<div class="note small" style="margin-top:9px;background:var(--surface-2);color:var(--muted);border:1px solid var(--line)">${esc(CONFIG.VERIFICATION.UNVERIFIED_TEXT)}</div>`}
       <h2 style="font-size:20px;margin:9px 0 4px">${esc(p.title)}</h2>
       <p class="small muted">${esc(p.desc)}</p>
 
@@ -552,8 +544,6 @@ VIEWS.property = function (parts) {
       <div class="row" style="gap:14px;margin-top:10px;color:var(--muted);font-size:13px">
         <span>${toAr(p.bedrooms)} غرفة نوم</span><span>${toAr(p.bathrooms)} حمام</span>
       </div>
-
-      <div id="reportBox"></div>
 
       <div class="hr"></div>
       <div class="pill-row">${p.amenities.map((a) => `<span class="amen">${esc(a)}</span>`).join('')}</div>
@@ -574,7 +564,6 @@ VIEWS.property = function (parts) {
       </div>
     </a>
 
-    ${(me() && me().id === p.ownerId) ? ownerInspectionBlock(p) : ''}
     ${(me() && me().id === p.ownerId) ? `<button class="card pad row between" data-act="unit-settings" data-id="${p.id}" style="width:100%;text-align:start;margin-top:10px;align-items:flex-start">
       <span><span style="font-weight:800;display:block">التقويم والأسعار</span><span class="tiny muted" style="display:block;margin-top:2px">أسعار الويك إند والمواسم والأعياد، وربط تقويم Airbnb و Booking</span></span>
       <span class="muted">›</span></button>` : ''}
@@ -631,10 +620,6 @@ VIEWS.property = function (parts) {
       $$('[data-quote]').forEach((el) => el.addEventListener('change', paint));
       paint();
       if (typeof mountCalendar === 'function') { CAL.propId = p.id; CAL.from = null; CAL.to = null; CAL.offset = 0; mountCalendar(p); }
-      const rbox = document.getElementById('reportBox');
-      const rep = DB.inspections.filter((r) => r.propertyId === p.id && r.report && r.status === 'completed')
-        .sort((a, b) => (a.visitAt < b.visitAt ? 1 : -1))[0];
-      if (rbox && rep) rbox.innerHTML = reportHTML(p, rep);
     }
   };
 };
@@ -730,64 +715,3 @@ ACTIONS.install = function () {
   else toast('من متصفح الجوال: القائمة ← إضافة إلى الشاشة الرئيسية');
 };
 
-
-/* ---------- كارت الفحص للمالك ---------- */
-function ownerInspectionBlock(p) {
-  const r = inspFor(p.id);
-  let inner = '';
-  if (p.verification === 'inspected') {
-    inner = `<div class="note ok small"><b>عقارك موثّق.</b> الشارة ظاهرة على الإعلان في البحث.</div>`;
-  } else if (r && r.status === 'unpaid') {
-    inner = `<div class="note warn small">طلب الفحص مسجّل وغير مدفوع. رسوم الفحص ${money(r.fee)} — التوثيق بيبدأ بعد الدفع.</div>
-      <button class="btn block" style="margin-top:9px" data-act="request-inspection" data-id="${p.id}">ادفع رسوم الفحص ${money(r.fee)}</button>`;
-  } else if (r && r.status === 'paid') {
-    inner = `<div class="note info small">الرسوم مدفوعة، ومفتش Luxury Vacations (${esc(r.inspector || 'قيد التعيين')}) هيزور العقار. الشارة تتفعّل بعد تسجيل الزيارة.</div>`;
-  } else if (r && r.status === 'failed') {
-    inner = `<div class="note danger small">زيارة الفحص سجلت عدم مطابقة. راجع الملاحظات أو اطلب فحص جديد.</div>
-      <button class="btn block" style="margin-top:9px" data-act="request-inspection" data-id="${p.id}">اطلب فحص جديد ${money(CONFIG.INSPECTION_FEE_EGP)}</button>`;
-  } else {
-    inner = `<div class="note small" style="background:var(--surface-2);border:1px solid var(--line)">
-        <b>الفحص اختياري.</b> عقارك بيظهر ويتحجز عادي من غير فحص، وبس بيظهر عليه: «${esc(CONFIG.VERIFICATION.UNVERIFIED_TEXT)}».
-        لو عايز تزوّد ثقة المستأجرين، اطلب زيارة مفتش — ${money(CONFIG.INSPECTION_FEE_EGP)} <span class="tiny">(${esc(CONFIG.INSPECTION_FEE_NOTE)})</span> — وبعد الزيارة تتفعّل شارة «${esc(CONFIG.VERIFICATION.BADGE_TEXT)}».</div>
-      <button class="btn block" style="margin-top:9px" data-act="request-inspection" data-id="${p.id}">اطلب فحص اختياري — ${money(CONFIG.INSPECTION_FEE_EGP)}</button>`;
-  }
-  return `<div class="card pad" style="margin-top:12px">
-    <h3 style="font-size:15px;margin-bottom:8px">توثيق العقار (للمالك)</h3>
-    ${inner}
-  </div>`;
-}
-
-
-/* ---------- تقرير زيارة الفحص (يظهر للمستأجر) ---------- */
-function reportHTML(p, r) {
-  const rep = r.report || {};
-  const photos = rep.photos || [];
-  const video = rep.video || null;
-  return `<div class="card pad flat" style="margin-top:12px">
-    <div class="row between">
-      <h3 style="font-size:15px">تقرير زيارة الفحص</h3>
-      <span class="badge ok">${esc(CONFIG.VERIFICATION.BADGE_TEXT)}</span>
-    </div>
-    <div class="tiny muted" style="margin-top:3px">المفتش: ${esc(r.inspector || '—')} · ${fmtDateShort(isoDate(r.visitAt || r.requestedAt))}</div>
-    ${rep.summary ? `<p class="small" style="margin-top:8px">${esc(rep.summary)}</p>` : ''}
-    ${photos.length ? `<div class="rep-grid">${photos.map((ph) => ph.dataUrl
-      ? `<img src="${ph.dataUrl}" alt="صورة من الزيارة">`
-      : `<div class="rep-ph">${propPhoto(p)}</div>`).join('')}</div>` : ''}
-    ${video ? `<video class="rep-video" controls playsinline src="${video.dataUrl}"></video>` : ''}
-    ${video ? `<button class="btn block" style="margin-top:10px" data-act="send-visit-video" data-id="${p.id}">أرسل فيديو الزيارة على واتساب</button>
-      <p class="tiny muted" style="margin-top:6px;text-align:center">بيفتح واتساب برسالة جاهزة، وتبعت الفيديو بنفسك — مفيش إرسال تلقائي.</p>`
-      : `<p class="tiny muted" style="margin-top:8px">مفيش فيديو للزيارة دي.</p>`}
-  </div>`;
-}
-
-ACTIONS['send-visit-video'] = function (t, d) {
-  const p = prop(d.id);
-  const u = me();
-  if (!p) return;
-  const rawPhone = (u && u.phone ? u.phone : '').replace(/\D/g, '');
-  const intl = rawPhone.startsWith('0') ? '20' + rawPhone.slice(1) : rawPhone;
-  const text = 'تقرير زيارة الفحص — ' + p.title + ' (' + locName(p.location) + ')';
-  if (!intl) { toast('مفيش رقم موبايل على حسابك'); return; }
-  window.open('https://wa.me/' + intl + '?text=' + encodeURIComponent(text), '_blank');
-  toast('اتفتح واتساب — ابعت الفيديو بنفسك');
-};

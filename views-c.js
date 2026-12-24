@@ -1,6 +1,6 @@
 /* build v115 */
 /* ===========================================================
-   ساحلي — لوحة الإدارة: توثيق العقارات، طلبات الفحص، الهويات، البوابة
+   ساحلي — لوحة الإدارة: العقارات، الهويات، البوابة
    =========================================================== */
 
 
@@ -211,15 +211,11 @@ VIEWS.admin = function (parts) {
       </div>`, { active: '', back: true, title: 'الإدارة' }), title: 'الإدارة'
     };
   }
-  const tab = ['inspections', 'ids', 'gateway', 'props', 'revenue'].indexOf(parts[0]) > -1 ? parts[0] : 'revenue';
+  const tab = ['ids', 'gateway', 'props', 'revenue'].indexOf(parts[0]) > -1 ? parts[0] : 'revenue';
   const props = DB.properties;
-  const requests = DB.inspections.slice().sort((a, b) => (a.requestedAt < b.requestedAt ? 1 : -1));
-  const paid = requests.filter((r) => r.status === 'paid');
-  const inspected = props.filter((p) => p.verification === 'inspected');
 
   const tabs = `<div class="seg" style="margin-bottom:12px">
     <button class="${tab === 'revenue' ? 'on' : ''}" data-act="admin-tab" data-tab="revenue">الإيرادات</button>
-    <button class="${tab === 'inspections' ? 'on' : ''}" data-act="admin-tab" data-tab="inspections">الفحص (${paid.length})</button>
     <button class="${tab === 'props' ? 'on' : ''}" data-act="admin-tab" data-tab="props">العقارات</button>
     <button class="${tab === 'ids' ? 'on' : ''}" data-act="admin-tab" data-tab="ids">الهويات</button>
     <button class="${tab === 'gateway' ? 'on' : ''}" data-act="admin-tab" data-tab="gateway">البوابة</button>
@@ -230,44 +226,13 @@ VIEWS.admin = function (parts) {
   if (tab === 'revenue') { body = adminRevenueTab(); }
 
 
-  if (tab === 'inspections') {
-    body = `<div class="stats" style="margin-bottom:12px">
-        <div class="stat"><b>${paid.length}</b><span>طلب مدفوع</span></div>
-        <div class="stat"><b>${inspected.length}</b><span>عقار موثق</span></div>
-        <div class="stat"><b>${props.length - inspected.length}</b><span>غير موثق</span></div>
-      </div>
-      ${requests.length ? requests.map((r) => {
-        const p = prop(r.propertyId);
-        const st = r.status === 'paid' ? { l: 'مدفوع — بانتظار الزيارة', t: 'info' }
-          : r.status === 'completed' ? { l: 'تم الفحص', t: 'ok' }
-          : r.status === 'failed' ? { l: 'الفحص لم يطابق', t: 'danger' }
-          : { l: 'غير مدفوع', t: 'warn' };
-        return `<div class="card pad" style="margin-bottom:10px">
-          <div class="row between">
-            <span class="badge ${st.t}">${esc(st.l)}</span>
-            <span class="tiny muted">${fmtTime(r.requestedAt)}</span>
-          </div>
-          <div style="font-weight:800;margin-top:8px">${esc(p ? p.title : '—')}</div>
-          <div class="small muted">${esc(p ? locName(p.location) : '')} · رسوم ${money(r.fee)} · مفتش: ${esc(r.inspector || 'لم يُعيّن')}</div>
-          ${r.notes ? `<div class="tiny muted" style="margin-top:4px">ملاحظات: ${esc(r.notes)}</div>` : ''}
-          ${r.status === 'paid'
-            ? `<button class="btn sm block" style="margin-top:9px" data-act="inspection-complete" data-id="${r.id}">تسجيل الزيارة وتوثيق العقار</button>`
-            : ''}
-        </div>`;
-      }).join('') : `<div class="empty">${I.check}<p>مفيش طلبات فحص.</p></div>`}
-      <div class="note info small">التوثيق مش بيتفعّل غير بعد: طلب اختياري من المالك ← دفع رسوم الفحص ← زيارة مسجلة من المفتش.</div>`;
-  }
-
   if (tab === 'props') {
     body = props.map((p) => {
-      const v = p.verification === 'inspected';
       return `<div class="card pad" style="margin-bottom:9px">
         <div class="row between">
           <div style="font-weight:800">${esc(p.title)}</div>
-          <span class="${v ? 'badge ok' : 'unverified'}">${v ? '✓ ' + esc(CONFIG.VERIFICATION.BADGE_TEXT) : esc(CONFIG.VERIFICATION.UNVERIFIED_TEXT)}</span>
         </div>
         <div class="small muted">${esc(locName(p.location))} · ${esc(user(p.ownerId) ? user(p.ownerId).name : '')}</div>
-        <div class="tiny muted" style="margin-top:4px">${v ? 'آخر فحص: ' + fmtTime(p.inspectedAt) : 'بيظهر في البحث بدون شارة'}</div>
       </div>`;
     }).join('');
   }
@@ -368,62 +333,3 @@ ACTIONS['admin-view-id'] = async function (t, d) {
     <div class="note info small" style="margin-top:10px">في التشغيل الحقيقي الصورة متشفرة عند التخزين، ومتاحة للمالك والإدارة فقط، ومش بتتسجل في أي لوج.</div>`);
 };
 
-/* ---------- تسجيل زيارة المفتش ---------- */
-ACTIONS['inspection-complete'] = function (t, d) {
-  const r = DB.inspections.find((x) => x.id === d.id);
-  if (!r) return;
-  if (r.status !== 'paid') { toast('الزيارة مش مسموحة قبل دفع رسوم الفحص'); return; }
-  const p = prop(r.propertyId);
-  openSheet(`${sheetHead('تسجيل زيارة الفحص', p ? p.title : '')}
-    <p class="small">الطلب مدفوع (${money(r.fee)}) — تقدر تسجل الزيارة دلوقتي.</p>
-    <label class="field"><span>نتيجة الزيارة</span>
-      <select id="inspResult"><option value="ok">العقار موجود ومطابق للوصف</option><option value="bad">غير مطابق / غير موجود</option></select>
-    </label>
-    <label class="field"><span>ملاحظات المفتش</span><input id="inspNotes" placeholder="مثال: تمت الزيارة والتأكد من الشاليه والصور"></label>
-    <label class="field"><span>صور الزيارة (حتى ٤ صور)</span>
-      <input type="file" id="inspPhotos" accept="image/*" multiple>
-      <span class="hint">بتظهر للمستأجر في تقرير الزيارة على صفحة العقار.</span>
-    </label>
-    <label class="field"><span>فيديو الزيارة (اختياري)</span>
-      <input type="file" id="inspVideo" accept="video/*">
-      <span class="hint">حجم صغير قدر الإمكان — بيتحفظ على الجهاز في النسخة التجريبية.</span>
-    </label>
-    <button class="btn block" id="inspSave">حفظ نتيجة الزيارة</button>`, {
-    onMount: (root) => {
-      root.querySelector('#inspSave').addEventListener('click', async () => {
-        const result = root.querySelector('#inspResult').value;
-        const notes = root.querySelector('#inspNotes').value.trim();
-        const photoFiles = Array.from((root.querySelector('#inspPhotos').files) || []).slice(0, 4);
-        const videoFile = (root.querySelector('#inspVideo').files || [])[0] || null;
-        const photos = [];
-        for (const f of photoFiles) {
-          try { photos.push({ dataUrl: await compressImage(f, 900) }); } catch (e) {}
-        }
-        let video = null;
-        if (videoFile && videoFile.size < 12 * 1024 * 1024) {
-          try {
-            video = await new Promise((res, rej) => {
-              const fr = new FileReader();
-              fr.onload = () => res({ dataUrl: fr.result, name: videoFile.name });
-              fr.onerror = rej;
-              fr.readAsDataURL(videoFile);
-            });
-          } catch (e) {}
-        }
-        r.status = result === 'ok' ? 'completed' : 'failed';
-        r.visitAt = new Date().toISOString();
-        r.notes = notes;
-        if (result === 'ok' && p) {
-          p.verification = 'inspected';
-          p.inspectedAt = r.visitAt;
-        }
-        r.report = { photos, video, summary: notes };
-        saveDB();
-        pushNotif(r.ownerId, result === 'ok'
-          ? `تم فحص «${p.title}» وتوثيقه. الشارة ظاهرة على الإعلان الآن.`
-          : `زيارة فحص «${p.title}» سجلت عدم مطابقة. راجع الملاحظات أو أعد الطلب.`);
-        closeSheet(); toast('تم تسجيل الزيارة'); render();
-      });
-    }
-  });
-};
