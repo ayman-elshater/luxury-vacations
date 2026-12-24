@@ -181,7 +181,138 @@ function anRank(rows, emptyText) {
 
 const toArSafe = (n) => fmt(n);
 
+/* ---------- تحليلات المالك: فلوسه هو بس — إيجار وحداته ولياليها ----------
+   مفيش هنا أي حاجة عن مصاريف التطبيق ولا عمولته: دي فلوس المنصة، والمستأجر اللي بيدفعها. */
+function anOwnerInner(u) {
+  const props = DB.properties.filter((p) => p.ownerId === u.id);
+  const pids = props.map((p) => p.id);
+  const mine = anLive().filter((b) => pids.indexOf(b.propertyId) > -1);
+  const rentOf = (b) => (b.base != null ? b.base : (b.rent || 0) - (b.fee || 0));
+
+  const nowD = new Date(today() + 'T12:00:00');
+  const defFrom = isoOf(new Date(nowD.getFullYear(), nowD.getMonth() - 11, 1));
+  const from = AN_FROM || defFrom;
+  const to = AN_TO || today();
+  const buckets = anBucketsIn(AN_PERIOD, from, to);
+  const years = mine.map((b) => Number(String(b.checkIn || '').slice(0, 4))).filter((y) => y > 2000);
+  const y1 = Math.max.apply(null, years.concat([Number(String(to).slice(0, 4))]));
+  const y0 = Math.min.apply(null, years.concat([Number(String(from).slice(0, 4))]));
+
+  const inWin = mine.filter((b) => anIn(b, from, to));
+  const winRent = inWin.reduce((s, b) => s + rentOf(b), 0);
+  const winNights = inWin.reduce((s, b) => s + (b.nights || 0), 0);
+  const avgNight = winNights ? Math.round(winRent / winNights) : 0;
+  const waiting = inWin.filter((b) => b.state === 'awaiting_owner').length;
+  const confirmed = inWin.filter((b) => ['confirmed', 'handed_over', 'completed'].indexOf(b.state) > -1).length;
+
+  const rentChart = anChart(buckets,
+    (b) => inWin.filter((x) => anIn(x, b.from, b.to)).reduce((s, x) => s + rentOf(x), 0),
+    (v) => money(v), 'إيجار وحداتك لكل ' + anUnitWord(AN_PERIOD), 'ج.م', 'إجمالي الفترة: ' + money(winRent),
+    (v) => (EN_ON() ? String(Math.round(v)) : toAr(String(Math.round(v)))));
+  const nightChart = anChart(buckets,
+    (b) => inWin.filter((x) => anIn(x, b.from, b.to)).reduce((s, x) => s + (x.nights || 0), 0),
+    (v) => fmt(v) + ' ليلة', 'الليالي المبيعة لكل ' + anUnitWord(AN_PERIOD), 'بالليالي', 'إجمالي الفترة: ' + fmt(winNights) + ' ليلة', (v) => fmt(v));
+
+  const byArea = {};
+  inWin.forEach((b) => {
+    const p = prop(b.propertyId) || {};
+    const k = p.city || p.region || 'north-coast';
+    byArea[k] = byArea[k] || { v: 0, n: 0 };
+    byArea[k].v += rentOf(b);
+    byArea[k].n += (b.nights || 0);
+  });
+  const areaRows = Object.keys(byArea).map((k) => ({ name: AN_AREA[k] || k, v: byArea[k].v, n: byArea[k].n })).sort((a, b) => b.v - a.v);
+  const areaSum = areaRows.reduce((s, r) => s + r.v, 0) || 1;
+  areaRows.forEach((r) => { r.share = (r.v / areaSum) * 100; });
+
+  const byUnit = {};
+  inWin.forEach((b) => {
+    const p = prop(b.propertyId) || {};
+    const k = p.id || b.propertyId;
+    byUnit[k] = byUnit[k] || { v: 0, n: 0, cnt: 0, name: p.title || k };
+    byUnit[k].v += rentOf(b);
+    byUnit[k].n += (b.nights || 0);
+    byUnit[k].cnt += 1;
+  });
+  const unitRows = Object.keys(byUnit).map((k) => ({ name: byUnit[k].name, v: byUnit[k].v, n: byUnit[k].n, cnt: byUnit[k].cnt })).sort((a, b) => b.v - a.v);
+  const unitSum = unitRows.reduce((s, r) => s + r.v, 0) || 1;
+  unitRows.forEach((r) => { r.share = (r.v / unitSum) * 100; });
+
+  const topArea = areaRows[0], topUnit = unitRows[0];
+  const bestSold = unitRows.slice().sort((a, b) => b.cnt - a.cnt)[0];
+  const periodBtns = AN_PERIODS.map((p) => `<button class="an-p${p.id === AN_PERIOD ? ' on' : ''}" data-act="an-period" data-p="${p.id}">${p.label}</button>`).join('');
+
+  return `
+    <div class="card pad" style="background:var(--card)">
+      <div class="row between" style="align-items:center;margin-bottom:2px">
+        <b style="font-size:13.5px">إيرادك من الحجوزات</b>
+        <span class="badge info">مالك</span>
+      </div>
+      <div class="kv total"><span>إجمالي إيجار وحداتك<div class="tiny muted"><span>${fmt(inWin.length)} حجز</span> · <span>${fmt(winNights)} ليلة</span></div></span><b>${money(winRent)}</b></div>
+      <div class="kv"><span>متوسط سعر الليلة</span><b>${money(avgNight)}</b></div>
+      <div class="kv"><span>حجوزات مؤكدة<div class="tiny muted"><span>من ${fmt(inWin.length)} حجز</span></div></span><b style="color:var(--m-in)">${fmt(confirmed)}</b></div>
+      <div class="kv"><span>منتظر تأكيدك<div class="tiny muted">خلال ٢٤ ساعة</div></span><b style="color:var(--m-hold)">${fmt(waiting)}</b></div>
+    </div>
+
+    <div class="card pad" style="margin-bottom:10px">
+      <div class="row between" style="align-items:baseline;margin-bottom:6px"><b style="font-size:13.5px">فلتر التاريخ</b><span class="tiny muted">بيحرّك كل الأرقام تحت</span></div>
+      <div class="grid2">
+        <label class="field"><span>من</span>
+          <div class="row" style="gap:6px">
+            <select id="anFromM">${anMonthOpts(+from.slice(5, 7))}</select>
+            <select id="anFromY">${anYearOpts(+from.slice(0, 4), y0, y1)}</select>
+          </div>
+        </label>
+        <label class="field"><span>لـ</span>
+          <div class="row" style="gap:6px">
+            <select id="anToM">${anMonthOpts(+to.slice(5, 7))}</select>
+            <select id="anToY">${anYearOpts(+to.slice(0, 4), y0, y1)}</select>
+          </div>
+        </label>
+      </div>
+      <div class="small" style="margin-top:6px">الفترة المختارة: <b>${anDay(from)} — ${anDay(to)}</b> · ${fmt(winNights)} ليلة</div>
+      <div class="row" style="gap:8px;margin-top:8px">
+        <button class="btn sand sm" data-act="an-apply">طبّق الفلتر</button>
+        <button class="btn ghost sm" data-act="an-reset">آخر ١٢ شهر</button>
+      </div>
+    </div>
+
+    <div class="an-periods">${periodBtns}</div>
+
+    <div class="stack">
+      ${rentChart}
+      ${nightChart}
+    </div>
+
+    <div class="card pad" style="margin-top:12px">
+      <div class="row between" style="align-items:baseline"><b style="font-size:13.5px">أكثر شاليه مبيعًا</b><span class="tiny muted">بعدد الحجوزات</span></div>
+      ${bestSold ? `<div style="margin-top:6px"><b style="font-size:15px">${esc(bestSold.name)}</b>
+        <div class="tiny muted" style="margin-top:2px">${fmt(bestSold.cnt)} حجز · ${fmt(bestSold.n)} ليلة · ${money(bestSold.v)} إيجار</div></div>`
+        : `<p class="small muted" style="margin-top:6px">مفيش حجوزات في الفترة دي.</p>`}
+    </div>
+    <div class="card pad" style="margin-top:8px">
+      <div class="row between" style="align-items:baseline"><b style="font-size:13.5px">أعلى شاليه إيرادًا</b><span class="tiny muted">بإيجار الليالي</span></div>
+      ${topUnit ? `<div style="margin-top:6px"><b style="font-size:15px">${esc(topUnit.name)}</b>
+        <div class="tiny muted" style="margin-top:2px">${money(topUnit.v)} · ${fmt(topUnit.cnt)} حجز · ${fmt(topUnit.n)} ليلة · ${toArSafe(Math.round(topUnit.share))}٪ من إيجار الفترة</div></div>`
+        : `<p class="small muted" style="margin-top:6px">مفيش حجوزات في الفترة دي.</p>`}
+    </div>
+
+    <div class="section-title"><h2>التقسيم بالمنطقة</h2></div>
+    <div class="card pad">${anRank(areaRows, 'مفيش حجوزات في الفترة دي.')}
+      ${topArea ? `<div class="an-top"><b>أعلى منطقة: ${esc(topArea.name)}</b><div class="tiny">${money(topArea.v)} · ${toArSafe(Math.round(topArea.share))}٪ من إيجار الفترة · ${fmt(topArea.n)} ليلة</div></div>` : ''}
+    </div>
+
+    <div class="section-title"><h2>التقسيم بالوحدة</h2></div>
+    <div class="card pad">${anRank(unitRows, 'مفيش حجوزات في الفترة دي.')}
+      ${topUnit ? `<div class="an-top"><b>أعلى وحدة: ${esc(topUnit.name)}</b><div class="tiny">${money(topUnit.v)} · ${toArSafe(Math.round(topUnit.share))}٪ من إيجار الفترة · ${fmt(topUnit.n)} ليلة</div></div>` : ''}
+    </div>
+
+    <p class="footnote">كل الأرقام من حجوزات وحداتك، بإيجار الليالي فقط. الحجوزات بتتوزّع على الفترة حسب تاريخ الدخول.</p>
+  `;
+}
+
 function anInner(u, isOwner) {
+  if (isOwner) return anOwnerInner(u);
   const props = isOwner ? DB.properties.filter((p) => p.ownerId === u.id) : DB.properties;
   const pids = props.map((p) => p.id);
   const mine = anLive().filter((b) => pids.indexOf(b.propertyId) > -1);
@@ -318,11 +449,13 @@ VIEWS.analytics = function () {
   const u = me();
   if (!u) return VIEWS.login();
   const isOwner = u.role === 'owner';
+  /* المالك: تحليلات فلوسه هو. الإدارة: إيراد التطبيق. */
+  const ttl = isOwner ? 'التحليلات' : 'إيراد التطبيق';
   if (!isOwner && u.role !== 'admin') {
     return { html: shell(`<div class="card pad"><p class="small">الصفحة دي للمالكين. سجّل دخول كمالك من صفحة الحساب.</p>
-      <button class="btn sand sm" data-act="switch-demo" data-role="owner" style="margin-top:10px">دخول تجريبي كمالك</button></div>`, { active: 'account', back: true, title: 'إيراد التطبيق' }), title: 'إيراد التطبيق' };
+      <button class="btn sand sm" data-act="switch-demo" data-role="owner" style="margin-top:10px">دخول تجريبي كمالك</button></div>`, { active: 'account', back: true, title: 'التحليلات' }), title: 'التحليلات' };
   }
-  return { html: shell(anInner(u, isOwner), { active: 'account', back: true, title: 'إيراد التطبيق' }), title: 'إيراد التطبيق' };
+  return { html: shell(anInner(u, isOwner), { active: 'account', back: true, title: ttl }), title: ttl };
 };
 
 ACTIONS['an-apply'] = function () {

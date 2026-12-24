@@ -86,8 +86,7 @@ function walletOf(userId) {
       if (pay.kind === 'fee') {
         const feeRefunded = pay.status === 'refunded';
         if (isOwnerRole) {
-          // المصاريف الإدارية مش فلوس المالك: سطر معلوماتي بس
-          rows.push(Object.assign(base, { label: 'مصاريف إدارية ١٠٪ دفعها المستأجر للتطبيق' + (feeRefunded ? ' — اتردّت للمستأجر (ظروف قاهرة)' : ''), amount: pay.amount, dir: 'neutral' }));
+          // المصاريف الإدارية فلوس المنصة مش فلوس المالك — مالهاش أي سطر في محفظته
         } else if (feeRefunded) {
           availParts.push({ v: pay.amount, label: 'مصاريف إدارية مرتجعة' });
           rows.push(Object.assign(base, { label: 'مصاريف إدارية ١٠٪ مرتجعة (ظروف قاهرة)', amount: pay.amount, dir: 'in' }));

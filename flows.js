@@ -195,6 +195,8 @@ ACTIONS['booking-details'] = function (t, d) {
   const p = prop(b.propertyId);
   const st = stateOfBooking(b);
   const tenant = user(b.tenantId), owner = user(b.ownerId);
+  const meNow = me();
+  const asOwner = !!(meNow && meNow.role === 'owner' && b.ownerId === meNow.id);
   openSheet(`
     ${sheetHead('تفاصيل الحجز ' + b.code, p.title + ' · ' + locName(p.location))}
     <div class="row between" style="margin-bottom:10px">
@@ -211,13 +213,19 @@ ACTIONS['booking-details'] = function (t, d) {
     </div>
 
     <div class="card pad flat" style="margin-top:10px">
+      ${asOwner ? `
+      <div class="kv"><span>إيجارك من الحجز (${nightsWord(b.nights)})</span><b>${money(b.base != null ? b.base : b.rent - b.fee)}</b></div>
+      <div class="kv"><span>الليلة الأولى مضمونة لك</span><b>${money(b.nightly || 0)}</b></div>
+      <div class="kv"><span>ضمانك (قيمة يوم)</span><b>${money(b.guarantee)}</b></div>
+      <div class="hr"></div>
+      ${b.pays.filter((x) => x.kind === 'guarantee').map((x) => `<div class="kv"><span>ضمانك — ${esc(payLabel(x.status))}</span><b>${money(x.amount)}</b></div>`).join('') || '<div class="tiny muted">ضمانك لسه ما اتدفعش — بيتدفع وقت تأكيد الحجز.</div>'}` : `
       <div class="kv"><span>إيجار ${nightsWord(b.nights)}</span><b>${money(b.base != null ? b.base : b.rent - b.fee)}</b></div>
       <div class="kv"><span>مصاريف إدارية ١٠٪</span><b>${money(b.fee)}</b></div>
       <div class="kv"><span>إجمالي الحجز</span><b>${money(b.total)}</b></div>
       <div class="kv"><span>جدية الحجز (ليلة + ١٠٪)</span><b>${money(b.deposit)}</b></div>
       <div class="kv"><span>ضمان المالك (قيمة يوم)</span><b>${money(b.guarantee)}</b></div>
       <div class="hr"></div>
-      ${b.pays.map((x) => `<div class="kv"><span>${x.kind === 'deposit' ? 'جدية الحجز' : 'الضمان'} — ${esc(payLabel(x.status))}</span><b>${money(x.amount)}</b></div>`).join('')}
+      ${b.pays.map((x) => `<div class="kv"><span>${x.kind === 'deposit' ? 'جدية الحجز' : 'الضمان'} — ${esc(payLabel(x.status))}</span><b>${money(x.amount)}</b></div>`).join('')}`}
     </div>
 
     <div class="card pad flat" style="margin-top:10px">
@@ -418,7 +426,7 @@ ACTIONS['tenant-cancel'] = function (t, d) {
           const paid = tenantPaid(b);
           b.cancelRequest = { kind: 'force_majeure', at: now, by: me().id, status: 'pending' };
           b.log.push({ at: now, text: 'طلب المستأجر إلغاء بظروف قاهرة — بانتظار قرار المالك (رجوع كامل ١٠٠٪ لو اتوافق).' });
-          pushNotif(b.ownerId, `طلب إلغاء بظروف قاهرة على حجز ${b.code} — «${p.title}». لو وافقت، يرجع للمستأجر المبلغ كامل ${money(paid)} (جدية الحجز + المصاريف الإدارية).`);
+          pushNotif(b.ownerId, `طلب إلغاء بظروف قاهرة على حجز ${b.code} — «${p.title}». لو وافقت، يرجع للمستأجر المبلغ كامل ${money(paid)}.`);
           pushBooking(b); saveDB(); closeSheet(); toast('تم إرسال الطلب للمالك'); render();
           return;
         }
@@ -431,11 +439,11 @@ ACTIONS['tenant-cancel'] = function (t, d) {
           if (x.kind === 'deposit') x.status = o.key === 'free' ? 'refunded' : 'forfeited';
           if (x.kind === 'guarantee') x.status = 'returned';
         });
-        b.log.push({ at: now, text: 'ألغى المستأجر الحجز (' + o.title + '): يُرد له ' + money(o.refund) + '، وللمالك ' + money(o.toOwner) + '، وللتطبيق ' + money(o.appKeeps) + '.' });
+        b.log.push({ at: now, text: 'ألغى المستأجر الحجز (' + o.title + '): يُرد له ' + money(o.refund) + '، وللمالك ' + money(o.toOwner) + '.' });
         pushNotif(b.tenantId, `اتلغى حجزك ${b.code} على «${p.title}». هيرجع لك ${money(o.refund)}.`);
         pushNotif(b.ownerId, o.key === 'free'
           ? `المستأجر لغى حجز ${b.code} على «${p.title}» في ميعاد الإلغاء المجاني (قبل ${toAr(o.fi.days)} يوم من الدخول). جدية الحجز رجعت له، ومفيش تعويض لك.`
-          : `المستأجر لغى حجز ${b.code} على «${p.title}» بعد ميعاد الإلغاء المجاني. الليلة الأولى ${money(o.toOwner)} اتحولت لك، والمصاريف الإدارية ${money(o.appKeeps)} للتطبيق.`);
+          : `المستأجر لغى حجز ${b.code} على «${p.title}» بعد ميعاد الإلغاء المجاني. الليلة الأولى ${money(o.toOwner)} اتحولت لك.`);
         pushBooking(b); saveDB(); closeSheet(); toast('تم إلغاء الحجز — هيرجع لك ' + money(o.refund)); render();
       });
     }
