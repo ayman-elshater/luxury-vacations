@@ -287,8 +287,8 @@ ACTIONS['owner-confirm'] = function (t, d) {
       <div class="kv total"><span>ضمان المالك المطلوب الآن</span><b>${money(b.guarantee)}</b></div>
     </div>
     <div class="note warn small" style="margin-top:10px">
-      الضمان بيُحتجز ومش بيرجع لك غير بعد ما المستأجر يأكد استلام العقار بنفس الحالة المذكورة في الإعلان.
-      ولو تراجعت عن التسليم، بيتخصم من الضمان تعويضًا للمستأجر.
+      <div>الضمان بيُحتجز ومش بيرجع لك غير بعد ما المستأجر يأكد استلام العقار بنفس الحالة المذكورة في الإعلان. ولو تراجعت عن التسليم او لغيت الحجز، بيتخصم الضمان تعويضًا للمستأجر ويحول له.</div>
+      <div style="margin-top:6px">وتأكيدك الحجز وسدادك الضمان يعتبر اقرار منك بالموافقة على هذا الشرط.</div>
     </div>
     <div class="row" style="gap:8px;margin-top:12px">
       <button class="btn ghost" style="flex:1" data-act="close-sheet">إلغاء</button>

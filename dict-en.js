@@ -402,6 +402,8 @@ const EN_DICT = {
   "المحادثة مقفولة للطرفين لحد سداد ١٠٠٪ من قيمة الحجز، وبتتفتح أوتوماتيك لما يكتمل السداد.": "Chat is closed for both sides until 100% of the booking value is paid, then it opens automatically.",
   "المحادثة مقفولة لحد سداد كامل قيمة الحجز": "Chat is closed until the booking is paid in full",
   "المحادثة مقفولة لحد ما الحجز يتسدد بالكامل ويتأكد ويتدفع ضمانه": "Chat is closed until the booking is fully paid, confirmed and its guarantee paid",
+  "الضمان بيُحتجز ومش بيرجع لك غير بعد ما المستأجر يأكد استلام العقار بنفس الحالة المذكورة في الإعلان. ولو تراجعت عن التسليم او لغيت الحجز، بيتخصم الضمان تعويضًا للمستأجر ويحول له.": "The guarantee is held and is not returned to you until the renter confirms handover of the property in the condition stated in the listing. If you back out of the handover or cancel the booking, the guarantee is deducted as compensation for the renter and transferred to them.",
+  "وتأكيدك الحجز وسدادك الضمان يعتبر اقرار منك بالموافقة على هذا الشرط.": "Confirming the booking and paying the guarantee counts as your acceptance of this condition.",
   "تقدر تسدد دلوقتي": "You can pay now",
   "مستحق النهاردة": "Due today",
   "ادفع": "Pay",
