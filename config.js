@@ -6,7 +6,7 @@
 const CONFIG = {
 
   /* رقم البيلد الظاهر في «حسابي» — بيتزوّد مع كل نشر */
-  BUILD: 'v230',
+  BUILD: 'v231',
 
   /* إيميل الدعم الظاهر في صفحة «مساعدة ودعم» — مكان واحد للتغيير */
   CONTACT_EMAIL: 'Elshaterayman@hotmail.com',

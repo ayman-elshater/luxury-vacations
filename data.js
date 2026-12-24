@@ -246,8 +246,8 @@ function seedData() {
       area: 220, distance: 300, nightly: 20000, bedrooms: 3, bathrooms: 3, guests: 7,
       scenes: ['pool', 'villa', 'sunset'], amenities: ['مسبح خاص', 'تكييف', 'واي فاي', 'مطبخ مجهز', 'موقف سيارات', 'شواية'],
       photo: 'marassi-beach',
-      mode: 'weeks', minNights: 7, maxNights: 28, weekStart: 5, maxWeeks: 4,
-      desc: 'فيلا مستقلة بمسبح خاص وحديقة، الحجز بأسابيع كاملة من الجمعة إلى الجمعة. قريبة من المارينا والمطاعم.',
+      mode: 'days', minNights: 1, maxNights: 28, weekStart: 5, maxWeeks: 0,
+      desc: 'فيلا مستقلة بمسبح خاص وحديقة، قريبة من المارينا والمطاعم.',
       rating: 4.9, reviews: 21, active: true
     },
     {
@@ -255,7 +255,7 @@ function seedData() {
       area: 95, distance: 60, nightly: 3000, bedrooms: 2, bathrooms: 1, guests: 4,
       scenes: ['beach', 'dunes', 'night'], amenities: ['شاطئ خاص', 'تكييف', 'مطبخ مجهز', 'ألعاب أطفال'],
       photo: 'alamein-beach',
-      mode: 'days', minNights: 2, maxNights: 21, weekStart: 5, maxWeeks: 0,
+      mode: 'days', minNights: 1, maxNights: 21, weekStart: 5, maxWeeks: 0,
       desc: 'شاليه على الشاطئ مباشرة، هادئ ومناسب للأطفال، على بعد خطوات من الماء.',
       rating: 4.6, reviews: 47, active: true
     },
@@ -264,8 +264,8 @@ function seedData() {
       area: 300, distance: 450, nightly: 65000, bedrooms: 4, bathrooms: 4, guests: 9,
       scenes: ['villa', 'pool', 'beach'], amenities: ['مسبح خاص', 'شاطئ خاص', 'تكييف', 'واي فاي', 'موقف سيارات', 'شواية', 'غسالة'],
       photo: 'city-matrouh-corniche',
-      mode: 'weeks', minNights: 7, maxNights: 91, weekStart: 6, maxWeeks: 13,
-      desc: 'فيلا كبيرة على البحر، الحجز بأسابيع كاملة من السبت إلى السبت، وتقبل حجز الموسم الصيفي كامل (١٣ أسبوع).',
+      mode: 'days', minNights: 1, maxNights: 91, weekStart: 6, maxWeeks: 0,
+      desc: 'فيلا كبيرة على البحر بإطلالة مفتوحة، مناسبة للعائلات الكبيرة والمجموعات.',
       rating: 4.7, reviews: 12, active: true
     },
     {
@@ -282,8 +282,8 @@ function seedData() {
       area: 140, distance: 150, nightly: 15000, bedrooms: 3, bathrooms: 2, guests: 6,
       scenes: ['beach', 'night', 'pool'], amenities: ['مسبح', 'شاطئ خاص', 'تكييف', 'واي فاي', 'شرفة بحرية'],
       photo: 'alamein-hexa',
-      mode: 'weeks', minNights: 7, maxNights: 14, weekStart: 5, maxWeeks: 2,
-      desc: 'شاليه بإطلالة على البحر في قرية سياحية، الحجز أسبوع كامل من الجمعة للجمعة.',
+      mode: 'days', minNights: 1, maxNights: 14, weekStart: 5, maxWeeks: 0,
+      desc: 'شاليه بإطلالة على البحر داخل قرية سياحية.',
       rating: 4.5, reviews: 18, active: true
     },
     {
@@ -300,7 +300,7 @@ function seedData() {
       area: 260, distance: 700, nightly: 85000, bedrooms: 4, bathrooms: 3, guests: 8,
       scenes: ['villa', 'night', 'sunset'], amenities: ['مسبح خاص', 'تكييف', 'واي فاي', 'مطبخ مجهز', 'موقف سيارات', 'ألعاب أطفال'],
       photo: 'gouna-redsea',
-      mode: 'days', minNights: 2, maxNights: 45, weekStart: 5, maxWeeks: 0,
+      mode: 'days', minNights: 1, maxNights: 45, weekStart: 5, maxWeeks: 0,
       desc: 'فيلا عائلية بمسبح وحديقة، قريبة من نبق والمنطقة السياحية.',
       rating: 4.6, reviews: 9, active: true
     },
@@ -309,7 +309,7 @@ function seedData() {
       area: 120, distance: 60, nightly: 3500, bedrooms: 2, bathrooms: 1, guests: 4,
       scenes: ['beach', 'night', 'sunset'], amenities: ['تكييف', 'واي فاي', 'مطبخ مجهز', 'شرفة بحرية', 'أسانسير'],
       photo: 'city-alex',
-      mode: 'days', minNights: 2, maxNights: 21, weekStart: 5, maxWeeks: 0,
+      mode: 'days', minNights: 1, maxNights: 21, weekStart: 5, maxWeeks: 0,
       desc: 'شقة على كورنيش الإسكندرية بفيو بحر مباشر، قريبة من المطاعم والترام.',
       rating: 4.6, reviews: 63, active: true
     },
@@ -327,7 +327,7 @@ function seedData() {
       area: 180, distance: 90, nightly: 100000, bedrooms: 3, bathrooms: 2, guests: 6,
       scenes: ['pool', 'night', 'beach'], amenities: ['مسبح خاص', 'واي فاي', 'تكييف', 'مطبخ مجهز', 'موقف سيارات'],
       photo: 'city-sharm',
-      mode: 'days', minNights: 2, maxNights: 30, weekStart: 5, maxWeeks: 0,
+      mode: 'days', minNights: 1, maxNights: 30, weekStart: 5, maxWeeks: 0,
       desc: 'فيلا على بحيرات الجونة بمسبح خاص، هادئة وقريبة من المارينا.',
       rating: 4.8, reviews: 37, active: true
     },
@@ -345,7 +345,7 @@ function seedData() {
       area: 135, distance: 120, nightly: 18000, bedrooms: 2, bathrooms: 2, guests: 6,
       scenes: ['pool', 'beach', 'sunset'], amenities: ['مسبح', 'شاطئ خاص', 'تكييف', 'واي فاي', 'مطبخ مجهز', 'شرفة مارينا'],
       photo: 'marassi-marina-2',
-      mode: 'days', minNights: 2, maxNights: 30, weekStart: 5, maxWeeks: 0,
+      mode: 'days', minNights: 1, maxNights: 30, weekStart: 5, maxWeeks: 0,
       desc: 'شاليه بإطلالة على مارينا مراسي، قريب من المطاعم والممشى. الصور توضيحية ويمكن استبدالها بصور العقار الحقيقية.',
       rating: 4.7, reviews: 12, active: true
     }

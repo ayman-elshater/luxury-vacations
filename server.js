@@ -1467,8 +1467,31 @@ function ensureDemoAccounts() {
   });
 }
 
+/* قاعدة «أسابيع كاملة تبدأ الجمعة» كانت في بيانات الديمو ومش من قواعد صاحب المشروع —
+   بنحوّل أي وحدة لاقطة القيد ده لنظام الليالي العادي. */
+function normalizeDemoProperties() {
+  if (!DEMO_MODE) return;
+  const rows = db.prepare('SELECT id, data FROM properties').all();
+  let fixed = 0;
+  rows.forEach((r) => {
+    let d;
+    try { d = JSON.parse(r.data); } catch (e) { return; }
+    let changed = false;
+    if (d.mode === 'weeks') { d.mode = 'days'; d.maxWeeks = 0; changed = true; }
+    if (Number(d.minNights) !== 1) { d.minNights = 1; changed = true; }
+    if (!changed) return;
+    if (typeof d.desc === 'string') {
+      d.desc = d.desc.replace(/[،,]?\s*الحجز (بأسابيع كاملة|أسبوع كامل)[^.]*\./g, '.').replace(/\.\./g, '.').trim();
+    }
+    db.prepare('UPDATE properties SET data=? WHERE id=?').run(JSON.stringify(d), r.id);
+    fixed += 1;
+  });
+  if (fixed) console.log('normalized demo properties: ' + fixed);
+}
+
 seedIfEmpty();
 try { ensureDemoCompany(); } catch (e) { console.error('company seed', e && e.message); }
 try { ensureDemoAdmin(); } catch (e) { console.error('admin seed', e && e.message); }
 try { ensureDemoAccounts(); } catch (e) { console.error('demo accounts', e && e.message); }
+try { normalizeDemoProperties(); } catch (e) { console.error('normalize props', e && e.message); }
 server.listen(PORT, () => console.log('Luxury Vacations server on :' + PORT + ' (demo=' + DEMO_MODE + ', data=' + DATA_DIR + ')'));
