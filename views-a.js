@@ -174,11 +174,11 @@ VIEWS.home = function () {
       </div>
     </div>
 
-    <div class="note info" style="margin-top:10px;line-height:1.95">
+    ${(me() && me().role === 'owner') ? '' : `<div class="note info" style="margin-top:10px;line-height:1.95">
       <b>قاعدة الحجز — الحماية على الطرفين:</b>
       <br>• المالك ما أكدش الحجز خلال ٢٤ ساعة: يرجع لك المبلغ كامل، من غير مصاريف ومن غير تعويض.
       <br>• المالك أكد الحجز وبعدها لغاه: يرجع لك كل اللي دفعته ما عدا المصاريف الإدارية ١٠٪، وتعويض ليلة واحدة من ضمان المالك.
-    </div>
+    </div>`}
 
     <div class="stats" style="margin-top:12px">
       <div class="stat"><b>${I.lock}</b><span>جدية الحجز محتجزة</span></div>

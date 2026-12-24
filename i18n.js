@@ -24,7 +24,7 @@ const EN_RULES = [
   [/^عرض ساري لحد (.+)$/, (m, a) => 'Offer valid until ' + tEnDeep(a)],
   [/^(\S+) ليالي$/, (m, a) => a + ' nights'],
   [/^(\S+) ليلة$/, (m, a) => a + (a === '1' ? ' night' : ' nights')],
-  [/^(\S+) وحدة$/, (m, a) => a + ' units'],
+  [/^(\S+) وحدة$/, (m, a) => a + (toLatinDigitsStr(a) === '1' ? ' unit' : ' units')],
   [/^(\S+) وحدات$/, (m, a) => a + ' units'],
   [/^(.*) · (\S+) ليالي$/, (m, a, b) => a + ' · ' + b + ' nights'],
   [/^(.*) · ليلتين$/, (m, a) => a + ' · 2 nights'],
@@ -59,7 +59,7 @@ const EN_RULES = [
   [/^(\S+) مراحل$/, (m, a) => a + ' stages'],
   [/^(\S+) نتيجة$/, (m, a) => a + ' results'],
   [/^(.+) \/ الليلة$/, (m, a) => a + ' / night'],
-  [/^(\S+) وحدة$/, (m, a) => a + ' units'],
+  [/^(\S+) وحدة$/, (m, a) => a + (toLatinDigitsStr(a) === '1' ? ' unit' : ' units')],
   [/^(.+) · (.+)$/, (m, a, b) => tEnDeep(a) + ' · ' + tEnDeep(b)],
   [/^حجز (\S+) اتلغى تلقائيًا لأن ضمان الوحدة ما اتدفعش خلال (\S+) ساعة\. الوحدة «(.+)» اتقفلت من العرض لحد ما ترفع ضمانها\.?$/,
     (m, a, b, c) => 'Booking ' + a + ' was cancelled automatically because the unit guarantee was not paid within ' + b + ' hours. The unit «' + tEnDeep(c) + '» is closed until its guarantee is topped up.'],
@@ -90,7 +90,7 @@ const EN_RULES = [
   [/^(\S+) تقييم$/, (m, a) => a + ' reviews'],
   [/^(\S+) عقار$/, (m, a) => a + ' listings'],
   [/^(\S+) حجز يحتاج إجراء منك$/, (m, a) => a + ' bookings need your action'],
-  [/^(\S+) ليلة$/, (m, a) => a + ' nights'],
+  [/^(\S+) ليلة$/, (m, a) => a + (toLatinDigitsStr(a) === '1' ? ' night' : ' nights')],
   [/^أسبوع كامل من (.+)$/, (m, a) => 'Full week starting ' + a],
   [/^شوف كل وحدات (.+)$/, (m, a) => 'See all units in ' + a],
   [/^حجز بأي عدد أيام$/, () => 'Any number of nights'],
@@ -223,6 +223,45 @@ applyLangAttrs();
 
 /* ---- قواعد الصفحات: المحفظة · أضف عقار · سياسة الحجز ---- */
 const pct = (v) => String(v).replace(/\u066A/g, '%');
+// --- analytics fragments (composed strings) ---
+EN_RULES.unshift(
+  [/^\s*— إجمالي الفترة: (.+)$/, (m,a) => ' — period total: ' + a],
+  [/^(.+) · (\S+) حجز · (\S+) ليلة · (\S+)٪ من إيجار الفترة$/, (m,a,b,c,d) =>
+     a + ' · ' + b + (toLatinDigitsStr(b)==='1'?' booking':' bookings') + ' · ' + c + (toLatinDigitsStr(c)==='1'?' night':' nights') + ' · ' + d + '% of period rent'],
+  [/^(.+) · (\S+) حجز · (\S+) ليلة · (.+) إيجار$/, (m,a,b,c,d) =>
+     a + ' · ' + b + (toLatinDigitsStr(b)==='1'?' booking':' bookings') + ' · ' + c + (toLatinDigitsStr(c)==='1'?' night':' nights') + ' · ' + d + ' rent'],
+  [/^(.+) · (\S+) حجز · (\S+) ليلة · (.+) إيجار تطبيق$/, (m,a,b,c,d) =>
+     a + ' · ' + b + (toLatinDigitsStr(b)==='1'?' booking':' bookings') + ' · ' + c + (toLatinDigitsStr(c)==='1'?' night':' nights') + ' · ' + d + ' app rent'],
+  [/^(.+) · (\S+)٪ من إيجار الفترة · (\S+) ليلة$/, (m,a,b,c) =>
+     a + ' · ' + b + '% of period rent · ' + c + (toLatinDigitsStr(c)==='1'?' night':' nights')],
+  [/^(.+) · (\S+) حجز · (\S+) ليلة$/, (m,a,b,c) =>
+     a + ' · ' + b + (toLatinDigitsStr(b)==='1'?' booking':' bookings') + ' · ' + c + (toLatinDigitsStr(c)==='1'?' night':' nights')]
+);
+
+EN_RULES.unshift(
+  [/^(.+) — إجمالي الفترة: (.+)$/, (m,a,b) => a + ' — period total: ' + b],
+  [/^(.+) · (\S+) حجز · (\S+) ليلة · (\S+)٪ من إيراد الفترة$/, (m,a,b,c,d) =>
+     a + ' · ' + b + (toLatinDigitsStr(b)==='1'?' booking':' bookings') + ' · ' + c + (toLatinDigitsStr(c)==='1'?' night':' nights') + ' · ' + d + '% of period revenue'],
+  [/^(.+) · (\S+) حجز · (\S+) ليلة · إيراد تطبيق$/, (m,a,b,c) =>
+     a + ' · ' + b + (toLatinDigitsStr(b)==='1'?' booking':' bookings') + ' · ' + c + (toLatinDigitsStr(c)==='1'?' night':' nights') + ' · app revenue'],
+  [/^(.+) · (\S+) حجز · (\S+) ليلة$/, (m,a,b,c) =>
+     a + ' · ' + b + (toLatinDigitsStr(b)==='1'?' booking':' bookings') + ' · ' + c + (toLatinDigitsStr(c)==='1'?' night':' nights')],
+  [/^(.+)٪ من إيراد الفترة$/, (m,a) => a + '% of period revenue'],
+  [/^(.+)٪ من إيراد التطبيق$/, (m,a) => a + '% of app revenue'],
+  [/^إجمالي الفترة: (.+)$/, (m,a) => 'period total: ' + a],
+  [/^الفترة المختارة: ?(.*)$/, (m,a) => 'Selected period: ' + a],
+  [/^أعلى منطقة: (.+)$/, (m,a) => 'Top area: ' + tEnDeep(a)],
+  [/^أعلى وحدة: (.+)$/, (m,a) => 'Top unit: ' + tEnDeep(a)],
+  [/^من إيراد الفترة$/, () => 'of period revenue'],
+  [/^إيراد الفترة$/, () => 'period revenue'],
+  [/^إيراد تطبيق$/, () => 'app revenue'],
+  [/^إجمالي إيجار وحداتك$/, () => 'Total rent from your units'],
+  [/^متوسط سعر الليلة$/, () => 'Average nightly price'],
+  [/^قيمة الإقامة المبيعة$/, () => 'Value of stays sold'],
+  [/^إيراد التطبيق ١٠٪$/, () => 'App revenue 10%'],
+  [/^إجمالي الفترة$/, () => 'Period total']
+);
+
 EN_RULES.unshift(
   [/^الذروة (.+)$/, (m, a) => 'Peak: ' + a],
   [/^(\S+) حجز · خلال ٢٤ ساعة$/, (m, a) => a + ' bookings · within 24 hours'],
@@ -232,7 +271,7 @@ EN_RULES.unshift(
   [/^أعلى وحدة: (.+)$/, (m, a) => 'Top unit: ' + tEnDeep(a)],
   [/^(.+) · (\S+)٪ من إيراد الفترة · (\S+) ليلة$/, (m, a, b, c) => tEnDeep(a) + ' · ' + b + '% of the period revenue · ' + c + ' nights'],
   [/^(\S+) · (\S+)٪$/, (m, a, b) => a + ' · ' + b + '%'],
-  [/^(\S+) ليلة$/, (m, a) => a + ' nights'],
+  [/^(\S+) ليلة$/, (m, a) => a + (toLatinDigitsStr(a) === '1' ? ' night' : ' nights')],
   [/^(\S+)\s*·\s*(\S+)\s+تقييم$/, (m, a, b) => a + ' · ' + b + ' reviews'],
   [/^من (.+) إلى (.+) \((\S+) ليالي\)، وأن المطلوب دفعه الآن$/, (m, a, b, c) => 'from ' + a + ' to ' + b + ' (' + c + ' nights), and the amount due now is'],
   [/^أوقع وادفع (.+)$/, (m, a) => 'Sign and pay ' + a],
@@ -272,4 +311,50 @@ EN_RULES.unshift(
     (m, a, b) => 'Chat opens after the booking is paid in full. You have paid ' + a + '% so far, ' + b + ' left. Once payment is complete, chat opens for both sides automatically.'],
   [/^الشات يفتح لما المستأجر يسدد كامل قيمة الحجز\. المستأجر سدّد (\S+)٪ لحد دلوقتي، ومفيش تواصل بينك وبينه قبل ما الحجز يتسدد ١٠٠٪ — الشات بيتفتح أوتوماتيك للطرفين لما يكتمل السداد\.$/,
     (m, a) => 'Chat opens when the renter pays the booking in full. The renter has paid ' + a + '% so far, and there is no contact between you before the booking is fully paid — chat opens for both sides automatically once payment is complete.']
+);
+
+/* ---- الدفعة: شرائح إنجليزي كاملة (المحفظة · لوحة المالك · التحليلات · الإشعارات) ---- */
+EN_RULES.unshift(
+  [/^(\S+) حركة · الأحدث فوق$/, (m, a) => a + (toLatinDigitsStr(a) === '1' ? ' movement' : ' movements') + ' · newest first'],
+  [/^داخل الرصيد \((\S+) حركة\)$/, (m, a) => 'Into the balance (' + a + (toLatinDigitsStr(a) === '1' ? ' movement' : ' movements') + ')'],
+  [/^مخصوم \((\S+) حركة\)$/, (m, a) => 'Deducted (' + a + (toLatinDigitsStr(a) === '1' ? ' movement' : ' movements') + ')'],
+  [/^محتجز (.+) من (.+)$/, (m, a, b) => 'Held ' + a + ' of ' + b],
+  [/^المحتجز فعليًا (.+)$/, (m, a) => 'Actually held ' + a],
+  [/^المحتجز فعليًا (.+) · ناقص (.+)$/, (m, a, b) => 'Actually held ' + a + ' · short by ' + b],
+  [/^الفترة المختارة: (.+) — (.+) · (\S+) ليلة$/, (m, a, b, c) => 'Selected period: ' + a + ' — ' + b + ' · ' + c + (toLatinDigitsStr(c) === '1' ? ' night' : ' nights')],
+  [/^مجموع الأعمدة: (.+) — إجمالي الفترة: (.+)$/, (m, a, b) => 'Column total: ' + a + ' — period total: ' + b],
+  [/^مجموع الأعمدة: (.+)$/, (m, a) => 'Column total: ' + a],
+  [/^إجمالي الفترة: (.+)$/, (m, a) => 'Period total: ' + a],
+  [/^(\S+) booking · (\S+) nights · (.+) إيجار$/, (m, a, b, c) => a + ' booking · ' + b + ' nights · ' + c + ' rent'],
+  [/^(\S+) · (\S+)٪ من إيراد الفترة · (\S+) ليلة$/, (m, a, b, c) => a + ' · ' + b + '% of the period rent · ' + c + (toLatinDigitsStr(c) === '1' ? ' night' : ' nights')],
+  [/^الحجز بأي عدد أيام من (.+) ليلة، بدون حد أقصى\.$/, (m, a) => 'Book any number of nights from ' + a + ', with no maximum.'],
+  [/^حجز جديد (\S+) على «(.+)» من (.+) إلى (.+)\. جدية الحجز (\S+) ج\.م محتجزة ومضمونة لك، بانتظار تأكيدك\.$/,
+    (m, a, b, c, d, e) => 'New booking ' + a + ' for «' + b + '» from ' + c + ' to ' + d + '. The ' + e + ' EGP deposit is held and guaranteed for you, awaiting your confirmation.'],
+  [/^حجز جديد (\S+) على «(.+)» من ([^.]+) إلى ([^.]+)\.$/, (m, a, b, c, d) => 'New booking ' + a + ' for «' + b + '» from ' + c + ' to ' + d + '.'],
+  [/^المستأجر لغى حجز (\S+) على «(.+)»\. جدية الحجز اتحوّلت لك تعويض: (.+) ج\.م\.$/,
+    (m, a, b, c) => 'The renter cancelled booking ' + a + ' for «' + b + '». The deposit became your compensation: ' + c + ' EGP.'],
+  [/^(\S+) عقار · (\S+) حجز$/, (m, a, b) => a + ' properties · ' + b + ' bookings']
+);
+
+/* ---- شرائح صغيرة متبقية (شريط ألوان المحفظة · التحليلات) ---- */
+EN_RULES.unshift(
+  [/^· (\S+) ليلة$/, (m, a) => '· ' + a + (toLatinDigitsStr(a) === '1' ? ' night' : ' nights')],
+  [/^(\S+) ليلة · (\S+) حجز$/, (m, a, b) => a + (toLatinDigitsStr(a) === '1' ? ' night' : ' nights') + ' · ' + b + ' bookings']
+);
+
+EN_RULES.unshift(
+  [/^(.+) · (\S+) حجز · (\S+) ليلة · (\S+)٪ من إيراد الفترة$/, (m, a, b, c, d) =>
+    a + ' · ' + b + (toLatinDigitsStr(b) === '1' ? ' booking' : ' bookings') + ' · ' + c + (toLatinDigitsStr(c) === '1' ? ' night' : ' nights') + ' · ' + d + '% of the period rent'],
+  [/^(.+) · (\S+) حجز · (\S+) ليلة$/, (m, a, b, c) =>
+    a + ' · ' + b + (toLatinDigitsStr(b) === '1' ? ' booking' : ' bookings') + ' · ' + c + (toLatinDigitsStr(c) === '1' ? ' night' : ' nights')],
+  [/^(\S+) ليلة · (\S+) حجز · (.+) إيراد$/, (m, a, b, c) =>
+    a + (toLatinDigitsStr(a) === '1' ? ' night' : ' nights') + ' · ' + b + (toLatinDigitsStr(b) === '1' ? ' booking' : ' bookings') + ' · ' + c + ' rent']
+);
+
+EN_RULES.unshift(
+  [/^· (\S+) حجز · (\S+) ليلة · (\S+)٪ من إيراد الفترة$/, (m, b, c, d) =>
+    '· ' + b + (toLatinDigitsStr(b) === '1' ? ' booking' : ' bookings') + ' · ' + c + (toLatinDigitsStr(c) === '1' ? ' night' : ' nights') + ' · ' + d + '% of the period rent'],
+  [/^· (\S+) حجز · (\S+) ليلة$/, (m, b, c) =>
+    '· ' + b + (toLatinDigitsStr(b) === '1' ? ' booking' : ' bookings') + ' · ' + c + (toLatinDigitsStr(c) === '1' ? ' night' : ' nights')],
+  [/^· (\S+) ليلة$/, (m, a) => '· ' + a + (toLatinDigitsStr(a) === '1' ? ' night' : ' nights')]
 );
