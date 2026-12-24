@@ -428,7 +428,7 @@ html[data-theme="dark"]{
   --sea-900:#eaf5f6; --sea-800:#d3e9eb; --sea-700:#a9d3d7; --sea-500:#5cc3cf;
   --aqua:#2fc3bd; --aqua-soft:#123033;
   --sand:#2a2418; --sand-50:#151c1e;
-  --ink:#e8f1f2; --muted:#a3b7bb; --line:#26373d;
+  --ink:#e8f1f2; --muted:#b9cdd1; --line:#2b3f46;
   --coral:#ff9a6b; --ok:#4fd18f; --ok-soft:#12291f;
   --warn:#e3b568; --warn-soft:#2a2214;
   --danger:#ff8b80; --danger-soft:#2a1717;
@@ -768,3 +768,62 @@ html[data-theme="dark"] .prop .pc-title,html[data-theme="dark"] .prop b{color:va
 .rv-score{display:flex;gap:5px;flex-wrap:wrap}
 .rv-score button{width:32px;height:32px;border-radius:9px;border:1px solid var(--line);background:var(--card);font-family:inherit;font-weight:800;font-size:13px;color:var(--ink);cursor:pointer}
 .rv-score button.on{background:var(--sea-500);border-color:var(--sea-500);color:#fff}
+
+/* ---------- الوضع الليلي: تباين النصوص ----------
+   النص الثانوي والرمادي والكابشنز كانت غامقة على خلفية غامقة،
+   فرفعنا درجتها هنا لكل الشاشات مش لصفحة واحدة. */
+html[data-theme="dark"] .muted,
+html[data-theme="dark"] .small.muted,
+html[data-theme="dark"] .kv span,
+html[data-theme="dark"] .stat span,
+html[data-theme="dark"] .field > span,
+html[data-theme="dark"] .empty,
+html[data-theme="dark"] .empty p,
+html[data-theme="dark"] .badge.muted{color:#c2d5d9}
+html[data-theme="dark"] .tiny,
+html[data-theme="dark"] .footnote,
+html[data-theme="dark"] .tiny.muted,
+html[data-theme="dark"] .kv span .tiny.muted,
+html[data-theme="dark"] .sigline,
+html[data-theme="dark"] .sheet-head h3 + p{color:#b6cace}
+html[data-theme="dark"] .card p,
+html[data-theme="dark"] .pol-item p,
+html[data-theme="dark"] .note,
+html[data-theme="dark"] .note.info,
+html[data-theme="dark"] .note.warn{color:#dce8ea}
+html[data-theme="dark"] .kv b{color:var(--ink)}
+html[data-theme="dark"] .badge.muted{background:#1e2f35}
+html[data-theme="dark"] input::placeholder,
+html[data-theme="dark"] textarea::placeholder,
+html[data-theme="dark"] .field input::placeholder,
+html[data-theme="dark"] .field textarea::placeholder{color:#9db2b6}
+html[data-theme="dark"] .nav a{color:#a9bec2}
+html[data-theme="dark"] .demo-strip{color:#f6dcae}
+html[data-theme="dark"] .cal-cell.off,
+html[data-theme="dark"] .cal-cell .d{color:#b6cace}
+html[data-theme="dark"] .rv-bar-l,
+html[data-theme="dark"] .rv-chip{color:#dce8ea}
+
+/* أسطح كانت أبيض ثابت: كارت البحث في الرئيسية والمنتقي والقوايم */
+html[data-theme="dark"] .hs-sheet{background:var(--card);border:1px solid var(--line);box-shadow:none}
+html[data-theme="dark"] .hs-grab{background:#2b3d43}
+html[data-theme="dark"] .hs-sel{background:#16232a;border-color:var(--line);color:var(--ink)}
+html[data-theme="dark"] .hs-sel span{color:#b6cace}
+html[data-theme="dark"] .hs-sel b,html[data-theme="dark"] .hs-sel i{color:var(--ink)}
+html[data-theme="dark"] .hs-menu{background:#16232a;border-color:var(--line);box-shadow:0 12px 28px rgba(0,0,0,.5)}
+html[data-theme="dark"] .hs-menu button{color:var(--ink)}
+html[data-theme="dark"] .hs-menu button.on{background:#123033;color:#8fe0ea}
+html[data-theme="dark"] .hs-range,html[data-theme="dark"] .hs-range label{color:#c2d5d9}
+html[data-theme="dark"] .btn-outline{background:#1e2f35;color:var(--ink)}
+html[data-theme="dark"] .btn.sand{background:#1e2f35;color:var(--ink)}
+html[data-theme="dark"] .seg button{color:var(--muted)}
+html[data-theme="dark"] .seg button.on{background:#1e2f35;color:var(--ink)}
+html[data-theme="dark"] .sheet{background:var(--card)}
+html[data-theme="dark"] .city-card{background:var(--card);color:var(--ink)}
+html[data-theme="dark"] .cal-wrap{background:#0f1a1d}
+html[data-theme="dark"] .sigpad{background:#0f1a1d;border-color:var(--line)}
+html[data-theme="dark"] .field input,html[data-theme="dark"] .field select,html[data-theme="dark"] .field textarea{color:var(--ink)}
+html[data-theme="dark"] .msg .bubble{color:var(--ink)}
+html[data-theme="dark"] .kv{border-bottom-color:var(--line)}
+html[data-theme="dark"] .kv span{color:#c2d5d9}
+html[data-theme="dark"] .kv b{color:#f1f7f8}

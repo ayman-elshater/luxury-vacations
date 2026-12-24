@@ -6,7 +6,7 @@
 const CONFIG = {
 
   /* رقم البيلد الظاهر في «حسابي» — بيتزوّد مع كل نشر */
-  BUILD: 'v205',
+  BUILD: 'v218',
 
   /* إيميل الدعم الظاهر في صفحة «مساعدة ودعم» — مكان واحد للتغيير */
   CONTACT_EMAIL: 'Elshaterayman@hotmail.com',
@@ -46,7 +46,7 @@ const CONFIG = {
 
     /* الإلغاء المجاني: كام يوم قبل الدخول في كل موسم */
     FREE_CANCEL_DAYS_NORMAL: 7,
-    FREE_CANCEL_DAYS_HIGH: 14,
+    FREE_CANCEL_DAYS_HIGH: 7,
 
     /* تعديل التواريخ مجانًا (مرة واحدة): كام يوم قبل الدخول */
     FREE_MODIFY_DAYS: 7,
@@ -67,7 +67,7 @@ const CONFIG = {
     EID_RANGES: [],
 
     /* حالة بند الظروف القاهرة */
-    FORCE_MAJEURE_STATUS: 'بانتظار قرار المالك'
+    FORCE_MAJEURE_STATUS: 'بانتظار قرار الإدارة'
   },
 
 

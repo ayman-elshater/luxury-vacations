@@ -157,7 +157,7 @@ function selfUser(acc) {
   return {
     id: acc.id, role: acc.role, name: d.name || '', phone: d.phone || '', username: acc.username,
     nationalId: d.nationalId || '', instaPay: d.instaPay || '', since: d.since || null,
-    verified: !!d.verified, idDoc: d.idDoc || null
+    verified: !!d.verified, idDoc: d.idDoc || null, company: d.company || null
   };
 }
 
@@ -186,8 +186,22 @@ function currentAccount(req) {
 }
 
 /* ---------------- البيانات ---------------- */
-function allProperties() {
-  return db.prepare('SELECT data FROM properties ORDER BY created_at').all().map((r) => JSON.parse(r.data));
+function hiddenCompanyOwners() {
+  const out = new Set();
+  db.prepare("SELECT id, data FROM accounts WHERE role='company'").all().forEach((r) => {
+    let d = {};
+    try { d = JSON.parse(r.data) || {}; } catch (e) {}
+    const c = d.company || {};
+    if (c.status !== 'approved') out.add(r.id);
+  });
+  return out;
+}
+function allProperties(acc) {
+  const hidden = hiddenCompanyOwners();
+  const mine = acc ? acc.id : null;
+  return db.prepare('SELECT owner_id, data FROM properties ORDER BY created_at').all()
+    .filter((r) => !hidden.has(r.owner_id) || r.owner_id === mine)
+    .map((r) => JSON.parse(r.data));
 }
 function propertyById(id) {
   const r = db.prepare('SELECT data FROM properties WHERE id=?').get(id);
@@ -244,7 +258,7 @@ function notifyCancellation(b) {
   if (b.tenantId) {
     const tenantText = byTenant
       ? 'اتلغى حجزك ' + b.code + ' على «' + name + '». '
-        + (refund > 0 ? 'هيرجع لك ' + fmt(refund) + ' ج.م' : 'مفيش مبلغ هيرجع لك')
+        + (refund > 0 ? 'هيُسترد لك ' + fmt(refund) + ' ج.م' : 'مفيش مبلغ هيُسترد لك')
         + (toOwner > 0 ? '، و' + fmt(toOwner) + ' ج.م اتحوّلوا للمالك تعويض' : '')
         + (appKeeps > 0 ? '، و' + fmt(appKeeps) + ' ج.م مصاريف إدارية غير مستردة' : '') + '.'
       : 'اتلغى حجزك ' + b.code + ' على «' + name + '» من المالك.';
@@ -968,7 +982,7 @@ const server = http.createServer(async (req, res) => {
       const body = await readBody(req);
       const name = String(body.name || '').trim();
       const phone = String(body.phone || '').trim();
-      const role = body.role === 'owner' ? 'owner' : 'tenant';
+      const role = body.role === 'owner' ? 'owner' : (body.role === 'company' ? 'company' : 'tenant');
       const password = String(body.password || '');
       if (name.length < 3) return sendJSON(res, 400, { error: 'اكتب الاسم بالكامل' });
       if (!/^01\d{9}$/.test(phone)) return sendJSON(res, 400, { error: 'رقم الموبايل لازم ١١ رقم يبدأ بـ 01' });
@@ -976,6 +990,10 @@ const server = http.createServer(async (req, res) => {
       if (accountByUsername(phone)) return sendJSON(res, 409, { error: 'الرقم مسجل بالفعل' });
       const id = rid('u');
       const data = { name, phone, nationalId: String(body.nationalId || ''), instaPay: '', since: todayCairo(), verified: !!body.nationalId, idDoc: null };
+      if (role === 'company') {
+        data.verified = false;
+        data.company = { legal: String(body.legal || '').trim().slice(0, 120), cr: '', tax: '', lic: '', status: 'none', note: '', submittedAt: null, reviewedAt: null, docs: [null, null, null] };
+      }
       db.prepare('INSERT INTO accounts(id,role,username,pass,data,created_at) VALUES(?,?,?,?,?,?)')
         .run(id, role, phone, hashPassword(password), JSON.stringify(data), nowISO());
       const token = createSession(id);
@@ -988,7 +1006,7 @@ const server = http.createServer(async (req, res) => {
 
     /* الحالة العامة: الزائر بياخد الوحدات والتواريخ المحجوزة، والمسجّل بياخد بياناته كمان */
     if (p === '/api/state') {
-      const props = allProperties();
+      const props = allProperties(acc);
       const users = [];
       db.prepare('SELECT id, role, data FROM accounts').all().forEach((r) => {
         const d = JSON.parse(r.data);
@@ -1027,6 +1045,85 @@ const server = http.createServer(async (req, res) => {
       const keep = readCookies(req).lv_sid;
       db.prepare('DELETE FROM sessions WHERE account_id=? AND token<>?').run(acc.id, keep || '');
       return sendJSON(res, 200, { ok: true });
+    }
+
+    /* ---- حسابات الشركات ---- */
+    if (p === '/api/company/mine' && req.method === 'GET') {
+      if (acc.role !== 'company') return sendJSON(res, 403, { error: 'الحساب ده مش حساب شركة' });
+      const d = acc.data || {};
+      const units = db.prepare('SELECT data FROM properties WHERE owner_id=?').all(acc.id).map((r) => JSON.parse(r.data));
+      const bk = db.prepare('SELECT count(*) AS c FROM bookings WHERE owner_id=?').get(acc.id).c;
+      const docs = ((d.company || {}).docs || []).map((x) => (x ? { name: x.name || '', at: x.at || null } : null));
+      return sendJSON(res, 200, { ok: true, company: Object.assign({}, d.company || {}, { docs }), units, bookingsCount: bk });
+    }
+
+    if (p === '/api/company/doc' && req.method === 'POST') {
+      if (acc.role !== 'company') return sendJSON(res, 403, { error: 'الحساب ده مش حساب شركة' });
+      const body = await readBody(req);
+      const i = Number(body.index);
+      if (!(i >= 0 && i <= 2)) return sendJSON(res, 400, { error: 'مستند غير معروف' });
+      const dataUrl = String(body.dataUrl || '');
+      if (!/^data:image\/(jpeg|png|webp);base64,/.test(dataUrl)) return sendJSON(res, 400, { error: 'الملف لازم يكون صورة' });
+      if (dataUrl.length > 430 * 1024) return sendJSON(res, 413, { error: 'الصورة كبيرة — جرب صورة أوضح وأصغر' });
+      const d = acc.data || {};
+      d.company = d.company || {};
+      d.company.docs = Array.isArray(d.company.docs) ? d.company.docs : [null, null, null];
+      d.company.docs[i] = { name: String(body.name || '').slice(0, 80), at: nowISO(), dataUrl };
+      if (d.company.status === 'rejected') { d.company.status = 'none'; d.company.note = ''; }
+      db.prepare('UPDATE accounts SET data=? WHERE id=?').run(JSON.stringify(d), acc.id);
+      return sendJSON(res, 200, { ok: true, docs: d.company.docs.map((x) => (x ? { name: x.name, at: x.at } : null)) });
+    }
+
+    if (p === '/api/company/submit' && req.method === 'POST') {
+      if (acc.role !== 'company') return sendJSON(res, 403, { error: 'الحساب ده مش حساب شركة' });
+      const body = await readBody(req);
+      const d = acc.data || {};
+      d.company = d.company || {};
+      const c = d.company;
+      c.legal = String(body.legal || c.legal || '').trim().slice(0, 120);
+      c.cr = String(body.cr || c.cr || '').trim().slice(0, 40);
+      c.tax = String(body.tax || c.tax || '').trim().slice(0, 40);
+      c.lic = String(body.lic || c.lic || '').trim().slice(0, 40);
+      if (!c.legal || !c.cr || !c.tax) return sendJSON(res, 400, { error: 'اكمل اسم الكيان والسجل التجاري والرقم الضريبي' });
+      const have = (Array.isArray(c.docs) ? c.docs : []).filter(Boolean).length;
+      if (have < 2) return sendJSON(res, 400, { error: 'ارفع صورة البطاقة الضريبية والسجل التجاري الأول' });
+      c.status = 'pending'; c.submittedAt = nowISO(); c.note = '';
+      db.prepare('UPDATE accounts SET data=? WHERE id=?').run(JSON.stringify(d), acc.id);
+      db.prepare("SELECT id FROM accounts WHERE role='admin'").all().forEach((a) => {
+        pushNotif(a.id, 'طلب توثيق شركة جديد: ' + (d.name || 'شركة'), { link: '#/admin' });
+      });
+      return sendJSON(res, 200, { ok: true, company: Object.assign({}, c, { docs: c.docs.map((x) => (x ? { name: x.name, at: x.at } : null)) }) });
+    }
+
+    if (p === '/api/admin/companies' && req.method === 'GET') {
+      if (acc.role !== 'admin') return sendJSON(res, 403, { error: 'للإدارة بس' });
+      const rows = db.prepare("SELECT id, data FROM accounts WHERE role='company' ORDER BY created_at").all().map((r) => {
+        let d = {};
+        try { d = JSON.parse(r.data) || {}; } catch (e) {}
+        const c = d.company || {};
+        const units = db.prepare('SELECT count(*) AS n FROM properties WHERE owner_id=?').get(r.id).n;
+        return { id: r.id, name: d.name || '', phone: d.phone || '', company: Object.assign({}, c, { docs: (c.docs || []).map((x) => (x ? { name: x.name || '', at: x.at || null, dataUrl: x.dataUrl || null } : null)) }), units };
+      });
+      return sendJSON(res, 200, { ok: true, companies: rows });
+    }
+
+    if (p === '/api/admin/companies/review' && req.method === 'POST') {
+      if (acc.role !== 'admin') return sendJSON(res, 403, { error: 'للإدارة بس' });
+      const body = await readBody(req);
+      const target = accountById(String(body.id || ''));
+      if (!target || target.role !== 'company') return sendJSON(res, 404, { error: 'الشركة مش موجودة' });
+      const decision = body.decision === 'approved' ? 'approved' : 'rejected';
+      const d = target.data || {};
+      d.company = d.company || {};
+      d.company.status = decision;
+      d.company.reviewedAt = nowISO();
+      d.company.note = String(body.note || '').slice(0, 200);
+      d.verified = decision === 'approved';
+      db.prepare('UPDATE accounts SET data=? WHERE id=?').run(JSON.stringify(d), target.id);
+      pushNotif(target.id, decision === 'approved'
+        ? 'تم توثيق شركتك — تقدر تنشر وحداتك دلوقتي.'
+        : 'طلب توثيق شركتك اترفض — راجع البيانات والمستندات وابعت تاني.', { link: '#/company' });
+      return sendJSON(res, 200, { ok: true, status: decision });
     }
 
     if (p === '/api/notifs/read' && req.method === 'POST') {
@@ -1211,7 +1308,11 @@ const server = http.createServer(async (req, res) => {
 
     if (p === '/api/properties' && req.method === 'POST') {
       const body = await readBody(req);
-      if (acc.role !== 'owner' && acc.role !== 'admin') return sendJSON(res, 403, { error: 'إضافة الوحدات للمالكين بس' });
+      if (acc.role !== 'owner' && acc.role !== 'admin' && acc.role !== 'company') return sendJSON(res, 403, { error: 'إضافة الوحدات للمالكين والشركات الموثقة بس' });
+      if (acc.role === 'company') {
+        const cc = (acc.data && acc.data.company) || {};
+        if (cc.status !== 'approved') return sendJSON(res, 403, { error: 'النشر متاح بعد ما الإدارة توثق الشركة. ارفع السجل التجاري والبطاقة الضريبية من صفحة الشركة واستنى الموافقة.' });
+      }
       const prop = body.property && typeof body.property === 'object' ? body.property : null;
       if (!prop || !prop.title) return sendJSON(res, 400, { error: 'بيانات الوحدة ناقصة' });
       const id = rid('p');
@@ -1246,5 +1347,44 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
+/* حساب شركة تجريبي جاهز للتجربة (بيتعمل مرة واحدة لو مش موجود) */
+function ensureDemoCompany() {
+  const phone = '01000000020';
+  const exists = db.prepare('SELECT id FROM accounts WHERE username=?').get(phone);
+  if (exists) return;
+  const data = {
+    name: 'شركة ساحل للاستثمار العقاري (SAMPLE)', phone, nationalId: '', instaPay: '', since: todayCairo(),
+    verified: false, idDoc: null,
+    company: { legal: 'شركة ساحل للاستثمار العقاري (SAMPLE)', cr: '', tax: '', lic: '', status: 'none', note: '', submittedAt: null, reviewedAt: null, docs: [null, null, null] }
+  };
+  db.prepare('INSERT INTO accounts(id,role,username,pass,data,created_at) VALUES(?,?,?,?,?,?)')
+    .run('u-company-demo', 'company', phone, hashPassword('123456'), JSON.stringify(data), nowISO());
+  console.log('demo company account created: ' + phone);
+}
+
+/* حساب الإدارة التجريبي: لازم يكون موجود وداخل بـ 1234 عشان مراجعة طلبات توثيق الشركات */
+function ensureDemoAdmin() {
+  const phone = '01000000009';
+  const byPhone = db.prepare("SELECT * FROM accounts WHERE lower(username)=lower(?)").get(phone);
+  if (byPhone && byPhone.role === 'admin' && checkPassword('1234', byPhone.pass)) return;
+  if (byPhone && byPhone.role === 'admin') {
+    db.prepare('UPDATE accounts SET pass=? WHERE id=?').run(hashPassword('1234'), byPhone.id);
+    console.log('demo admin password reset: ' + phone);
+    return;
+  }
+  const anyAdmin = db.prepare("SELECT * FROM accounts WHERE role='admin'").get();
+  if (anyAdmin) {
+    db.prepare('UPDATE accounts SET username=?, pass=? WHERE id=?').run(phone, hashPassword('1234'), anyAdmin.id);
+    console.log('demo admin fixed: ' + phone);
+    return;
+  }
+  const data = { name: 'إدارة Luxury Vacations', phone, nationalId: '', instaPay: '', since: todayCairo(), verified: true, idDoc: null };
+  db.prepare('INSERT INTO accounts(id,role,username,pass,data,created_at) VALUES(?,?,?,?,?,?)')
+    .run('u-admin', 'admin', phone, hashPassword('1234'), JSON.stringify(data), nowISO());
+  console.log('demo admin account created: ' + phone);
+}
+
 seedIfEmpty();
+try { ensureDemoCompany(); } catch (e) { console.error('company seed', e && e.message); }
+try { ensureDemoAdmin(); } catch (e) { console.error('admin seed', e && e.message); }
 server.listen(PORT, () => console.log('Luxury Vacations server on :' + PORT + ' (demo=' + DEMO_MODE + ', data=' + DATA_DIR + ')'));

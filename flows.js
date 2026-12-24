@@ -65,9 +65,9 @@ ACTIONS['start-booking'] = async function () {
       أُقر أنا <b>${esc(u.name)}</b> بأنني حجزت <b>${esc(p.title)}</b> من ${fmtDate(from)} إلى ${fmtDate(to)}
       (${nightsWord(q.nights)})، وأن المطلوب دفعه الآن <b>${money(q.total)}</b>. جدية حجز الليلة الأولى <b>${money(q.deposit)}</b>. إجمالي الحجز <b>${money(q.rent)}</b> (إيجار <b>${money(q.base)}</b> + مصاريف إدارية ١٠٪ <b>${money(q.fee)}</b>).
       <div class="hr"></div>
-      <b>أقر بأن جدية الحجز تساوي قيمة الليلة الأولى من الإيجار، وأنها تُحوَّل لصاحب الشاليه كتعويض في حال إلغائي الحجز.</b>
+      <b>أقر بأن جدية الحجز تساوي قيمة الليلة الأولى من الإيجار، وأنها تُسترد لي كاملة لو ألغيت الحجز قبل الدخول بـ٧ أيام أو أكتر (ما عدا المصاريف الإدارية ١٠٪)، وأنها تُحوَّل لصاحب الشاليه كتعويض لو ألغيت في أقل من ٧ أيام قبل الدخول أو ما حضرتش.</b>
       <div style="height:8px"></div>
-      <b>وأقر بأن ١٠٪ من قيمة الحجز مصاريف إدارية للتطبيق، غير قابلة للاسترداد في أي حال من الأحوال.</b>
+      <b>وأقر بأن ١٠٪ من قيمة الحجز مصاريف إدارية للتطبيق، غير قابلة للاسترداد في أي حال من الأحوال، ما عدا حالات الظروف القاهرة (وفاة، أو مرض بمستند، أو منع سفر رسمي) بقرار الإدارة، فتُسترد كاملة ١٠٠٪.</b>
     </div>
 
     <label class="field" style="margin-top:12px"><span>الاسم بالكامل (زي البطاقة)</span>
@@ -310,7 +310,7 @@ ACTIONS['booking-details'] = function (t, d) {
     <div class="card pad flat" style="margin-top:10px">
       <div class="small" style="font-weight:800;margin-bottom:4px">التوقيع الإلكتروني</div>
       <div class="tiny muted">${esc(b.sig.name)} · ${fmtTime(b.sig.at)} · <span dir="ltr">${esc(b.sig.ref)}</span></div>
-      <div class="tiny muted" style="margin-top:2px">إقرار بقيمة جدية الحجز وشرط عدم الاسترداد.</div>
+      <div class="tiny muted" style="margin-top:2px">إقرار بقيمة جدية الحجز وشروط ردّها.</div>
     </div>
 
     <div class="card pad flat" style="margin-top:10px">
@@ -367,7 +367,7 @@ ACTIONS['owner-decline'] = function (t, d) {
   const p = prop(b.propertyId);
   openSheet(`
     ${sheetHead('رفض الحجز', b.code)}
-    <p class="small">لو رفضت الحجز قبل التأكيد، جدية المستأجر بترجع له كاملة، ومفيش تعويض لأنه لسه مفيش ضمان مدفوع منك.</p>
+    <p class="small">لو رفضت الحجز قبل التأكيد، جدية المستأجر بتُسترد له كاملة، ومفيش تعويض لأنه لسه مفيش ضمان مدفوع منك.</p>
     <div class="row" style="gap:8px;margin-top:12px">
       <button class="btn ghost" style="flex:1" data-act="close-sheet">رجوع</button>
       <button class="btn danger" style="flex:1.2" id="doDecline">ارفض وأرجع جدية الحجز</button>
@@ -377,7 +377,7 @@ ACTIONS['owner-decline'] = function (t, d) {
         b.state = 'declined';
         b.pays.forEach((x) => { if (x.kind === 'deposit') x.status = 'refunded'; });
         b.log.push({ at: new Date().toISOString(), text: 'رفض المالك الحجز: تم رد جدية الحجز كاملة للمستأجر.' });
-        pushNotif(b.tenantId, `رفض المالك حجزك ${b.code} على «${p.title}». جديتك (${money(b.deposit)}) هترجع لك كاملة.`);
+        pushNotif(b.tenantId, `رفض المالك حجزك ${b.code} على «${p.title}». جديتك (${money(b.deposit)}) هتُسترد لك كاملة.`);
         pushBooking(b); saveDB(); closeSheet(); toast('تم رفض الحجز ورد جدية الحجز'); render();
       });
     }
@@ -409,7 +409,7 @@ ACTIONS['owner-cancel'] = function (t, d) {
           if (x.kind === 'guarantee') x.status = 'deducted';
         });
         b.log.push({ at: new Date().toISOString(), text: 'ألغى المالك الحجز: يُرد للمستأجر ' + money(oc.refund) + ' (ما عدا المصاريف الإدارية)، ويتعوّض ' + money(oc.compensation) + ' من ضمان المالك.' });
-        pushNotif(b.tenantId, `ألغى المالك حجزك ${b.code} على «${p.title}». هيرجع لك ${money(oc.refund)} + تعويض ${money(oc.compensation)} من ضمان المالك.`);
+        pushNotif(b.tenantId, `ألغى المالك حجزك ${b.code} على «${p.title}». هيُسترد لك ${money(oc.refund)} + تعويض ${money(oc.compensation)} من ضمان المالك.`);
         pushBooking(b); saveDB(); closeSheet(); toast('تم الإلغاء ورد المبلغ والتعويض'); render();
       });
     }
@@ -455,14 +455,16 @@ ACTIONS['tenant-cancel'] = function (t, d) {
       <div class="hr"></div>
       <div class="tiny"><b>مين بياخد إيه:</b> أنت ${money(o.refund)} · المالك ${money(o.toOwner)} · التطبيق ${money(o.appKeeps)}</div>
       <div class="tiny muted" style="margin-top:2px">${money(o.paid)} = ${money(o.refund)} + ${money(o.toOwner)} + ${money(o.appKeeps)}</div>
-      ${k !== 'force' && o.refund === 0 ? `<div class="tiny muted" style="margin-top:6px">مفيش باقي مدفوع في الحجز ده، فمفيش مبلغ هيرجع لك. المدفوع كله = جدية الليلة الأولى + المصاريف الإدارية.</div>` : ''}`;
+      ${k !== 'force' && o.refund === 0 ? `<div class="tiny muted" style="margin-top:6px">مفيش باقي مدفوع في الحجز ده، فمفيش مبلغ هيُسترد لك. المدفوع كله = جدية الليلة الأولى + المصاريف الإدارية.</div>` : ''}`;
   };
 
   const clauseHtml = (k) => {
     if (k === 'force') {
-      return `<div class="note warn small"><b>بند ٥ — الظروف القاهرة</b>
-        <span class="badge warn" style="font-size:10px;padding:2px 7px">${esc(CONFIG.POLICY.FORCE_MAJEURE_STATUS)}</span><br>
-        رجوع كامل ١٠٠٪ (جدية الحجز + المصاريف الإدارية). الطلب بيتبعت للمالك يراجعه، والمبلغ ما بيرجعش غير بعد موافقته.</div>`;
+      return `<div class="note warn small"><b>بند ٥ — الظروف القاهرة</b><br>
+        بقرار من الادارة فقط.<br>
+        وفاة، أو مرض بمستند، أو منع سفر رسمي: استرداد كامل ١٠٠٪ لجدية الحجز والمصاريف الإدارية.<br>
+        ولا يستحق المالك أى تعويض.<br>
+        الطلب بيتبعت للإدارة تراجعه، والمبلغ لا يُسترد إلا بعد موافقتها.</div>`;
     }
     const o = cancelOutcome(b);
     return `<div class="note ${o.free ? 'ok' : 'warn'} small"><b>${esc(o.title)} — بند ${toAr(o.clause)}</b><br>${esc(cancelClauseText(b))}</div>`;
@@ -493,7 +495,7 @@ ACTIONS['tenant-cancel'] = function (t, d) {
         $$('#cKind button', root).forEach((x) => x.classList.toggle('on', x === btn));
         root.querySelector('#cclause').innerHTML = clauseHtml(kind);
         root.querySelector('#cNums').innerHTML = numRows(kind);
-        root.querySelector('#doTCancel').textContent = kind === 'force' ? 'ابعت الطلب للمالك' : 'تأكيد الإلغاء';
+        root.querySelector('#doTCancel').textContent = kind === 'force' ? 'ابعت الطلب للإدارة' : 'تأكيد الإلغاء';
       });
 
       root.querySelector('#doTCancel').addEventListener('click', () => {
@@ -504,9 +506,11 @@ ACTIONS['tenant-cancel'] = function (t, d) {
         if (kind === 'force') {
           const paid = tenantPaid(b);
           b.cancelRequest = { kind: 'force_majeure', at: now, by: me().id, status: 'pending' };
-          b.log.push({ at: now, text: 'طلب المستأجر إلغاء بظروف قاهرة — بانتظار قرار المالك (رجوع كامل ١٠٠٪ لو اتوافق).' });
-          pushNotif(b.ownerId, `طلب إلغاء بظروف قاهرة على حجز ${b.code} — «${p.title}». لو وافقت، يرجع للمستأجر المبلغ كامل ${money(paid)}.`);
-          pushBooking(b); saveDB(); closeSheet(); toast('تم إرسال الطلب للمالك'); render();
+          b.log.push({ at: now, text: 'طلب المستأجر إلغاء بظروف قاهرة — بانتظار قرار الإدارة (استرداد كامل ١٠٠٪ لو اتوافق).' });
+          (DB.users || []).filter((x) => x.role === 'admin').forEach((adm) => {
+            pushNotif(adm.id, `طلب إلغاء بظروف قاهرة على حجز ${b.code} — «${p.title}». لو اتوافق، يُسترد للمستأجر المبلغ كامل ${money(paid)} شاملة المصاريف الإدارية.`);
+          });
+          pushBooking(b); saveDB(); closeSheet(); toast('تم إرسال الطلب للإدارة'); render();
           return;
         }
 
@@ -517,7 +521,7 @@ ACTIONS['tenant-cancel'] = function (t, d) {
         settleCancellation(b, o, now);
         b.log.push({ at: now, text: 'ألغى المستأجر الحجز (' + o.title + '): يُرد له ' + money(o.refund) + '، وللمالك ' + money(o.toOwner) + '، وللتطبيق ' + money(o.appKeeps) + '.' });
         saveDB(); closeSheet();
-        toast((typeof isEN === 'function' && isEN() ? 'Booking cancelled, refunded to you: ' : 'تم إلغاء الحجز — هيرجع لك ') + money(o.refund));
+        toast((typeof isEN === 'function' && isEN() ? 'Booking cancelled, refunded to you: ' : 'تم إلغاء الحجز — هيُسترد لك ') + money(o.refund));
         render();
         /* السيرفر بيسجّل الحجز ويبعت تنبيه واحد للمالك وتنبيه واحد للمستأجر،
            وبعدها بنزامن عشان التنبيهات تظهر في شاشة التنبيهات على الجهازين. */
@@ -537,8 +541,8 @@ ACTIONS['owner-approve-cancel'] = function (t, d) {
   openSheet(`
     ${sheetHead('قبول طلب الإلغاء', b.code)}
     <div class="note warn small">
-      قبول الطلب معناه <b>رجوع كامل ١٠٠٪</b> للمستأجر:
-      <div class="kv total"><span>اللي هيرجع للمستأجر</span><b>كامل المبلغ اللي دفعه</b></div>
+      قبول الطلب معناه <b>استرداد كامل ١٠٠٪</b> للمستأجر:
+      <div class="kv total"><span>اللي هيُسترد للمستأجر</span><b>كامل المبلغ اللي دفعه</b></div>
       المبلغ ده مش هيتحوّل لك، والوحدة ترجع متاحة للحجز.
     </div>
     <div class="row" style="gap:8px;margin-top:12px">
@@ -556,9 +560,9 @@ ACTIONS['owner-approve-cancel'] = function (t, d) {
           if (x.kind === 'guarantee') x.status = 'returned';
         });
         b.log = b.log || [];
-        b.log.push({ at: now, text: 'وافق المالك على طلب الإلغاء بظروف قاهرة: رجوع كامل ' + money(paid) + ' (جدية الحجز + المصاريف الإدارية).' });
+        b.log.push({ at: now, text: 'وافق المالك على طلب الإلغاء بظروف قاهرة: استرداد كامل ' + money(paid) + ' (جدية الحجز + المصاريف الإدارية).' });
         delete b.cancelRequest;
-        pushNotif(b.tenantId, `وافق المالك على طلب إلغاء حجزك ${b.code} بظروف قاهرة. هيرجع لك المبلغ كامل ${money(paid)} (جدية الحجز + المصاريف الإدارية).`);
+        pushNotif(b.tenantId, `وافق المالك على طلب إلغاء حجزك ${b.code} بظروف قاهرة. هيُسترد لك المبلغ كامل ${money(paid)} (جدية الحجز + المصاريف الإدارية).`);
         pushBooking(b); saveDB(); closeSheet(); toast('تمت الموافقة ورد المبلغ كامل'); render();
       });
     }
@@ -593,7 +597,7 @@ ACTIONS['tenant-received'] = function (t, d) {
   const p = prop(b.propertyId);
   openSheet(`
     ${sheetHead('تأكيد استلام العقار', b.code)}
-    <p class="small">بتأكيدك للاستلام: جدية الحجز تتحوّل للمالك كجزء من الإيجار، وضمانه يترجع له. الإجراء ده نهائي.</p>
+    <p class="small">بتأكيدك للاستلام: جدية الحجز تتحوّل للمالك كجزء من الإيجار، وضمانه يُسترد له. الإجراء ده نهائي.</p>
     <div class="row" style="gap:8px;margin-top:12px">
       <button class="btn ghost" style="flex:1" id="notReceived">لم أستلم / غير مطابق</button>
       <button class="btn" style="flex:1.2" id="doReceived">أكدت الاستلام</button>
@@ -645,6 +649,10 @@ ACTIONS['save-property'] = async function () {
   if (nid.length !== 14) { toast('الرقم القومي لازم ١٤ رقم'); return; }
   if (!insta) { toast('اكتب رقم إنستاباي للتحويل'); return; }
   if (scenes.length < 1) { toast('اختار صورة واحدة على الأقل'); return; }
+  if (u.role === 'company' && (!u.company || u.company.status !== 'approved')) {
+    toast('النشر متاح بعد ما الإدارة توثق الشركة');
+    return;
+  }
 
   const p = {
     id: uid('p'), ownerId: u.id, title,

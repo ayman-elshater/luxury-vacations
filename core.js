@@ -215,7 +215,7 @@ const stateOf = (b) => STATES[b.state] || { label: b.state, tone: 'muted' };
 
 /* ---------- مهلة تأكيد المالك: ٢٤ ساعة (قرار صاحب المشروع) ----------
    لو المالك ما دفعش ضمان الوحدة خلال ٢٤ ساعة من طلب الحجز:
-   الحجز يتلغي تلقائيًا، يرجع للمستأجر المبلغ كامل (جدية الحجز + الـ١٠٪)،
+   الحجز يتلغي تلقائيًا، يُسترد للمستأجر المبلغ كامل (جدية الحجز + الـ١٠٪)،
    الوحدة تتقفل من العرض لحد ما المالك يرفع ضمانها، والمستأجر يتبلغ. */
 const OWNER_CONFIRM_MS = 24 * 60 * 60 * 1000;
 const ownerDeadline = (b) => new Date(b.confirmDeadline || (new Date(b.createdAt).getTime() + OWNER_CONFIRM_MS));
@@ -500,7 +500,7 @@ function sweepPaymentDues() {
       if (typeof pushBooking === 'function') pushBooking(b);
       b.cancelledAt = new Date().toISOString();
       b.log.push({ at: b.cancelledAt, text: 'مرحلة سداد عدّى ميعادها بدون دفع: إلغاء تلقائي بحكم الإلغاء المتأخر — يُرد للمستأجر ' + money(refund) + '، وللمالك ' + money(toOwner) + '، وللتطبيق ' + money(fee) + '.' });
-      pushNotif(b.tenantId, `اتلغى حجزك ${b.code} على «${p ? p.title : ''}» لأن مرحلة سداد ما اتدفعتش في ميعادها. هيرجع لك ${money(refund)}.`);
+      pushNotif(b.tenantId, `اتلغى حجزك ${b.code} على «${p ? p.title : ''}» لأن مرحلة سداد ما اتدفعتش في ميعادها. هيُسترد لك ${money(refund)}.`);
       pushNotif(b.ownerId, `حجز ${b.code} على «${p ? p.title : ''}» اتلغى لتأخر السداد. الليلة الأولى ${money(toOwner)} اتحولت لك، والوحدة رجعت للعرض.`);
       changed++;
     }

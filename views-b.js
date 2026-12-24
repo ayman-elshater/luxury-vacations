@@ -42,8 +42,8 @@ function bookingCard(b, asOwner) {
       }).join('')}
     </div>
     ${!fullyPaid(b) && ['awaiting_owner', 'awaiting_guarantee', 'confirmed', 'handed_over'].indexOf(b.state) > -1 ? `<button class="btn sand sm" style="margin-top:8px" data-act="pay-step" data-id="${b.id}">سدّد دلوقتي — الباقي ${money(Math.max(0, b.total - paidAmount(b)))}</button>` : ''}` : ''}
-    ${b.state === 'awaiting_owner' ? `<div class="tiny" style="margin-top:8px;color:var(--m-hold)"><b>مهلة التأكيد ٢٤ ساعة:</b> <span>${deadlineText(b)}</span> — <span>لو ما اتدفعش ضمان الوحدة قبلها الحجز يتلغي ويرجع للمستأجر المبلغ كامل.</span></div>` : ''}
-    ${b.cancelRequest ? `<div class="tiny" style="margin-top:8px;color:var(--m-hold)"><b>طلب إلغاء بظروف قاهرة — ${esc(CONFIG.POLICY.FORCE_MAJEURE_STATUS)}</b><div class="muted">اتبعت ${cairoStamp(b.cancelRequest.at)} · رجوع كامل ١٠٠٪ لو اتوافق عليه</div></div>` : ''}
+    ${b.state === 'awaiting_owner' ? `<div class="tiny" style="margin-top:8px;color:var(--m-hold)"><b>مهلة التأكيد ٢٤ ساعة:</b> <span>${deadlineText(b)}</span> — <span>لو ما اتدفعش ضمان الوحدة قبلها الحجز يتلغي ويُسترد للمستأجر المبلغ كامل.</span></div>` : ''}
+    ${b.cancelRequest ? `<div class="tiny" style="margin-top:8px;color:var(--m-hold)"><b>طلب إلغاء بظروف قاهرة — ${esc(CONFIG.POLICY.FORCE_MAJEURE_STATUS)}</b><div class="muted">اتبعت ${cairoStamp(b.cancelRequest.at)} · استرداد كامل ١٠٠٪ لو اتوافق عليه</div></div>` : ''}
     <div class="row" style="gap:8px;margin-top:11px;flex-wrap:wrap">
       <button class="btn ghost sm" style="flex:1" data-act="booking-details" data-id="${b.id}">التفاصيل</button>
       <a class="btn ghost sm" href="#/chat/${b.id}">${chatUnlocked(b) ? 'المحادثة' : '🔒 المحادثة'}</a>
@@ -96,7 +96,7 @@ VIEWS.bookings = function () {
 VIEWS.owner = function (parts) {
   const u = me();
   if (!u) return { html: shell(loginPrompt('لوحة المالك'), { active: 'account' }), title: 'لوحة المالك' };
-  if (u.role !== 'owner') {
+  if (u.role !== 'owner' && u.role !== 'company') {
     return { html: shell(`<div class="empty">${I.user}<p>الحساب الحالي حساب مستأجر. سجّل دخول كمالك من صفحة الحساب.</p>
       <button class="btn sm" data-act="switch-demo" data-role="owner" style="margin-top:10px">دخول تجريبي كمالك</button></div>`, { active: 'account' }), title: 'لوحة المالك' };
   }
@@ -203,7 +203,16 @@ VIEWS.owner = function (parts) {
 
 /* ---------- إضافة عقار ---------- */
 function viewAddProperty() {
+  const _u = me();
+  const _co = (_u && _u.role === 'company') ? (_u.company || {}) : null;
+  const _blocked = !!_co && _co.status !== 'approved';
+  const _blockCard = _blocked ? `<div class="card pad" style="margin-bottom:12px;border:1px solid var(--danger);background:var(--danger-soft)">
+      <b style="color:var(--danger);font-size:14px">النشر متاح بعد توثيق الشركة</b>
+      <p class="small" style="margin-top:4px;line-height:1.9">حساب الشركة لسه مش متوثّق، فمينفعش تضيف وحدة تظهر للناس. ارفع السجل التجاري والبطاقة الضريبية من صفحة الشركة واستنى موافقة الإدارة.</p>
+      <a class="btn block" href="#/company" style="margin-top:8px">افتح صفحة الشركة والتوثيق</a>
+    </div>` : '';
   const html = shell(`
+    ${_blockCard}
     <h2 style="font-size:19px;margin-bottom:4px">سجّل عقارك</h2>
     <p class="small muted" style="margin-bottom:14px">بيانات العقار وصوره وسياسة الحجز. البيانات الحساسة (الرقم القومي) في النسخة التجريبية متخزنة محليًا على جهازك فقط.</p>
 
@@ -305,6 +314,10 @@ VIEWS.account = function () {
       </div>
     </div>
 
+      ${u.role === 'company' ? `<a class="card pad" href="#/company" style="color:inherit;display:flex;align-items:center;gap:10px;border:1px solid var(--sea-500);background:var(--card)">
+        <div style="width:36px;height:36px;border-radius:10px;background:var(--aqua-soft);display:grid;place-items:center;color:var(--sea-500)">${I.user}</div>
+        <div style="flex:1"><div style="font-weight:800">صفحة الشركة</div><div class="tiny muted">التوثيق والمستندات ووحدات الشركة</div></div>
+        <span class="muted">›</span></a>` : ''}
       ${u.role === 'admin' ? `<a class="card pad" href="#/admin" style="color:inherit;display:flex;align-items:center;gap:10px;border:1px solid var(--sea-500);background:var(--card)">
         <span style="width:38px;height:38px;border-radius:12px;background:var(--sea-800);color:#fff;display:grid;place-items:center;flex:0 0 auto">${I.check}</span>
         <span style="flex:1;min-width:0"><span style="font-weight:800;display:block">لوحة الإدارة</span><span class="tiny muted">الإيرادات والتحليلات · الحجوزات · الهويات</span></span>
@@ -445,7 +458,7 @@ VIEWS.about = function () {
         <li>توقيع إلكتروني على شرط عدم استرداد جدية الحجز، وسجل بوقت القبول.</li>
         <li>مسار الحجز كامل: جدية ← تأكيد المالك وضمانه ← تسليم ← تأكيد استلام ← تحويل.</li>
         <li>إلغاء المستأجر (جدية الحجز لا تسترد) وإلغاء المالك (استرداد كامل + تعويض من ضمانه).</li>
-        <li><b>مهلة تأكيد المالك ٢٤ ساعة:</b> لو صاحب الشاليه ما أكدش الحجز خلال ٢٤ ساعة، الحجز يتلغي ويرجع لك المبلغ كامل بما فيه المصاريف الإدارية، والوحدة تتقفل من العرض لحد ما يرفع ضمانها.</li>
+        <li><b>مهلة تأكيد المالك ٢٤ ساعة:</b> لو صاحب الشاليه ما أكدش الحجز خلال ٢٤ ساعة، الحجز يتلغي ويُسترد لك المبلغ كامل بما فيه المصاريف الإدارية، والوحدة تتقفل من العرض لحد ما يرفع ضمانها.</li>
       </ul>
     </div>
 
@@ -519,16 +532,15 @@ function policyEnHtml(c, pay, fullDateEn) {
     <p class="small muted" style="margin-bottom:12px">Five-star hotel standard · Last updated: ${fullDateEn(c.LAST_UPDATED)}</p>
 
     <div class="card pad" style="margin-bottom:12px">
-      <div class="kv" style="padding-top:0"><span>All times are in</span><b>Egypt (${esc(c.TZ)})</b></div>
+      <div class="kv" style="padding-top:0"><span>All times are in</span><b>Egypt time</b></div>
       <div class="kv"><span>High season</span><b>May – September + official holidays</b></div>
-      <div class="kv"><span>Free cancellation — normal season</span><b>Up to ${c.FREE_CANCEL_DAYS_NORMAL} days before check-in</b></div>
-      <div class="kv"><span>Free cancellation — high season</span><b>Up to ${c.FREE_CANCEL_DAYS_HIGH} day${c.FREE_CANCEL_DAYS_HIGH === 1 ? '' : 's'} before check-in</b></div>
+      <div class="kv"><span>Free cancellation</span><b>Up to ${c.FREE_CANCEL_DAYS_NORMAL} days before check-in</b></div>
       <div class="kv"><span>Admin fee</span><b>${c.ADMIN_FEE_PERCENT}% — non-refundable</b></div>
       <p class="tiny muted" style="margin-top:8px">The clock shown in the app is labelled "Cairo time".</p>
     </div>
 
     ${en(1, 'Free cancellation',
-      `<p>You can cancel with no deduction if you cancel <b>${c.FREE_CANCEL_DAYS_NORMAL} days</b> before check-in in the normal season, or <b>${c.FREE_CANCEL_DAYS_HIGH} day${c.FREE_CANCEL_DAYS_HIGH === 1 ? '' : 's'}</b> in the high season (May – September or official holidays).</p>
+      `<p>You can cancel with no deduction if you cancel <b>${c.FREE_CANCEL_DAYS_NORMAL} days</b> before check-in, in every season.</p>
        <p style="margin-top:6px"><b>The booking deposit is refunded in full</b>, and the ${c.ADMIN_FEE_PERCENT}% admin fee is not refunded.</p>`)}
     ${en(2, 'Late cancellation',
       `<p>After the deadline: <b>the first night is deducted and goes to the owner</b>, the rest of what you paid is refunded, and the ${c.ADMIN_FEE_PERCENT}% admin fee is not refunded.</p>`)}
@@ -584,7 +596,7 @@ function policyEnHtml(c, pay, fullDateEn) {
     <div class="section-title"><h2>General rules</h2></div>
     <div class="card pad">
       <ul class="small" style="padding-inline-start:18px;line-height:1.9;margin:0">
-        <li>All deadlines are calculated in <b>Egypt time (${esc(c.TZ)})</b>, including the last day for free cancellation.</li>
+        <li>All deadlines are calculated in <b>Egypt time</b>, including the last day for free cancellation.</li>
         <li>The cancellation screen shows you, <b>before you confirm</b>: what is refunded, what is deducted, and who gets what.</li>
         <li>The ${c.ADMIN_FEE_PERCENT}% admin fee is non-refundable in all cases, except exceptional circumstances.</li>
         <li>Booking deposit = the first night's price including its share of the admin fee, and the admin fee = ${c.ADMIN_FEE_PERCENT}% of the total stay value (number of nights × the nightly price).</li>
@@ -622,30 +634,30 @@ VIEWS.policy = function () {
     <p class="small muted" style="margin-bottom:12px">على نمط فنادق الخمس نجوم · آخر تحديث: ${fullDate(c.LAST_UPDATED)}</p>
 
     <div class="card pad" style="margin-bottom:12px">
-      <div class="kv" style="padding-top:0"><span>المواعيد كلها بتوقيت</span><b>مصر (${esc(c.TZ)})</b></div>
+      <div class="kv" style="padding-top:0"><span>المواعيد كلها بتوقيت</span><b>مصر</b></div>
       <div class="kv"><span>الموسم العالي</span><b>مايو – سبتمبر + الأعياد الرسمية</b></div>
-      <div class="kv"><span>إلغاء مجاني — الموسم العادي</span><b>لحد ${toAr(c.FREE_CANCEL_DAYS_NORMAL)} أيام قبل الدخول</b></div>
-      <div class="kv"><span>إلغاء مجاني — الموسم العالي</span><b>لحد ${toAr(c.FREE_CANCEL_DAYS_HIGH)} يوم قبل الدخول</b></div>
+      <div class="kv"><span>إلغاء مجاني</span><b>لحد ${toAr(c.FREE_CANCEL_DAYS_NORMAL)} أيام قبل الدخول</b></div>
       <div class="kv"><span>المصاريف الإدارية</span><b>${toAr(c.ADMIN_FEE_PERCENT)}٪ — لا تُرد</b></div>
       <p class="tiny muted" style="margin-top:8px">الساعة اللي بتظهر لك في التطبيق مكتوب جانبها «${esc(c.TZ_LABEL)}».</p>
     </div>
 
     ${item(1, 'الإلغاء المجاني',
-      `<p>تقدر تلغي من غير أي خصم لو ألغيت قبل الدخول بـ<b>${toAr(c.FREE_CANCEL_DAYS_NORMAL)} أيام</b> في الموسم العادي، أو <b>${toAr(c.FREE_CANCEL_DAYS_HIGH)} يوم</b> في الموسم العالي (مايو – سبتمبر أو الأعياد الرسمية).</p>
-       <p style="margin-top:6px"><b>جدية الحجز ترجع كاملة</b>، والمصاريف الإدارية ${toAr(c.ADMIN_FEE_PERCENT)}٪ لا ترجع.</p>`)}
+      `<p>تقدر تلغي من غير أي خصم لو ألغيت قبل الدخول بـ<b>${toAr(c.FREE_CANCEL_DAYS_NORMAL)} أيام</b>، في كل المواسم.</p>
+       <p style="margin-top:6px"><b>جدية الحجز تُسترد كاملة</b>، والمصاريف الإدارية ${toAr(c.ADMIN_FEE_PERCENT)}٪ لا تُسترد.</p>`)}
     ${item(2, 'الإلغاء المتأخر',
-      `<p>بعد الميعاد: <b>الليلة الأولى تُخصم وتتحوّل للمالك</b>، والباقي المدفوع يرجع لك، والمصاريف الإدارية ${toAr(c.ADMIN_FEE_PERCENT)}٪ لا ترجع.</p>`)}
+      `<p>بعد الميعاد: <b>الليلة الأولى تُخصم وتتحوّل للمالك</b>، والباقي المدفوع تسترده، والمصاريف الإدارية ${toAr(c.ADMIN_FEE_PERCENT)}٪ لا تُسترد.</p>`)}
     ${item(3, 'عدم الحضور',
-      `<p>نفس حكم الإلغاء المتأخر: ليلة واحدة للمالك، والباقي المدفوع يرجع، والمصاريف الإدارية لا ترجع.</p>`)}
+      `<p>نفس حكم الإلغاء المتأخر: ليلة واحدة للمالك، والباقي المدفوع يُسترد، والمصاريف الإدارية لا تُسترد.</p>`)}
     ${item(4, 'تعديل التواريخ',
       `<p>مرة واحدة <b>مجانًا</b> لحد ${toAr(c.FREE_MODIFY_DAYS)} أيام قبل الدخول، بشرط الوحدة تبقى متاحة في التواريخ الجديدة والسعر الجديد مش أقل من القديم.</p>
        <p style="margin-top:6px">التعديل التاني، أو التعديل بعد الميعاد = إلغاء وإعادة حجز بقواعد الإلغاء.</p>`)}
     ${item(5, 'الظروف القاهرة',
-      `<p>وفاة، أو مرض بمستند، أو منع سفر رسمي: <b>رجوع كامل ١٠٠٪</b> لجدية الحجز والمصاريف الإدارية.</p>
-       <p style="margin-top:6px">الطلب بيتبعت للمالك يراجعه، والمبلغ ما بيرجعش غير بعد موافقته.</p>`,
-      `<span class="badge warn" style="font-size:10.5px;padding:3px 8px">${esc(c.FORCE_MAJEURE_STATUS)}</span>`)}
+      `<p><b>بقرار من الادارة فقط</b></p>
+       <p style="margin-top:6px">وفاة، أو مرض بمستند، أو منع سفر رسمي: <b>استرداد كامل ١٠٠٪</b> لجدية الحجز والمصاريف الإدارية.</p>
+       <p style="margin-top:6px">ولا يستحق المالك أى تعويض.</p>
+       <p style="margin-top:6px">الطلب بيتبعت للإدارة تراجعه، والمبلغ لا يُسترد إلا بعد موافقتها.</p>`)}
     ${item(6, 'إلغاء المالك',
-      `<p>لو المالك لغى الحجز بعد التأكيد: <b>جدية الحجز كاملة ترجع لك</b>، ويتعوّض لك ليلة من ضمان المالك، والوحدة تتقفل من العرض لحد ما يغطي النقص في ضمانها.</p>`)}
+      `<p>لو المالك لغى الحجز بعد التأكيد: <b>جدية الحجز كاملة تُسترد لك</b>، ويتعوّض لك ليلة من ضمان المالك، والوحدة تتقفل من العرض لحد ما يغطي النقص في ضمانها.</p>`)}
     ${item(7, 'المحادثة بين المستأجر والمالك',
       `<p>المحادثة بتفتح بس بعد سداد ١٠٠٪ من قيمة الحجز، شاملة المصاريف الإدارية. قبل كده الشات مقفول للطرفين: المستأجر بيشوف فاضل عليه كام، والمالك بيشوف إن السداد لسه ما اكتملش.</p>
        <p style="margin-top:6px">ممنوع تبادل أرقام التليفونات أو أي وسيلة تواصل خارج التطبيق، والرسائل بتتراجع تلقائيًا.</p>`)}
@@ -668,7 +680,7 @@ VIEWS.policy = function () {
         الحجز يبقى <b>مؤكد نهائي</b> عند ${toAr(100)}٪ بس، وقبل كده «بانتظار السداد».
         رقم المالك وعنوان الوحدة وتفاصيل الدخول بتتفتح عند ${toAr(100)}٪.
       </p>
-      <div class="note danger small" style="margin-top:8px">أي مرحلة تعدّي ميعادها من غير سداد: الحجز يتلغي تلقائيًا بحكم الإلغاء المتأخر — الليلة الأولى تتحول للمالك، والباقي المدفوع يرجع للمستأجر، والمصاريف الإدارية لا ترجع، والوحدة ترجع للعرض.</div>
+      <div class="note danger small" style="margin-top:8px">أي مرحلة تعدّي ميعادها من غير سداد: الحجز يتلغي تلقائيًا بحكم الإلغاء المتأخر — الليلة الأولى تتحول للمالك، والباقي المدفوع يُسترد للمستأجر، والمصاريف الإدارية لا تُسترد، والوحدة ترجع للعرض.</div>
       <div class="hr"></div>
       <div class="tiny" style="font-weight:800;margin-bottom:6px">مثال: ٣ ليالي × ${money(1000)} ليلة (الصيف)</div>
       <div class="kv" style="padding:5px 0"><span>الإجمالي (٣ × ${money(1100)})</span><b>${money(3300)}</b></div>
@@ -687,11 +699,11 @@ VIEWS.policy = function () {
     <div class="section-title"><h2>قواعد عامة</h2></div>
     <div class="card pad">
       <ul class="small" style="padding-inline-start:18px;line-height:1.9;margin:0">
-        <li>كل المواعيد بتتحسب <b>بتوقيت مصر (${esc(c.TZ)})</b>، بما فيها ميعاد آخر يوم للإلغاء المجاني.</li>
-        <li>شاشة الإلغاء بتعرض لك <b>قبل التأكيد</b>: المبلغ اللي هيرجع، المبلغ اللي هيتخصم، ومين بياخد إيه.</li>
+        <li>كل المواعيد بتتحسب <b>بتوقيت مصر</b>، بما فيها ميعاد آخر يوم للإلغاء المجاني.</li>
+        <li>شاشة الإلغاء بتعرض لك <b>قبل التأكيد</b>: المبلغ اللي هيُسترد، المبلغ اللي هيتخصم، ومين بياخد إيه.</li>
         <li>المصاريف الإدارية ${toAr(c.ADMIN_FEE_PERCENT)}٪ غير مستردة في كل الحالات، ما عدا الظروف القاهرة.</li>
         <li>جدية الحجز = قيمة الليلة الأولى شاملة نصيبها من المصاريف الإدارية، والمصاريف الإدارية = ${toAr(c.ADMIN_FEE_PERCENT)}٪ من إجمالي قيمة الإقامة (عدد الليالي × سعر الليلة).</li>
-        <li><b>مهلة تأكيد المالك ٢٤ ساعة:</b> لو صاحب الشاليه ما أكدش الحجز خلال ٢٤ ساعة، الحجز يتلغي ويرجع لك المبلغ كامل شامل المصاريف الإدارية، والوحدة تتقفل من العرض. <a href="#/about">التفاصيل في «عن النسخة»</a>.</li>
+        <li><b>مهلة تأكيد المالك ٢٤ ساعة:</b> لو صاحب الشاليه ما أكدش الحجز خلال ٢٤ ساعة، الحجز يتلغي ويُسترد لك المبلغ كامل شامل المصاريف الإدارية، والوحدة تتقفل من العرض. <a href="#/about">التفاصيل في «عن النسخة»</a>.</li>
         <li>التعديل والإلغاء بيتم من شاشة «حجوزاتي» في التطبيق.</li>
         <li>المحادثة مقفولة للطرفين لحد سداد ١٠٠٪ من قيمة الحجز، وبتتفتح أوتوماتيك لما يكتمل السداد.</li>
       </ul>
@@ -753,7 +765,7 @@ VIEWS.login = function () {
       <label class="field"><span>رقم الموبايل</span><input id="rgPhone" inputmode="numeric" placeholder="01xxxxxxxxx"></label>
       <label class="field"><span>الرقم القومي (١٤ رقم)</span><input id="rgNid" inputmode="numeric" maxlength="14" placeholder="٢٩xxxxxxxxxxxx"></label>
       <label class="field"><span>نوع الحساب</span>
-        <select id="rgRole"><option value="tenant">مستأجر</option><option value="owner">مالك عقار</option></select>
+        <select id="rgRole"><option value="tenant">مستأجر</option><option value="owner">مالك عقار</option><option value="company">شركة (بتعرض وحدات)</option></select>
       </label>
       <label class="field"><span>كلمة المرور (٦ حروف على الأقل)</span><input id="rgPass" type="password" autocomplete="new-password" placeholder="••••••"></label>
       <button class="btn block" data-act="do-register">إنشاء الحساب</button>
@@ -859,7 +871,7 @@ ACTIONS['do-register'] = async function () {
     await apiReq('POST', '/api/register', { name: name, phone: phone, password: pass, role: role, nationalId: nid });
     await apiSync();
     toast('تم إنشاء الحساب');
-    go(role === 'owner' ? '#/owner/new' : '#/home');
+    go(role === 'owner' ? '#/owner/new' : (role === 'company' ? '#/company' : '#/home'));
     render();
   } catch (e) {
     toast(e.message || 'تعذر إنشاء الحساب');
