@@ -237,9 +237,9 @@ VIEWS.home = function () {
           ${UNIT_TYPES.map((t) => `<button type="button" class="${hs.type === t.id ? 'on' : ''}" data-act="hs-pick" data-dd="type" data-v="${t.id}">${esc(t.ar)}</button>`).join('')}
         </div>` : ''}
       </div>
-      <div class="hs-range">
-        <label class="hs-half"><span>الوصول</span><input type="date" id="hsFrom" value="${esc(hs.from)}"></label>
-        <label class="hs-half"><span>المغادرة</span><input type="date" id="hsTo" value="${esc(hs.to)}"></label>
+      <div class="hs-range" style="display:grid;gap:8px">
+        <label class="hs-half" style="display:block;padding:0;border:0;background:none"><span>الوصول (يوم / شهر / سنة)</span>${dateField('hsFrom', hs.from, 'data-hs')}</label>
+        <label class="hs-half" style="display:block;padding:0;border:0;background:none"><span>المغادرة (يوم / شهر / سنة)</span>${dateField('hsTo', hs.to, 'data-hs')}</label>
       </div>
       <div class="hs-rooms">
         <div><span>عدد الغرف</span><b id="hsRoomsLbl">${hsRoomsLabel(hs.rooms)}</b></div>

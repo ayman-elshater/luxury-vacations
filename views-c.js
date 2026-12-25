@@ -311,8 +311,8 @@ ACTIONS['adm-preset'] = function (el) {
 ACTIONS['adm-dates'] = function () {
   const f = admRange();
   openSheet(`${sheetHead('الفترة', 'اختار أول يوم وآخر يوم')}
-    <label class="field"><span>من</span><input id="admFrom" type="date" value="${f.from}"></label>
-    <label class="field"><span>لحد</span><input id="admTo" type="date" value="${f.to}"></label>
+    <label class="field"><span>من (يوم / شهر / سنة)</span>${dateField('admFrom', f.from, '')}</label>
+    <label class="field"><span>إلى (يوم / شهر / سنة)</span>${dateField('admTo', f.to, '')}</label>
     <button class="btn block" style="margin-top:10px" id="admGo">طبّق الفلتر</button>`, {
     onMount: (root) => {
       root.querySelector('#admGo').addEventListener('click', () => {
