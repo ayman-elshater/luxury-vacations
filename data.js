@@ -691,7 +691,6 @@ function seedData() {
     const checkOut = d(r[2] + nights);
     const state = BOOKING_STATE[r[4]];
     const month = Number(checkIn.slice(5, 7));
-    const summer = month >= 6 && month <= 8;
     /* حجز لسه بانتظار المالك = اتعمل النهاردة (مهلة الـ٢٤ ساعة لسه شغالة) */
     const createdOff = r[4] === 2 ? -0.2 : Math.min(r[2] - 30, -1);
     const createdAt = iso(now + createdOff * day);
@@ -699,13 +698,9 @@ function seedData() {
     /* ميعاد كل مرحلة: لا يوجد ميعاد فات إلا في حجز خلص خلاص (عشان مايتلغيش تلقائيًا) */
     const due = (v) => (r[4] === 0 ? v : (v < todayISO ? todayISO : v));
     const steps = [{ key: 'dep', label: 'جدية الحجز — ليلة واحدة', amount: rate, due: createdDay }];
-    if (summer) {
-      const half = Math.round(total * 50) / 100;
-      steps.push({ key: 'm1', label: 'تكملة حتى ٥٠٪ من الإجمالي', amount: Math.round((half - rate) * 100) / 100, due: due(d(r[2] - 30)) });
-      steps.push({ key: 'm2', label: 'تكملة حتى ١٠٠٪ من الإجمالي', amount: Math.round((total - half) * 100) / 100, due: due(d(r[2] - 7)) });
-    } else {
-      steps.push({ key: 'full', label: 'سداد كامل قيمة الحجز', amount: Math.round((total - rate) * 100) / 100, due: due(createdDay) });
-    }
+    /* جدول واحد: الجدية وقت الحجز، والباقي قبل الوصول بـ٧ أيام */
+    const rest = Math.round((total - rate) * 100) / 100;
+    if (rest > 0) steps.push({ key: 'm2', label: 'الباقي قبل الوصول بـ٧ أيام', amount: rest, due: due(d(r[2] - 7)) });
     const paidUp = r[4] !== 2;                   /* كله مدفوع إلا اللي لسه بانتظار المالك */
     const pays = steps.filter((s) => s.key === 'dep' || paidUp).map((s) => ({
       kind: s.key === 'dep' ? 'deposit' : s.key,

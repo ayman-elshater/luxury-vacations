@@ -426,7 +426,8 @@ function paySchedule(from, nights, nightly) {
   const fee = adminFee(nightly, nights);               // ١٠٪ من إجمالي الإقامة
   const total = r2(base + fee);                        // إجمالي الحجز
   const hol = bookingHoliday(from, nights);
-  const summer = summerStay(from);   // الصيف يغلب الإجازة: ٥٠/٥٠ حسب تاريخ الوصول
+  /* جدول واحد طول السنة: جدية ليلة عند الحجز، ٥٠٪ قبل شهر، ١٠٠٪ قبل ٧ أيام */
+  const summer = false;
   const today = todayCairo();
   const steps = [];
   const add = (key, label, amount, due) => {
@@ -434,14 +435,9 @@ function paySchedule(from, nights, nightly) {
     if (a > 0) steps.push({ key, label, amount: a, due: due < today ? today : due });
   };
   add('dep', 'جدية الحجز — ليلة واحدة', rate, today);
-  let covered = rate;
-  if (summer) {
-    const t1 = r2(total * p1 / 100), t2 = r2(total * p2 / 100);
-    if (covered < t1) { add('m1', 'تكملة حتى ' + toAr(p1) + '٪ من الإجمالي', t1 - covered, addDays(from, -d1)); covered = t1; }
-    if (covered < t2) { add('m2', 'تكملة حتى ' + toAr(p2) + '٪ من الإجمالي', t2 - covered, addDays(from, -d2)); covered = t2; }
-  } else {
-    add('full', 'سداد كامل قيمة الحجز', r2(total - rate), today);
-  }
+  /* جدول واحد: الجدية وقت الحجز، والباقي كله قبل الوصول بـ٧ أيام. مفيش أي مرحلة ٥٠٪. */
+  const rest = r2(total - rate);
+  if (rest > 0) add('m2', 'الباقي قبل الوصول بـ' + toAr(d2) + ' أيام', rest, addDays(from, -d2));
   return { rate, base, fee, total, summer, steps, holiday: hol ? hol.name : null };
 }
 

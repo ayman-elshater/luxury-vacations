@@ -562,33 +562,29 @@ function policyEnHtml(c, pay, fullDateEn) {
     <div class="card pad">
       <p class="small" style="line-height:1.9;margin:0">
         Booking total = number of nights × (the owner's nightly price + ${c.ADMIN_FEE_PERCENT}% admin fee).
-        In <b>summer (May – September)</b>, and the season is set by the arrival date:
+        <b>One schedule all year round:</b>
       </p>
       <div class="kv"><span>At booking</span><b>Deposit = one night's price including the ${c.ADMIN_FEE_PERCENT}%</b></div>
-      <div class="kv"><span>${pay.MILESTONE_1_DAYS_BEFORE} days before check-in</span><b>Paid reaches ${pay.MILESTONE_1_PCT}% of the total</b></div>
-      <div class="kv"><span>${pay.MILESTONE_2_DAYS_BEFORE} days before check-in</span><b>Paid reaches ${pay.MILESTONE_2_PCT}% (paid in full)</b></div>
-      <div class="kv"><span>Rest of the year</span><b>100% of the total at booking</b></div>
-      <div class="small" style="margin-top:10px;line-height:1.7"><b>A summer booking that contains an official holiday:</b> still ${pay.MILESTONE_1_PCT}% ${pay.MILESTONE_1_DAYS_BEFORE} days before check-in and ${pay.MILESTONE_2_PCT}% ${pay.MILESTONE_2_DAYS_BEFORE} days before check-in. Summer overrides the holiday.</div>
-      <div class="small" style="margin-top:6px;line-height:1.7"><b>An official holiday in a booking outside summer:</b> 100% at booking.</div>
+      <div class="kv"><span>${pay.MILESTONE_2_DAYS_BEFORE} days before check-in</span><b>The rest — paid reaches ${100}% (paid in full)</b></div>
+
       <p class="small" style="line-height:1.9;margin-top:8px">
-        Any deadline that has already passed at the time of booking is due immediately with the booking, and if the booking deposit alone covers ${pay.MILESTONE_1_PCT}% the first stage is skipped.
+        Any deadline that has already passed at the time of booking is due immediately with the booking — so a booking made less than ${pay.MILESTONE_2_DAYS_BEFORE} days before check-in collects the whole amount at booking.
         <b>The deadline is the last day to pay, not the only day:</b> you can pay any stage, or the whole balance, at any time before its deadline, with no penalty, and the paid amount, the balance and the schedule update at once.
         A booking is <b>fully confirmed</b> only at 100%, and before that it is "awaiting payment".
         The owner's number, the unit address and the check-in details open at 100%.
       </p>
       <div class="note danger small" style="margin-top:8px">Any stage that passes its deadline unpaid: the booking is cancelled automatically under the late cancellation rule — the first night goes to the owner, the rest of what was paid is refunded to the tenant, the admin fee is not refunded, and the unit goes back to the listing.</div>
       <div class="hr"></div>
-      <div class="tiny" style="font-weight:800;margin-bottom:6px">Example: 3 nights × ${money(1000)} a night (summer)</div>
+      <div class="tiny" style="font-weight:800;margin-bottom:6px">Example: 3 nights × ${money(1000)} a night</div>
       <div class="kv" style="padding:5px 0"><span>Total (3 × ${money(1100)})</span><b>${money(3300)}</b></div>
-      <div class="kv" style="padding:5px 0"><span>At booking</span><b>${money(1100)}</b></div>
-      <div class="kv" style="padding:5px 0"><span>30 days before</span><b>${money(550)} <span class="muted tiny">(paid ${money(1650)} = 50%)</span></b></div>
-      <div class="kv" style="padding:5px 0"><span>7 days before</span><b>${money(1650)} <span class="muted tiny">(paid ${money(3300)} = 100%)</span></b></div>
-      <div class="kv" style="padding:5px 0"><span>The same booking in the rest of the year</span><b>${money(3300)} at booking</b></div>
+      <div class="kv" style="padding:5px 0"><span>At booking</span><b>${money(1100)} <span class="muted tiny">(deposit + the 10%)</span></b></div>
+      <div class="kv" style="padding:5px 0"><span>7 days before</span><b>${money(2200)} <span class="muted tiny">(paid ${money(3300)} = 100%)</span></b></div>
+
     </div>
 
     <div class="section-title"><h2>Official holidays 2027</h2></div>
     <div class="card pad">
-      <p class="small muted" style="margin-bottom:6px">Any night that falls on an official holiday in a booking outside summer = 100% of the total at booking. A booking that starts in summer follows 50/50 even if a holiday falls inside it.</p>
+      <p class="small muted" style="margin-bottom:6px">Official holiday dates are listed here; the nightly price on those nights is set in the unit settings (the holiday price overrides the season price). The payment schedule is the same all year and is not affected by holidays.</p>
       ${(CONFIG.PAYMENT.HOLIDAY_DATES || []).map((h) => `<div class="kv" style="padding:6px 0"><span>${esc(holName(h.name))}${h.tentative ? ' <span class="badge warn" style="font-size:10px;padding:2px 6px">Tentative, subject to moon sighting</span>' : ''}</span><b style="font-weight:700">${dayEn(h.date || h)}</b></div>`).join('')}
     </div>
 
@@ -665,33 +661,29 @@ VIEWS.policy = function () {
     <div class="card pad">
       <p class="small" style="line-height:1.9;margin:0">
         إجمالي الحجز = عدد الليالي × (سعر ليلة المالك + ${toAr(c.ADMIN_FEE_PERCENT)}٪ مصاريف إدارية).
-        في <b>الصيف (مايو – سبتمبر)</b> — وتُحدَّد المواسم بتاريخ الوصول:
+        <b>جدول واحد طول السنة:</b>
       </p>
       <div class="kv"><span>عند الحجز</span><b>جدية = سعر ليلة واحدة شامل الـ${toAr(c.ADMIN_FEE_PERCENT)}٪</b></div>
-      <div class="kv"><span>قبل ${toAr(pay.MILESTONE_1_DAYS_BEFORE)} يوم من الدخول</span><b>يوصل المدفوع ${toAr(pay.MILESTONE_1_PCT)}٪ من الإجمالي</b></div>
-      <div class="kv"><span>قبل ${toAr(pay.MILESTONE_2_DAYS_BEFORE)} أيام من الدخول</span><b>يوصل المدفوع ${toAr(pay.MILESTONE_2_PCT)}٪ (سداد كامل)</b></div>
-      <div class="kv"><span>باقي السنة</span><b>${toAr(100)}٪ من الإجمالي عند الحجز</b></div>
-      <div class="kv"><span>حجز في الصيف فيه إجازة رسمية</span><b>أيضًا ${toAr(pay.MILESTONE_1_PCT)}٪ قبل ${toAr(pay.MILESTONE_1_DAYS_BEFORE)} يوم و${toAr(pay.MILESTONE_2_PCT)}٪ قبل ${toAr(pay.MILESTONE_2_DAYS_BEFORE)} أيام — الصيف يغلب الإجازة</b></div>
-      <div class="kv"><span>إجازة رسمية في حجز برّه الصيف</span><b>${toAr(100)}٪ عند الحجز</b></div>
+      <div class="kv"><span>قبل ${toAr(pay.MILESTONE_2_DAYS_BEFORE)} أيام من الدخول</span><b>الباقي كله — يوصل المدفوع ${toAr(100)}٪ (سداد كامل)</b></div>
+
       <p class="small" style="line-height:1.9;margin-top:8px">
-        أي ميعاد فات وقت الحجز يبقى مستحق فورًا مع الحجز، ولو جدية الحجز لوحدها غطّت ${toAr(pay.MILESTONE_1_PCT)}٪ بتتخطى المرحلة الأولى.
+        أي ميعاد فات وقت الحجز يبقى مستحق فورًا مع الحجز — يعني لو الحجز اتعمل قبل الوصول بأقل من ${toAr(pay.MILESTONE_2_DAYS_BEFORE)} أيام، المبلغ كله بيتحصّل وقت الحجز.
         <b>الميعاد آخر يوم للسداد مش اليوم الوحيد:</b> تقدر تسدد أي مرحلة أو الباقي كله في أي وقت قبل ميعادها، من غير أي غرامة، والمدفوع والباقي وجدول السداد بيتحدّثوا على طول.
         الحجز يبقى <b>مؤكد نهائي</b> عند ${toAr(100)}٪ بس، وقبل ذلك «بانتظار السداد».
         رقم المالك وعنوان الوحدة وتفاصيل الدخول بتتفتح عند ${toAr(100)}٪.
       </p>
       <div class="note danger small" style="margin-top:8px">أي مرحلة تعدّي ميعادها من غير سداد: الحجز يتلغي تلقائيًا بحكم الإلغاء المتأخر — الليلة الأولى تتحول للمالك، والباقي المدفوع يُسترد للمستأجر، والمصاريف الإدارية لا تُسترد، والوحدة ترجع للعرض.</div>
       <div class="hr"></div>
-      <div class="tiny" style="font-weight:800;margin-bottom:6px">مثال: ٣ ليالي × ${money(1000)} ليلة (الصيف)</div>
+      <div class="tiny" style="font-weight:800;margin-bottom:6px">مثال: ٣ ليالي × ${money(1000)} ليلة</div>
       <div class="kv" style="padding:5px 0"><span>الإجمالي (٣ × ${money(1100)})</span><b>${money(3300)}</b></div>
-      <div class="kv" style="padding:5px 0"><span>عند الحجز</span><b>${money(1100)}</b></div>
-      <div class="kv" style="padding:5px 0"><span>قبل ٣٠ يوم</span><b>${money(550)} <span class="muted tiny">(المدفوع ${money(1650)} = ٥٠٪)</span></b></div>
-      <div class="kv" style="padding:5px 0"><span>قبل ٧ أيام</span><b>${money(1650)} <span class="muted tiny">(المدفوع ${money(3300)} = ١٠٠٪)</span></b></div>
-      <div class="kv" style="padding:5px 0"><span>نفس الحجز في باقي السنة</span><b>${money(3300)} عند الحجز</b></div>
+      <div class="kv" style="padding:5px 0"><span>عند الحجز</span><b>${money(1100)} <span class="muted tiny">(الجدية + الـ١٠٪)</span></b></div>
+      <div class="kv" style="padding:5px 0"><span>قبل ٧ أيام</span><b>${money(2200)} <span class="muted tiny">(المدفوع ${money(3300)} = ١٠٠٪)</span></b></div>
+
     </div>
 
     <div class="section-title"><h2>الإجازات الرسمية ٢٠٢٧</h2></div>
     <div class="card pad">
-      <p class="small muted" style="margin-bottom:6px">أي ليلة واقعة في إجازة رسمية في حجز برّه الصيف = ١٠٠٪ من الإجمالي عند الحجز. الحجز اللي بيبدأ في الصيف بيمشي ٥٠/٥٠ حتى لو فيه إجازة.</p>
+      <p class="small muted" style="margin-bottom:6px">الإجازات الرسمية بتتحدد تواريخها هنا، وسعر الليلة فيها بيتحدد من إعدادات الوحدة (سعر العيد يغلب سعر الموسم). جدول السداد واحد طول السنة ومش بيتأثر بالإجازات.</p>
       ${(CONFIG.PAYMENT.HOLIDAY_DATES || []).map((h) => `<div class="kv" style="padding:6px 0"><span>${esc(h.name || 'إجازة رسمية')}${h.tentative ? ' <span class="badge warn" style="font-size:10px;padding:2px 6px">مبدئي — حسب رؤية الهلال</span>' : ''}</span><b style="font-weight:700">${fmtDate(h.date || h)}</b></div>`).join('')}
     </div>
 
