@@ -1022,7 +1022,8 @@ const server = http.createServer(async (req, res) => {
     if (p === '/api/state') {
       const props = allProperties(acc);
       const users = [];
-      db.prepare('SELECT id, role, data FROM accounts').all().forEach((r) => {
+      /* قايمة الحسابات بتظهر في وضع الديمو بس — ممنوع تتحمل حسابات حقيقية أو بيانات شخصية */
+      if (DEMO_MODE) db.prepare('SELECT id, role, data FROM accounts').all().forEach((r) => {
         const d = JSON.parse(r.data);
         users.push({ id: r.id, name: d.name || '', role: r.role, verified: !!d.verified, since: d.since || null });
       });
@@ -1033,6 +1034,25 @@ const server = http.createServer(async (req, res) => {
       if (!acc) return sendJSON(res, 200, { ok: true, me: null, users, properties: props, bookings: [], notifs: [], deletedNotifs: [], busy, cart: null });
       const deletedNotifs = db.prepare('SELECT id FROM notif_deletes ORDER BY deleted_at DESC LIMIT 500').all().map((r) => r.id);
       return sendJSON(res, 200, { ok: true, me: selfUser(acc), users, properties: props, bookings: bookingsFor(acc), notifs: notifsFor(acc.id), deletedNotifs: deletedNotifs, busy, cart: cartFor(acc.id), messages: messagesForAccount(acc) });
+    }
+
+    /* تشخيص للقراءة فقط (إدارة فقط): مسار قاعدة البيانات وحجمها وأعداد الصفوف + محتوى مجلد البيانات */
+    if (p === '/api/_diag') {
+      if (!acc || acc.role !== 'admin') return sendJSON(res, 403, { error: 'forbidden' });
+      const statOf = (f) => { try { const st = fs.statSync(f); return { path: f, size: st.size, mtime: st.mtime.toISOString() }; } catch (e) { return { path: f, error: String(e.code || e.message) }; } };
+      const listDir = (d) => { try { return fs.readdirSync(d).map((n) => { const fp = path.join(d, n); const st = fs.statSync(fp); return { name: n, size: st.size, mtime: st.mtime.toISOString(), dir: st.isDirectory() }; }); } catch (e) { return String(e.code || e.message); } };
+      const countIn = (f, t) => { try { const d2 = new DatabaseSync(f); const c = d2.prepare('SELECT count(*) AS c FROM ' + t).get().c; d2.close(); return c; } catch (e) { return String(e.code || e.message); } };
+      const root = '/app/data';
+      const alt = path.join(root, 'chalet', 'lv.db');
+      const live = (t) => { try { return db.prepare('SELECT count(*) AS c FROM ' + t).get().c; } catch (e) { return String(e.code || e.message); } };
+      return sendJSON(res, 200, {
+        ok: true, dataDir: DATA_DIR,
+        db: statOf(path.join(DATA_DIR, 'lv.db')),
+        counts: { accounts: live('accounts'), properties: live('properties'), bookings: live('bookings'), payments: live('payments') },
+        dataRootListing: listDir(root),
+        chaletDb: statOf(alt),
+        chaletDbCounts: { accounts: countIn(alt, 'accounts'), properties: countIn(alt, 'properties'), bookings: countIn(alt, 'bookings') }
+      });
     }
 
     if (!acc) return sendJSON(res, 401, { error: 'يتطلب تسجيل الدخول' });
