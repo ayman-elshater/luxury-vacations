@@ -238,8 +238,11 @@ VIEWS.admin = function (parts) {
       return `<div class="card pad" style="margin-bottom:9px">
         <div class="row between">
           <div style="font-weight:800">${esc(p.title)}</div>
+          ${unitLocked(p) ? '<span class="badge danger" style="font-size:10px;padding:2px 7px">مقفولة</span>' : '<span class="badge ok" style="font-size:10px;padding:2px 7px">متاحة</span>'}
         </div>
         <div class="small muted">${esc(locName(p.location))} · ${esc(user(p.ownerId) ? user(p.ownerId).name : '')}</div>
+        ${unitLocked(p) ? `<div class="tiny" style="color:var(--m-out);margin-top:4px">مقفولة بسبب إلغاء المالك حجزًا مؤكدًا${p.lockedAt ? ' · ' + fmtTime(p.lockedAt) : ''}</div>
+        <button class="btn sm" style="margin-top:8px" data-act="admin-unlock" data-id="${p.id}">افتح الوحدة للعرض</button>` : ''}
       </div>`;
     }).join('');
   }
@@ -292,6 +295,14 @@ VIEWS.admin = function (parts) {
     ${body}
   `, { active: '', back: true, title: 'الإدارة' });
   return { html, title: 'الإدارة' };
+};
+
+ACTIONS['admin-unlock'] = function (el) {
+  const p = prop(el.dataset.id);
+  if (!p) return;
+  setUnitLock(p.id, false, '').then((ok) => {
+    if (ok) { toast('الوحدة اتفتحت وظهرت في البحث تاني'); render(); }
+  });
 };
 
 ACTIONS['admin-tab'] = function (t, d) { go('#/admin/' + d.tab); };

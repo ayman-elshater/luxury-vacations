@@ -268,6 +268,23 @@ function unlockUnit(propertyId) {
   if (p && p.lockReason) { delete p.lockReason; saveDB(); }
 }
 
+/* قفل/فتح وحدة على السيرفر كمان — القفل بعد إلغاء المالك، والفتح للإدارة بس */
+async function setUnitLock(propertyId, locked, reason) {
+  const p = prop(propertyId);
+  if (!p) return false;
+  try {
+    const res = await apiReq('POST', '/api/properties/' + propertyId + '/lock', { locked: !!locked, reason: reason || 'owner_cancelled' });
+    if (res && res.property) Object.assign(p, res.property);
+  } catch (e) {
+    toast(e && e.message ? e.message : 'تعذر تحديث حالة الوحدة');
+    return false;
+  }
+  if (locked) { p.lockReason = reason || 'owner_cancelled'; p.lockedAt = new Date().toISOString(); }
+  else { delete p.lockReason; delete p.lockedAt; }
+  saveDB();
+  return true;
+}
+
 /* ---------- سياسة الحجز والإلغاء: الحساب في مكان واحد ----------
    كل الأرقام في CONFIG.POLICY (config.js). الدالة دي هي المرجع الوحيد
    اللي شاشة الإلغاء وصفحة السياسة بيقروا منه، عشان الأرقام ما تختلفش. */

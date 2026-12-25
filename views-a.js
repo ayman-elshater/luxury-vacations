@@ -418,7 +418,7 @@ function unitType(p) {
   return '';
 }
 function filteredProps() {
-  let list = DB.properties.filter((p) => p.active);
+  let list = DB.properties.filter((p) => p.active && !unitLocked(p));
   if (FILTERS.region) list = list.filter((p) => p.region === FILTERS.region);
   if (FILTERS.city) list = list.filter((p) => p.city === FILTERS.city);
   if (FILTERS.locations.length) list = list.filter((p) => FILTERS.locations.indexOf(p.location) > -1);
@@ -627,7 +627,7 @@ function quote(p, from, to) {
 VIEWS.place = function (parts) {
   const l = locByKey(parts[0]);
   if (!l) return { html: shell('<div class="empty">الوجهة غير موجودة</div>', { active: 'search' }), title: 'وجهة' };
-  const all = DB.properties.filter((p) => p.location === l.id && p.active);
+  const all = DB.properties.filter((p) => p.location === l.id && p.active && !unitLocked(p));
   const prices = all.map((p) => effectiveNightly(p));
   const from = prices.length ? Math.min.apply(null, prices) : 0;
   const html = shell(`
@@ -679,8 +679,8 @@ function pricesNotes() {
 
 function propBookingCard(p) {
   return unitLocked(p) ? `<div class="card pad" style="margin-top:12px;border:1px solid var(--danger);background:var(--danger-soft)">
-      <b style="color:var(--danger)">الوحدة مقفولة من العرض مؤقتًا</b>
-      <p class="small" style="margin-top:4px">الوحدة مش متاحة للحجز دلوقتي. جرّب وحدة تانية أو ابعت للمالك.</p>
+      <b style="color:var(--danger)">الوحدة مقفولة من العرض</b>
+      <p class="small" style="margin-top:4px">الوحدة اتقفلت بعد إلغاء المالك حجزًا مؤكدًا، ومش متاحة للحجز لحد ما الإدارة تفتحها تاني.</p>
     </div>` : `<div class="card pad" style="margin-top:12px">
       <h3 style="font-size:16px;margin-bottom:10px">احجز إقامتك</h3>
       <div id="calBox" class="cal-card"></div>

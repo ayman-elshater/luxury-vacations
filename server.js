@@ -1228,6 +1228,28 @@ const server = http.createServer(async (req, res) => {
       return sendJSON(res, 200, { ok: true, pricing, nightly: base });
     }
 
+    /* قفل/فتح وحدة: المالك يقفلها (بعد إلغائه حجزًا مؤكدًا)، والإدارة بس هي اللي تفتحها */
+    if (p.startsWith('/api/properties/') && p.endsWith('/lock') && req.method === 'POST') {
+      const id = p.slice('/api/properties/'.length, -'/lock'.length);
+      const prop = propertyById(id);
+      if (!prop) return sendJSON(res, 404, { error: 'الوحدة غير موجودة' });
+      const body = await readBody(req);
+      const locked = !!body.locked;
+      if (locked) {
+        if (prop.ownerId !== acc.id && acc.role !== 'admin') return sendJSON(res, 403, { error: 'الوحدة ليست ملكك' });
+        prop.lockReason = String(body.reason || 'owner_cancelled').slice(0, 40);
+        prop.lockedAt = nowISO();
+      } else {
+        if (acc.role !== 'admin') return sendJSON(res, 403, { error: 'فتح الوحدة للإدارة فقط' });
+        delete prop.lockReason;
+        delete prop.lockedAt;
+        prop.unlockedAt = nowISO();
+        prop.unlockedBy = acc.id;
+      }
+      db.prepare('UPDATE properties SET data=? WHERE id=?').run(JSON.stringify(prop), id);
+      return sendJSON(res, 200, { ok: true, property: prop });
+    }
+
     if (p.startsWith('/api/properties/') && p.endsWith('/ical') && req.method === 'POST') {
       const id = p.slice('/api/properties/'.length, -'/ical'.length);
       const prop = propertyById(id);

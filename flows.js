@@ -381,7 +381,8 @@ ACTIONS['owner-cancel'] = function (t, d) {
     <div class="note danger small">
       إلغاء الحجز بعد التأكيد معناه إن المستأجر مش هستلم العقار. حسب قواعد التطبيق:
       <br>• يترد له كل اللي دفعه ما عدا ١٠٪ من الإيجار (${money(oc.fee)} من أصل ${money(oc.paid)} مدفوعة): <b>${money(oc.refund)}</b>.
-      <br>• التعويض الإضافي للمستأجر مش متطبق حاليًا — محتاج قرار صاحب المشروع.
+      <br>• مفيش أي تعويض إضافي للمستأجر — ده القرار النهائي.
+      <br>• الوحدة تتقفل من البحث والنتائج لحد ما الإدارة تفتحها.
     </div>
     <div class="row" style="gap:8px;margin-top:12px">
       <button class="btn ghost" style="flex:1" data-act="close-sheet">رجوع</button>
@@ -395,7 +396,10 @@ ACTIONS['owner-cancel'] = function (t, d) {
         });
         b.log.push({ at: new Date().toISOString(), text: 'ألغى المالك الحجز: يُرد للمستأجر ' + money(oc.refund) + ' (ما عدا المصاريف الإدارية).' });
         pushNotif(b.tenantId, `ألغى المالك حجزك ${b.code} على «${p.title}». سيُسترد لك ${money(oc.refund)}.`);
-        pushBooking(b); saveDB(); closeSheet(); toast('تم الإلغاء ورد المبلغ'); render();
+        pushBooking(b); saveDB();
+        setUnitLock(b.propertyId, true, 'owner_cancelled').then(() => {
+          closeSheet(); toast('تم الإلغاء ورد المبلغ، والوحدة اتقفلت لحد ما الإدارة تفتحها'); render();
+        });
       });
     }
   });

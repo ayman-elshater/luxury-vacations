@@ -167,7 +167,7 @@ VIEWS.owner = function (parts) {
               <div style="font-weight:800">${esc(p.title)}</div>
               <div class="small muted"><span>${esc(locName(p.location))}</span> · <span>${activeOffer(p) ? `<s>${money(p.nightly)}</s> <b style="color:var(--m-in)">${money(activeOffer(p).price)}</b>` : money(p.nightly)} / الليلة</span> · <span>${fmt(p.area)} م²</span></div>
               ${activeOffer(p) ? `<div class="tiny" style="color:var(--m-in);margin-top:2px"><span>عرض ساري حتى ${fmtDateShort(activeOffer(p).to)}</span> · <span>أقل مدة ${activeOffer(p).minNights} ليلة</span></div>` : ''}
-              <div style="margin-top:4px">${unitLocked(p) ? `<span class="badge danger" style="font-size:10px;padding:2px 6px">مقفولة حتى السداد</span>` : ''}</div>
+              <div style="margin-top:4px">${unitLocked(p) ? `<span class="badge danger" style="font-size:10px;padding:2px 6px">مقفولة — ألغيت حجز بعد التأكيد</span><div class="tiny" style="color:var(--m-out);margin-top:3px">مش ظاهرة في البحث ولا في الرئيسية. الإدارة بس هي اللي تفتحها تاني.</div>` : ''}</div>
             </div>
             <div style="display:flex;flex-direction:column;gap:6px">
               <a class="btn ghost sm" href="#/property/${p.id}">عرض</a>
@@ -456,7 +456,7 @@ VIEWS.about = function () {
         <li>حساب جدية الحجز (ليلة واحدة شاملة نصيبها من الـ١٠٪)، والمصاريف الإدارية ١٠٪ من إجمالي الإقامة — وهي إيراد التطبيق الوحيد.</li>
         <li>توقيع إلكتروني على شرط عدم استرداد جدية الحجز، وسجل بوقت القبول.</li>
         <li>مسار الحجز كامل: جدية ← تأكيد المالك ← سداد الباقي ← تسليم ← تأكيد استلام ← تحويل.</li>
-        <li>إلغاء المستأجر (جدية الحجز لا تسترد) وإلغاء المالك (يُرد للمستأجر ما دفعه ما عدا المصاريف الإدارية ١٠٪).</li>
+        <li>إلغاء المستأجر (جدية الحجز لا تسترد) وإلغاء المالك (يُرد للمستأجر ما دفعه ما عدا المصاريف الإدارية ١٠٪، بدون تعويض، والوحدة تتقفل لحد ما الإدارة تفتحها).</li>
         <li><b>مهلة تأكيد المالك ٢٤ ساعة:</b> لو صاحب الشاليه ما أكدش الحجز خلال ٢٤ ساعة، الحجز يتلغي ويُسترد لك المبلغ كامل بما فيه المصاريف الإدارية.</li>
       </ul>
     </div>
@@ -553,7 +553,7 @@ function policyEnHtml(c, pay, fullDateEn) {
        <p style="margin-top:6px">The request goes to the owner for review, and the money is refunded only after his approval.</p>`,
       `<span class="badge warn" style="font-size:10.5px;padding:3px 8px">Pending the owner's decision</span>`)}
     ${en(6, 'Owner cancellation',
-      `<p>If the owner cancels after confirmation: <b>everything you paid is refunded except the 10% admin fee</b>.</p>`)}
+      `<p>If the owner cancels after confirmation: <b>everything you paid is refunded except the 10% admin fee</b>, with no extra compensation. The unit is taken off the search and listings until the administration reopens it.</p>`)}
     ${en(7, 'Chat between tenant and owner',
       `<p>The chat opens only after 100% of the booking value is paid, including the admin fee. Before that the chat is closed to both sides: the tenant sees how much is still due, and the owner sees that payment is not complete yet.</p>
        <p style="margin-top:6px">Exchanging phone numbers or any contact outside the app is not allowed, and messages are checked automatically.</p>`)}
@@ -652,7 +652,7 @@ VIEWS.policy = function () {
        <p style="margin-top:6px">ولا يستحق المالك أي تعويض.</p>
        <p style="margin-top:6px">الطلب بيتبعت للإدارة تراجعه، والمبلغ لا يُسترد إلا بعد موافقتها.</p>`)}
     ${item(6, 'إلغاء المالك',
-      `<p>لو المالك لغى الحجز بعد التأكيد: <b>يُرد لك كل اللي دفعته ما عدا المصاريف الإدارية ١٠٪</b>.</p>`)}
+      `<p>لو المالك لغى الحجز بعد التأكيد: <b>يُرد لك كل اللي دفعته ما عدا المصاريف الإدارية ١٠٪</b>، ومن غير أي تعويض إضافي. والوحدة تتقفل من البحث والنتائج لحد ما الإدارة تفتحها.</p>`)}
     ${item(7, 'المحادثة بين المستأجر والمالك',
       `<p>المحادثة بتفتح بس بعد سداد ١٠٠٪ من قيمة الحجز، شاملة المصاريف الإدارية. قبل ذلك الشات مقفول للطرفين: المستأجر بيشوف فاضل عليه كام، والمالك بيشوف إن السداد لسه ما اكتملش.</p>
        <p style="margin-top:6px">ممنوع تبادل أرقام التليفونات أو أي وسيلة تواصل خارج التطبيق، والرسائل بتتراجع تلقائيًا.</p>`)}
