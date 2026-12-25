@@ -216,7 +216,6 @@ function unreadCount() {
 /* ---------- حالات الحجز ---------- */
 const STATES = {
   awaiting_owner: { label: 'بانتظار تأكيد المالك', tone: 'warn' },
-  awaiting_guarantee: { label: 'بانتظار ضمان المالك', tone: 'warn' },
   confirmed: { label: 'مؤكد — بانتظار التسليم', tone: 'ok' },
   handed_over: { label: 'تم التسليم — بانتظار تأكيد الاستلام', tone: 'info' },
   completed: { label: 'مكتمل', tone: 'ok' },
@@ -229,9 +228,9 @@ const STATES = {
 const stateOf = (b) => STATES[b.state] || { label: b.state, tone: 'muted' };
 
 /* ---------- مهلة تأكيد المالك: ٢٤ ساعة (قرار صاحب المشروع) ----------
-   لو المالك ما دفعش ضمان الوحدة خلال ٢٤ ساعة من طلب الحجز:
-   الحجز يتلغي تلقائيًا، يُسترد للمستأجر المبلغ كامل (جدية الحجز + الـ١٠٪)،
-   الوحدة تتقفل من العرض حتى المالك يرفع ضمانها، والمستأجر يتبلغ. */
+   لو المالك ما أكدش الحجز خلال ٢٤ ساعة من طلبه:
+   الحجز يتلغي تلقائيًا، ويُسترد للمستأجر المبلغ كامل (جدية الحجز + الـ١٠٪)،
+   والمستأجر والمالك يتبلغوا. (الضمان اتشال من التطبيق، فمفيش قفل للوحدة.) */
 const OWNER_CONFIRM_MS = 24 * 60 * 60 * 1000;
 const ownerDeadline = (b) => new Date(b.confirmDeadline || (new Date(b.createdAt).getTime() + OWNER_CONFIRM_MS));
 
@@ -246,12 +245,11 @@ function sweepOwnerTimeouts() {
     if (typeof pushBooking === 'function') pushBooking(b);
     b.cancelledAt = new Date(now).toISOString();
     (b.pays || []).forEach((x) => { if (x.kind === 'deposit' || x.kind === 'fee') x.status = 'refunded'; });
-    if (p) p.lockReason = 'owner_guarantee_unpaid';
     const full = (b.deposit || 0) + (b.fee || 0);
     pushNotif(b.tenantId, 'انتهت مهلة تأكيد المالك لحجزك ' + b.code + ' على «' + (p ? p.title : '') + '». أُلغي الحجز ورجع إليك المبلغ كاملًا ' + money(full) + ' (جدية الحجز + المصاريف الإدارية).');
-    pushNotif(b.ownerId, 'حجز ' + b.code + ' اتلغى تلقائيًا لأن ضمان الوحدة ما اتدفعش خلال ٢٤ ساعة. الوحدة «' + (p ? p.title : '') + '» أُقفلت من العرض حتى يُرفَع ضمانها.');
+    pushNotif(b.ownerId, 'حجز ' + b.code + ' على «' + (p ? p.title : '') + '» اتلغى تلقائيًا لأنك ما أكدتوش خلال ٢٤ ساعة، والمبلغ رجع للمستأجر كامل.');
     b.log = b.log || [];
-    b.log.push({ at: new Date(now).toISOString(), text: 'انتهت مهلة الـ٢٤ ساعة بدون تأكيد المالك: إلغاء تلقائي، واسترداد كامل (جدية الحجز + المصاريف الإدارية)، وقفل الوحدة من العرض.' });
+    b.log.push({ at: new Date(now).toISOString(), text: 'انتهت مهلة الـ٢٤ ساعة بدون تأكيد المالك: إلغاء تلقائي واسترداد كامل (جدية الحجز + المصاريف الإدارية).' });
     changed++;
   });
   if (changed) saveDB();
@@ -267,7 +265,7 @@ function deadlineText(b) {
 }
 function unlockUnit(propertyId) {
   const p = prop(propertyId);
-  if (p && p.lockReason === 'owner_guarantee_unpaid') { delete p.lockReason; saveDB(); }
+  if (p && p.lockReason) { delete p.lockReason; saveDB(); }
 }
 
 /* ---------- سياسة الحجز والإلغاء: الحساب في مكان واحد ----------
@@ -358,7 +356,7 @@ function cancelOutcome(b, opts) {
   if (o.ownerCancel || b.state === 'cancelled_owner') {
     return Object.assign(base, { key: 'owner', clause: 6, title: 'إلغاء من المالك',
       refund: Math.max(0, paid - fee), toOwner: 0, appKeeps: fee,
-      compensation: b.guarantee || 0, free: false, lockUnit: true });
+      compensation: 0, free: false, lockUnit: false });
   }
   if (o.forceMajeure) {
     return Object.assign(base, { key: 'force', clause: 5, title: 'ظروف قاهرة',
@@ -373,13 +371,13 @@ function cancelOutcome(b, opts) {
     refund: Math.max(0, paid - fee - toOwner), toOwner, appKeeps: fee, compensation: 0, free: false });
 }
 
-/* تسوية الإلغاء في سطور المحفظة: تعويض المالك، مصاريف التطبيق، والباقي للمستأجر.
-   المجموع دايمًا = المدفوع، وضمان المالك بيرجع صاحبه. */
+/* تسوية الإلغاء في سطور المحفظة: نصيب المالك، مصاريف التطبيق، والباقي للمستأجر.
+   المجموع دايمًا = المدفوع. */
 function settleCancellation(b, o, at) {
   const when = at || new Date().toISOString();
   const ref = 'cancel-' + b.id;
-  const out = (b.pays || []).filter((x) => x.kind === 'guarantee')
-    .map((x) => Object.assign({}, x, { status: 'returned' }));
+  const out = (b.pays || []).filter((x) => ['deposit', 'fee', 'balance', 'm1', 'm2', 'full'].indexOf(x.kind) > -1)
+    .map((x) => Object.assign({}, x));
   if (o.toOwner > 0) out.push({ kind: 'deposit', amount: o.toOwner, base: o.toOwner, fee: 0, status: 'forfeited', ref: ref, at: when });
   if (o.appKeeps > 0) out.push({ kind: 'fee', amount: o.appKeeps, status: 'kept', ref: ref, at: when });
   if (o.refund > 0) out.push({ kind: 'refund', amount: o.refund, status: 'refunded', ref: ref, at: when });

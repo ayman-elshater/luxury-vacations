@@ -89,11 +89,6 @@ function nfSync() {
             '#/booking/' + b.id, 'new', nfAt(created, 20, 40));
         }
       }
-      if (b.state === 'awaiting_guarantee') {
-        nfPush(u.id, 'grt-' + b.id,
-          'ضمان المالك لم يُسجَّل بعد على أي حجز ' + b.code + ' — لن يُؤكَّد الحجز إلا بعد حجز الضمان.',
-          '#/booking/' + b.id, 'due', nfAt((b.createdAt || '').slice(0, 10), 12, 5));
-      }
     }
 
     const toCheckIn = nfDays(b.checkIn, t);

@@ -41,8 +41,8 @@ function bookingCard(b, asOwner) {
         </div>`;
       }).join('')}
     </div>
-    ${!fullyPaid(b) && ['awaiting_owner', 'awaiting_guarantee', 'confirmed', 'handed_over'].indexOf(b.state) > -1 ? `<button class="btn sand sm" style="margin-top:8px" data-act="pay-step" data-id="${b.id}">سدّد الآن — الباقي ${money(Math.max(0, b.total - paidAmount(b)))}</button>` : ''}` : ''}
-    ${b.state === 'awaiting_owner' ? `<div class="tiny" style="margin-top:8px;color:var(--m-hold)"><b>مهلة التأكيد ٢٤ ساعة:</b> <span>${deadlineText(b)}</span> — <span>لو ما اتدفعش ضمان الوحدة قبلها الحجز يتلغي ويُسترد للمستأجر المبلغ كامل.</span></div>` : ''}
+    ${!fullyPaid(b) && ['awaiting_owner', 'confirmed', 'handed_over'].indexOf(b.state) > -1 ? `<button class="btn sand sm" style="margin-top:8px" data-act="pay-step" data-id="${b.id}">سدّد الآن — الباقي ${money(Math.max(0, b.total - paidAmount(b)))}</button>` : ''}` : ''}
+    ${b.state === 'awaiting_owner' ? `<div class="tiny" style="margin-top:8px;color:var(--m-hold)"><b>مهلة التأكيد ٢٤ ساعة:</b> <span>${deadlineText(b)}</span> — <span>لو ما أكدش الحجز قبلها الحجز يتلغي ويُسترد للمستأجر المبلغ كامل.</span></div>` : ''}
     ${b.cancelRequest ? `<div class="tiny" style="margin-top:8px;color:var(--m-hold)"><b>طلب إلغاء بظروف قاهرة — ${esc(CONFIG.POLICY.FORCE_MAJEURE_STATUS)}</b><div class="muted">اتبعت ${cairoStamp(b.cancelRequest.at)} · استرداد كامل ١٠٠٪ لو اتوافق عليه</div></div>` : ''}
     <div class="row" style="gap:8px;margin-top:11px;flex-wrap:wrap">
       <button class="btn ghost sm" style="flex:1" data-act="booking-details" data-id="${b.id}">التفاصيل</button>
@@ -60,7 +60,7 @@ function bookingActions(b, asOwner) {
     }
     if (b.state === 'awaiting_owner') {
       return `<button class="btn danger sm" data-act="owner-decline" data-id="${b.id}">رفض</button>
-              <button class="btn sm" style="flex:1 0 100%;white-space:nowrap" data-act="owner-confirm" data-id="${b.id}">تأكيد ودفع الضمان</button>`;
+              <button class="btn sm" style="flex:1 0 100%;white-space:nowrap" data-act="owner-confirm" data-id="${b.id}">تأكيد الحجز</button>`;
     }
     if (b.state === 'confirmed') {
       return `<button class="btn danger sm" data-act="owner-cancel" data-id="${b.id}">إلغاء</button>
@@ -68,7 +68,7 @@ function bookingActions(b, asOwner) {
     }
     return '';
   }
-  if (['awaiting_owner', 'awaiting_guarantee', 'confirmed'].indexOf(b.state) > -1) {
+  if (['awaiting_owner', 'confirmed'].indexOf(b.state) > -1) {
     if (b.cancelRequest) return `<span class="badge warn" style="font-size:10.5px;padding:4px 9px">طلب إلغاء — ${esc(CONFIG.POLICY.FORCE_MAJEURE_STATUS)}</span>`;
     return `<button class="btn ghost sm" style="flex:1" data-act="tenant-cancel" data-id="${b.id}">إلغاء الحجز</button>`;
   }
@@ -105,7 +105,7 @@ VIEWS.owner = function (parts) {
 
   const props = ownerProps(u.id);
   const bookings = DB.bookings.filter((b) => b.ownerId === u.id).slice().sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
-  const needAction = bookings.filter((b) => ['awaiting_owner', 'awaiting_guarantee', 'handed_over'].indexOf(b.state) > -1);
+  const needAction = bookings.filter((b) => ['awaiting_owner', 'handed_over'].indexOf(b.state) > -1);
   const liveN = bookings.filter((b) => ['cancelled_tenant', 'cancelled_owner', 'cancelled_timeout', 'declined'].indexOf(b.state) === -1).length;
   const cancN = bookings.length - liveN;
   const liveNights = bookings.filter((b) => ['cancelled_tenant', 'cancelled_owner', 'cancelled_timeout', 'declined'].indexOf(b.state) === -1).reduce((s2, b) => s2 + (b.nights || 0), 0);
@@ -453,11 +453,11 @@ VIEWS.about = function () {
       <ul class="small" style="padding-inline-start:18px;line-height:1.9;margin:0">
         <li>تسجيل مالك بعقاره وصوره وسياسة الحجز (أيام / أسابيع بيوم محدد).</li>
         <li>بحث بالمدينة والسعر والمساحة والمسافة من البحر والتواريخ المتاحة.</li>
-        <li>حساب جدية الحجز (ليلة واحدة شاملة نصيبها من الـ١٠٪)، والمصاريف الإدارية ١٠٪ من إجمالي الإقامة، والضمان (قيمة يوم للمالك).</li>
+        <li>حساب جدية الحجز (ليلة واحدة شاملة نصيبها من الـ١٠٪)، والمصاريف الإدارية ١٠٪ من إجمالي الإقامة — وهي إيراد التطبيق الوحيد.</li>
         <li>توقيع إلكتروني على شرط عدم استرداد جدية الحجز، وسجل بوقت القبول.</li>
-        <li>مسار الحجز كامل: جدية ← تأكيد المالك وضمانه ← تسليم ← تأكيد استلام ← تحويل.</li>
-        <li>إلغاء المستأجر (جدية الحجز لا تسترد) وإلغاء المالك (استرداد كامل + تعويض من ضمانه).</li>
-        <li><b>مهلة تأكيد المالك ٢٤ ساعة:</b> لو صاحب الشاليه ما أكدش الحجز خلال ٢٤ ساعة، الحجز يتلغي ويُسترد لك المبلغ كامل بما فيه المصاريف الإدارية، والوحدة تتقفل من العرض حتى يرفع ضمانها.</li>
+        <li>مسار الحجز كامل: جدية ← تأكيد المالك ← سداد الباقي ← تسليم ← تأكيد استلام ← تحويل.</li>
+        <li>إلغاء المستأجر (جدية الحجز لا تسترد) وإلغاء المالك (يُرد للمستأجر ما دفعه ما عدا المصاريف الإدارية ١٠٪).</li>
+        <li><b>مهلة تأكيد المالك ٢٤ ساعة:</b> لو صاحب الشاليه ما أكدش الحجز خلال ٢٤ ساعة، الحجز يتلغي ويُسترد لك المبلغ كامل بما فيه المصاريف الإدارية.</li>
       </ul>
     </div>
 
@@ -466,7 +466,7 @@ VIEWS.about = function () {
       <ul class="small" style="padding-inline-start:18px;line-height:1.9;margin:0">
         <li><b>الدفع:</b> كل خطوات الدفع محاكاة، لا يوجد مفاتيح بوابة متوصلة ولا يوجد فلوس بتتحرك. حدود التكامل جاهزة: صفحة checkout، تحويل/callback، webhook هو المصدر الوحيد لتغيير حالة الدفع، وحالات: pending / paid / held / released / refunded.</li>
         <li><b>ربط Paymob أو Fawry:</b> محتاج API Key وIntegration ID وHMAC Secret — بتتحفظ على الخادم فقط، وعمرها ما توصل للمتصفح.</li>
-        <li><b>حفظ أموال الناس</b> (جدية الحجز والضمان) نشاط منظم ومحتاج ترخيص؛ البوابة المرخصة هي اللي تحتفظ بالمبلغ، والتطبيق يستقبل التأكيد فقط.</li>
+        <li><b>حفظ أموال الناس</b> (جدية الحجز) نشاط منظم ومحتاج ترخيص؛ البوابة المرخصة هي اللي تحتفظ بالمبلغ، والتطبيق يستقبل التأكيد فقط.</li>
         <li><b>بطاقة الدفع:</b> رقم الكارت ما بيتخزنش ولا بيتبعت لسيرفر التطبيق. بيتدخل جوه صفحة البوابة فقط.</li>
         <li><b>بطاقة الرقم القومي:</b> بتترفع كصورة. في النسخة دي محفوظة على جهازك فقط. في التشغيل الحقيقي: مشفرة عند التخزين (at rest)، مساحة خاصة مش public، والوصول للمالك والإدارة فقط، ومن غير تسجيل في اللوجز.</li>
         <li><b>التوقيع الإلكتروني:</b> سجل قبول بالاسم والوقت. مش توقيع موثق قانونيًا زي توقيع مصر الرقمية.</li>
@@ -553,7 +553,7 @@ function policyEnHtml(c, pay, fullDateEn) {
        <p style="margin-top:6px">The request goes to the owner for review, and the money is refunded only after his approval.</p>`,
       `<span class="badge warn" style="font-size:10.5px;padding:3px 8px">Pending the owner's decision</span>`)}
     ${en(6, 'Owner cancellation',
-      `<p>If the owner cancels after confirmation: <b>your booking deposit is refunded in full</b>, you are compensated with one night from the owner guarantee, and the unit is taken off the listing until its guarantee covers the shortfall.</p>`)}
+      `<p>If the owner cancels after confirmation: <b>everything you paid is refunded except the 10% admin fee</b>.</p>`)}
     ${en(7, 'Chat between tenant and owner',
       `<p>The chat opens only after 100% of the booking value is paid, including the admin fee. Before that the chat is closed to both sides: the tenant sees how much is still due, and the owner sees that payment is not complete yet.</p>
        <p style="margin-top:6px">Exchanging phone numbers or any contact outside the app is not allowed, and messages are checked automatically.</p>`)}
@@ -652,7 +652,7 @@ VIEWS.policy = function () {
        <p style="margin-top:6px">ولا يستحق المالك أي تعويض.</p>
        <p style="margin-top:6px">الطلب بيتبعت للإدارة تراجعه، والمبلغ لا يُسترد إلا بعد موافقتها.</p>`)}
     ${item(6, 'إلغاء المالك',
-      `<p>لو المالك لغى الحجز بعد التأكيد: <b>جدية الحجز كاملة تُسترد لك</b>، ويتعوّض لك ليلة من ضمان المالك، والوحدة تتقفل من العرض حتى يغطي النقص في ضمانها.</p>`)}
+      `<p>لو المالك لغى الحجز بعد التأكيد: <b>يُرد لك كل اللي دفعته ما عدا المصاريف الإدارية ١٠٪</b>.</p>`)}
     ${item(7, 'المحادثة بين المستأجر والمالك',
       `<p>المحادثة بتفتح بس بعد سداد ١٠٠٪ من قيمة الحجز، شاملة المصاريف الإدارية. قبل ذلك الشات مقفول للطرفين: المستأجر بيشوف فاضل عليه كام، والمالك بيشوف إن السداد لسه ما اكتملش.</p>
        <p style="margin-top:6px">ممنوع تبادل أرقام التليفونات أو أي وسيلة تواصل خارج التطبيق، والرسائل بتتراجع تلقائيًا.</p>`)}

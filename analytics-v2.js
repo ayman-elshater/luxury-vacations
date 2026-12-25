@@ -211,10 +211,10 @@ function anOwnerInner(u) {
   const winRent = inWin.reduce((s, b) => s + rentOf(b), 0);
   const winNights = inWin.reduce((s, b) => s + (b.nights || 0), 0);
   const avgNight = winNights ? Math.round(winRent / winNights) : 0;
-  /* منتظر تأكيدك = المالك لسه ما أكدش (حتى لو الضمان اتدفع).
-     مؤكد = المالك أكد (حتى لو ضمانه لسه ما اتدفعش: awaiting_guarantee = التأكيد تم والضمان ناقص). */
+  /* منتظر تأكيدك = المالك لسه ما أكدش.
+     مؤكد = المالك أكد الحجز. */
   const waiting = inWin.filter((b) => b.state === 'awaiting_owner').length;
-  const confirmed = inWin.filter((b) => ['confirmed', 'handed_over', 'completed', 'awaiting_guarantee'].indexOf(b.state) > -1).length;
+  const confirmed = inWin.filter((b) => ['confirmed', 'handed_over', 'completed'].indexOf(b.state) > -1).length;
 
   const rentChart = anChart(buckets,
     (b) => inWin.filter((x) => anIn(x, b.from, b.to)).reduce((s, x) => s + rentOf(x), 0),

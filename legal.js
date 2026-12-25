@@ -58,13 +58,13 @@ VIEWS.privacy = function () {
 
     ${legalSection(lg('٢) لماذا نجمعها', '2) Why we collect it'), lg(`
       <ul style="padding-inline-start:18px;margin:0">
-        <li>تنفيذ الحجز من أوله لآخره، وحساب الجدية والمصاريف والضمان.</li>
+        <li>تنفيذ الحجز من أوله لآخره، وحساب الجدية والمصاريف.</li>
         <li>التحقق من هوية المالك والمستأجر قبل أي تعامل.</li>
         <li>التواصل معاك بخصوص حجزك أو وحدتك.</li>
         <li>الالتزام بالمتطلبات القانونية والمحاسبية.</li>
       </ul>`, `
       <ul style="padding-inline-start:18px;margin:0">
-        <li>To run a booking end to end, and to work out the deposit, fees and guarantee.</li>
+        <li>To run a booking end to end, and to work out the deposit and fees.</li>
         <li>To verify the identity of the owner and the renter before any deal.</li>
         <li>To contact you about your booking or your unit.</li>
         <li>To meet legal and accounting requirements.</li>
@@ -168,9 +168,9 @@ VIEWS.terms = function () {
       </ul>`))}
 
     ${legalSection(lg('٣) الحجز والدفع', '3) Booking and payment'), lg(`
-      <p style="margin:0 0 6px">الحجز بيتم بدفع جدية الحجز، وبعدها تأكيد المالك وسداد الضمان، وبيتحوّل المبلغ للمالك بعد تأكيد الاستلام. جدية الحجز بتحسب قيمة ليلة + ١٠٪ مصاريف إدارية للتطبيق، <b>والمصاريف الإدارية غير مستردة في أي حال من الأحوال</b>.</p>
+      <p style="margin:0 0 6px">الحجز بيتم بدفع جدية الحجز، وبعدها تأكيد المالك وسداد الباقي قبل الوصول بـ٧ أيام، وبيتحوّل المبلغ للمالك بعد تأكيد الاستلام. جدية الحجز بتحسب قيمة ليلة + ١٠٪ مصاريف إدارية للتطبيق، <b>والمصاريف الإدارية غير مستردة في أي حال من الأحوال</b>.</p>
       <p style="margin:0">كل الأرقام وخطوات السداد والمواعيد موجودة في ${policyLink}.</p>`, `
-      <p style="margin:0 0 6px">A booking starts with the booking deposit, then the owner's confirmation and the guarantee payment; the money goes to the owner after you confirm handover. The deposit is one night's price + a 10% admin fee for the app, <b>and the admin fee is never refundable</b>.</p>
+      <p style="margin:0 0 6px">A booking starts with the booking deposit, then the owner's confirmation and payment of the rest 7 days before arrival; the money goes to the owner after you confirm handover. The deposit is one night's price + a 10% admin fee for the app, <b>and the admin fee is never refundable</b>.</p>
       <p style="margin:0">All the figures, payment steps and timings are in the ${policyLink}.</p>`))}
 
     ${legalSection(lg('٤) الإلغاء', '4) Cancellation'), lg(
@@ -181,14 +181,12 @@ VIEWS.terms = function () {
       <ul style="padding-inline-start:18px;margin:0">
         <li>ينشر بيانات وصور حقيقية للوحدة، وسعر صحيح.</li>
         <li>يأكد أو يرفض الحجز خلال المهلة المحددة.</li>
-        <li>يسدد الضمان المطلوب قبل استقبال المستأجر.</li>
         <li>يسلّم الوحدة في التواريخ المؤكدة وبنفس المواصفات المعلنة.</li>
         <li>يستلم مستحقاته على رقم إنستاباي المسجّل باسمه.</li>
       </ul>`, `
       <ul style="padding-inline-start:18px;margin:0">
         <li>Publish real details and photos of the unit, and a correct price.</li>
         <li>Confirm or decline a booking within the stated window.</li>
-        <li>Pay the required guarantee before hosting a renter.</li>
         <li>Hand over the unit on the confirmed dates and to the standard advertised.</li>
         <li>Receive their money on the InstaPay number registered in their name.</li>
       </ul>`))}

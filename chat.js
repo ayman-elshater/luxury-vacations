@@ -60,9 +60,6 @@ const BLOCK_MESSAGES = {
 };
 
 /* ---------- حالة الشات ---------- */
-function guaranteePaid(b) {
-  return (b.pays || []).some((p) => p.kind === 'guarantee' && ['held', 'returned', 'deducted'].indexOf(p.status) > -1);
-}
 /* المحادثة تفتح بس بعد سداد ١٠٠٪ من قيمة الحجز، وفي حجز لسه قايم */
 const CHAT_CLOSED_STATES = ['cancelled', 'cancelled_owner', 'cancelled_tenant', 'cancelled_auto', 'declined', 'rejected', 'expired'];
 function chatPaidPercent(b) {
@@ -70,16 +67,12 @@ function chatPaidPercent(b) {
   if (!total) return 0;
   return Math.min(100, Math.round((paidAmount(b) / total) * 100));
 }
-/* المحادثة بتفتح بتلاتة مع بعض: سداد ١٠٠٪ + تأكيد المالك + دفع ضمان الوحدة */
+/* المحادثة بتفتح باتنين مع بعض: سداد ١٠٠٪ + تأكيد المالك (مفيش ضمان) */
 const CHAT_CONFIRMED_STATES = ['confirmed', 'handed_over', 'completed'];
-function chatGuaranteePaid(b) {
-  return (b.pays || []).some((x) => x.kind === 'guarantee' && ['held', 'returned', 'deducted'].indexOf(x.status) > -1);
-}
 function chatMissing(b) {
   if (!b) return 'payment';
   if (paidAmount(b) < (Number(b.total || 0) - 1)) return 'payment';
-  if (CHAT_CONFIRMED_STATES.indexOf(b.state) === -1) return b.state === 'awaiting_guarantee' ? 'guarantee' : 'confirm';
-  if (!chatGuaranteePaid(b)) return 'guarantee';
+  if (CHAT_CONFIRMED_STATES.indexOf(b.state) === -1) return 'confirm';
   return null;
 }
 function chatUnlocked(b) {
@@ -110,21 +103,13 @@ function chatLockText(b, asOwner) {
   if (miss === 'confirm') {
     if (isEn) {
       return asOwner
-        ? 'The tenant has paid the booking in full, and the booking is waiting for your confirmation. The chat opens when you confirm the booking and pay the unit guarantee.'
-        : 'The booking is paid in full. The chat opens when the owner confirms the booking and pays the unit guarantee.';
+        ? 'The tenant has paid the booking in full, and the booking is waiting for your confirmation. The chat opens when you confirm the booking.'
+        : 'The booking is paid in full. The chat opens when the owner confirms the booking.';
     }
     return asOwner
-      ? 'سدّد المستأجر قيمة الحجز بالكامل، والحجز بانتظار تأكيدك. تُفتَح المحادثة عندما تؤكد الحجز وتدفع ضمان الوحدة.'
-      : 'تم سداد الحجز بالكامل. تُفتَح المحادثة عندما يؤكد المالك الحجز ويدفع ضمان الوحدة.';
+      ? 'سدّد المستأجر قيمة الحجز بالكامل، والحجز بانتظار تأكيدك. تُفتَح المحادثة عندما تؤكد الحجز.'
+      : 'تم سداد الحجز بالكامل. تُفتَح المحادثة عندما يؤكد المالك الحجز.';
   }
-  if (isEn) {
-    return asOwner
-      ? 'The booking is confirmed, and the unit guarantee is still due. The chat opens when you pay the unit guarantee.'
-      : 'The booking is paid and confirmed. The chat opens when the owner pays the unit guarantee.';
-  }
-  return asOwner
-    ? 'الحجز متأكد، وفاضل ضمان الوحدة. الشات يفتح لما تدفع ضمان الوحدة.'
-    : 'تم سداد الحجز وتأكيده. تُفتَح المحادثة عندما يدفع المالك ضمان الوحدة.';
 }
 function chatLockTitle(b, asOwner) {
   const isEn = (typeof EN_ON === 'function' && EN_ON());
@@ -132,12 +117,10 @@ function chatLockTitle(b, asOwner) {
   const miss = chatMissing(b);
   if (isEn) {
     if (miss === 'payment') return asOwner ? 'The chat opens when the tenant pays the full booking value' : 'The chat opens after the full booking value is paid';
-    if (miss === 'confirm') return asOwner ? 'The chat opens when you confirm the booking and pay the guarantee' : 'The chat opens when the owner confirms the booking';
-    return 'The chat opens when the owner pays the unit guarantee';
+    return asOwner ? 'The chat opens when you confirm the booking' : 'The chat opens when the owner confirms the booking';
   }
   if (miss === 'payment') return asOwner ? 'الشات يفتح لما المستأجر يسدد كامل قيمة الحجز' : 'الشات يفتح بعد سداد كامل قيمة الحجز';
-  if (miss === 'confirm') return asOwner ? 'الشات يفتح لما تأكد الحجز وتدفع الضمان' : 'الشات يفتح لما المالك يأكد الحجز';
-  return 'الشات يفتح لما المالك يدفع ضمان الوحدة';
+  return asOwner ? 'الشات يفتح لما تأكد الحجز' : 'الشات يفتح لما المالك يأكد الحجز';
 }
 function chatRuleText(b, asOwner) {
   const isEn = (typeof EN_ON === 'function' && EN_ON());

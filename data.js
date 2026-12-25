@@ -663,14 +663,14 @@ function seedData() {
   ];
   const BOOKING_STATE = ['completed', 'confirmed', 'awaiting_owner', 'handed_over', 'cancelled_tenant', 'cancelled_owner', 'cancelled_timeout'];
   const BOOKING_LOG = {
-    completed: ['تم حجز العقار ودفع جدية الحجز (محاكاة).', 'أكد المالك الحجز ودفع ضمان الحجز (محاكاة).',
-      'أبلغ المالك بتسليم العقار.', 'أكد المستأجر الاستلام: تم تحويل جدية الحجز للمالك وإرجاع الضمان.'],
-    handed_over: ['تم حجز العقار ودفع جدية الحجز (محاكاة).', 'أكد المالك الحجز ودفع ضمان الحجز (محاكاة).',
+    completed: ['تم حجز العقار ودفع جدية الحجز (محاكاة).', 'أكد المالك الحجز (محاكاة).',
+      'أبلغ المالك بتسليم العقار.', 'أكد المستأجر الاستلام: تم تحويل جدية الحجز للمالك.'],
+    handed_over: ['تم حجز العقار ودفع جدية الحجز (محاكاة).', 'أكد المالك الحجز (محاكاة).',
       'أبلغ المالك بتسليم العقار.'],
-    confirmed: ['تم حجز العقار ودفع جدية الحجز (محاكاة).', 'أكد المالك الحجز ودفع ضمان الحجز (محاكاة).'],
+    confirmed: ['تم حجز العقار ودفع جدية الحجز (محاكاة).', 'أكد المالك الحجز (محاكاة).'],
     awaiting_owner: ['تم حجز العقار ودفع جدية الحجز (محاكاة). بانتظار تأكيد المالك.'],
     cancelled_tenant: ['تم حجز العقار ودفع جدية الحجز (محاكاة).', 'ألغى المستأجر الحجز قبل ميعاد الدخول.'],
-    cancelled_owner: ['تم حجز العقار ودفع جدية الحجز (محاكاة).', 'أكد المالك الحجز ودفع ضمانه.', 'ألغى المالك الحجز: رجع للمستأجر المدفوع بعد المصاريف الإدارية، وتعويض ليلة من ضمان المالك.'],
+    cancelled_owner: ['تم حجز العقار ودفع جدية الحجز (محاكاة).', 'أكد المالك الحجز.', 'ألغى المالك الحجز: رجع للمستأجر المدفوع بعد المصاريف الإدارية.'],
     cancelled_timeout: ['تم حجز العقار ودفع جدية الحجز (محاكاة). بانتظار تأكيد المالك.', 'انتهت مهلة الـ٢٤ ساعة من غير تأكيد: رجع المبلغ كامل بدون مصاريف وبدون تعويض.']
   };
   const FEE_PCT = (CONFIG.POLICY && CONFIG.POLICY.ADMIN_FEE_PERCENT) || 10;
@@ -710,16 +710,12 @@ function seedData() {
       ref: 'SIM-' + String(100000 + i * 37).slice(0, 6),
       at: iso(now + createdOff * day)
     }));
-    if (r[4] !== 2) {
-      pays.push({ kind: 'guarantee', amount: nightly, status: r[4] === 0 ? 'returned' : 'held',
-        ref: 'SIM-' + String(700000 + i * 53).slice(0, 6), at: iso(now + createdOff * day) });
-    }
     const dueNow = steps.filter((s) => s.due <= todayISO).reduce((s2, s) => s2 + s.amount, 0);
     const logs = (BOOKING_LOG[state] || BOOKING_LOG.completed).map((text, k) => ({ at: iso(now + Math.min(createdOff + k, -0.05) * day), text }));
     return {
       id: 'b' + (i + 1), code: 'BK-' + (1001 + i), propertyId: p.id, tenantId: r[1], ownerId: p.ownerId,
       checkIn, checkOut, nights, nightly, rent: total, base, deposit: rate, fee, rate, total, dueNow,
-      guarantee: nightly, summer, state, createdAt, schedule: steps, pays, log: logs,
+      summer, state, createdAt, schedule: steps, pays, log: logs,
       sig: { name: tenantName(r[1]), at: createdAt, ref: 'SIG-' + (i * 7919 + 1000).toString(16).toUpperCase().slice(-6).padStart(6, '0') }
     };
   });
@@ -732,9 +728,9 @@ function seedData() {
     const done = own.filter((b) => b.state === 'completed').slice(-1)[0];
     const out = [];
     if (wait) out.push({ id: 'n1', to: 'u-owner1', read: false, at: wait.createdAt,
-      text: 'حجز جديد ' + wait.code + ' على «' + propOf(wait.propertyId).title + '». جدية الحجز ' + money(wait.nightly || wait.deposit) + ' محتجزة ومضمونة لك، بانتظار تأكيدك.' });
+      text: 'حجز جديد ' + wait.code + ' على «' + propOf(wait.propertyId).title + '». جدية الحجز ' + money(wait.nightly || wait.deposit) + ' محتجزة لك، بانتظار تأكيدك.' });
     if (done) out.push({ id: 'n2', to: 'u-owner1', read: false, at: iso(now - 5 * day),
-      text: 'أكدت ' + tenantName(done.tenantId) + ' استلام «' + propOf(done.propertyId).title + '». تم تحويل جدية الحجز لك وإرجاع الضمان.' });
+      text: 'أكدت ' + tenantName(done.tenantId) + ' استلام «' + propOf(done.propertyId).title + '». تم تحويل جدية الحجز لك.' });
     return out;
   })();
 
@@ -754,5 +750,5 @@ function seedData() {
       text: 'أهلًا، أيوه مسبح خاص وحديقة، والمفتاح هيتسلم من الأمن.', at: iso(now - 5 * day + 900000) }
   ];
 
-  return { version: 20, users, properties, bookings, notifs, payments, messages, withdrawals: [], guaranteeRepays: [], session: null, favorites: [] };
+  return { version: 20, users, properties, bookings, notifs, payments, messages, withdrawals: [], session: null, favorites: [] };
 }

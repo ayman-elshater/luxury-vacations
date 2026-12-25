@@ -32,7 +32,7 @@ VIEWS.host = function (parts) {
         <div class="stat"><b>${avg ? toAr(avg.toFixed(1)) : '—'}</b><span>تقييم</span></div>
       </div>
       <div class="note info small" style="margin-top:12px;text-align:start;line-height:1.9">
-        كل وحدة هنا بتتأكد بحجز حقيقي، وجدية الحجز محتجزة حتى تأكيد الاستلام. لو المالك تراجع عن حجز، تُسترد لك جدية الليلة الأولى كاملة + تعويض ليلة من ضمانه.
+        كل وحدة هنا بتتأكد بحجز حقيقي، وجدية الحجز محتجزة حتى تأكيد الاستلام. لو المالك تراجع عن حجز بعد التأكيد، يرجع لك اللي دفعته ما عدا المصاريف الإدارية ١٠٪.
       </div>
     </div>
     <h3 style="margin:16px 0 8px;font-size:15px">وحداته (${toAr(props.length)})</h3>

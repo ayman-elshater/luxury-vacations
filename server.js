@@ -22,7 +22,7 @@ const OWNER_CONFIRM_MS = 24 * 60 * 60 * 1000;
 const ADMIN_FEE_PERCENT = 10;
 const CART_HOURS = 24;   /* مدة بقاء الحجز في سلة السداد قبل ما ينتهي */
 const ICAL_ALLOW_PRIVATE = process.env.ICAL_ALLOW_PRIVATE === '1';  /* للاختبار المحلي بس */
-const BLOCKING = ['awaiting_owner', 'awaiting_guarantee', 'confirmed', 'handed_over', 'completed'];
+const BLOCKING = ['awaiting_owner', 'confirmed', 'handed_over', 'completed'];
 
 fs.mkdirSync(DATA_DIR, { recursive: true });
 const db = new DatabaseSync(path.join(DATA_DIR, 'lv.db'));
@@ -215,7 +215,7 @@ function forcePaid(b) {
 /* تسوية الظروف القاهرة: استرداد ١٠٠٪ شامل المصاريف الإدارية، ولا شيء للمالك */
 function forceSettle(b, at) {
   const paid = forcePaid(b);
-  const out = (b.pays || []).filter((x) => x.kind === 'guarantee').map((x) => Object.assign({}, x, { status: 'returned' }));
+  const out = (b.pays || []).filter((x) => ['deposit', 'fee', 'balance', 'm1', 'm2', 'full'].indexOf(x.kind) > -1).map((x) => Object.assign({}, x));
   if (paid > 0) out.push({ kind: 'refund', amount: paid, status: 'refunded', ref: 'cancel-' + b.id, at: at });
   b.pays = out;
   return paid;
@@ -408,16 +408,12 @@ function paidAmountOf(b) {
     .reduce((s, x) => s + Number(x.amount || 0), 0);
 }
 const CHAT_CONFIRMED_STATES = ['confirmed', 'handed_over', 'completed'];
-function guaranteePaidOf(b) {
-  return (b.pays || []).some((x) => x.kind === 'guarantee' && ['held', 'returned', 'deducted'].indexOf(x.status) > -1);
-}
-/* الشات يفتح بتلاتة مع بعض: سداد ١٠٠٪ + تأكيد المالك + ضمان الوحدة مدفوع */
+/* الشات يفتح باتنين مع بعض: سداد ١٠٠٪ + تأكيد المالك (مفيش ضمان على الوحدة) */
 function chatOpen(b) {
   const closed = ['cancelled', 'cancelled_owner', 'cancelled_tenant', 'cancelled_auto', 'declined', 'rejected', 'expired', 'cancelled_timeout', 'cancelled_late_payment'];
   if (closed.indexOf(b.state) > -1) return false;
   if (paidAmountOf(b) < (Number(b.total || 0) - 1)) return false;
   if (CHAT_CONFIRMED_STATES.indexOf(b.state) === -1) return false;
-  if (!guaranteePaidOf(b)) return false;
   return true;
 }
 function messagesFor(bookingId) {
@@ -463,7 +459,6 @@ function cartSave(acc, body) {
     checkIn: from, checkOut: to, nights,
     base, fee, rent: Math.round((base + fee) * 100) / 100,
     deposit: Math.round(nightly * (1 + ADMIN_FEE_PERCENT / 100) * 100) / 100,
-    guarantee: nightly,
     dueNow: Math.round(Number(body.dueNow || base + fee) * 100) / 100,
     savedAt: nowISO()
   };
@@ -568,7 +563,6 @@ function createBooking(acc, body) {
   const fee = Math.round(base * ADMIN_FEE_PERCENT) / 100;
   const rent = Math.round((base + fee) * 100) / 100;
   const deposit = Math.round(nightly * (1 + ADMIN_FEE_PERCENT / 100) * 100) / 100;
-  const guarantee = nightly;
 
   /* تحقق من الأرقام اللي جاية من الواجهة (منع التلاعب) */
   const num = (v) => Number(v || 0);
@@ -591,7 +585,7 @@ function createBooking(acc, body) {
   const b = {
     id, code, propertyId: p.id, tenantId: acc.id, ownerId: p.ownerId,
     checkIn: from, checkOut: to, nights, nightly, rent, base, fee, rate: deposit, deposit,
-    guarantee, total: rent, dueNow: Math.round(dueNow * 100) / 100,
+    total: rent, dueNow: Math.round(dueNow * 100) / 100,
     state: 'awaiting_owner', summer: !!body.summer,
     confirmDeadline: new Date(Date.now() + OWNER_CONFIRM_MS).toISOString(),
     createdAt: nowISO(), sig, schedule,
@@ -883,19 +877,19 @@ function serveShare(req, res, id, lang) {
       if (place) bits.push(place);
       if (guests) bits.push(guests + (guests === 1 ? ' guest' : ' guests'));
       if (nightly) bits.push(nightly.toLocaleString('en-US') + ' EGP a night');
-      bits.push('booking deposit held and guaranteed');
+      bits.push('booking deposit held');
       bits.push(DEMO_TAG_EN);
     } else {
       if (place) bits.push(place);
       if (guests) bits.push(guests + ' أفراد');
       if (nightly) bits.push(nightly.toLocaleString('en-US') + ' ج.م / ليلة');
-      bits.push('جدية الحجز محتجزة ومضمونة');
+      bits.push('جدية الحجز محتجزة');
       bits.push(DEMO_TAG_AR);
     }
   } else {
     bits.push(en
-      ? 'Book a chalet or villa on the coast: the deposit is held, the owner is guaranteed, and the money moves only after handover is confirmed.'
-      : 'احجز شاليه أو فيلا على الساحل: جدية الحجز محتجزة، ضمان للمالك، وتأكيد استلام قبل تحويل المبلغ.');
+      ? 'Book a chalet or villa on the coast: the deposit is held, and the money moves only after handover is confirmed.'
+      : 'احجز شاليه أو فيلا على الساحل: جدية الحجز محتجزة، وتأكيد استلام قبل تحويل المبلغ.');
     bits.push(en ? DEMO_TAG_EN : DEMO_TAG_AR);
   }
   const desc = bits.join(' · ');
@@ -944,7 +938,7 @@ const server = http.createServer(async (req, res) => {
     const id = p.slice('/ical/'.length, -'.ics'.length);
     const prop = propertyById(id);
     if (!prop) { res.writeHead(404, { 'content-type': 'text/plain' }); res.end('not found'); return; }
-    const rows = db.prepare("SELECT code, check_in, check_out FROM bookings WHERE property_id=? AND state IN ('awaiting_owner','awaiting_guarantee','confirmed','handed_over','completed')").all(id);
+    const rows = db.prepare("SELECT code, check_in, check_out FROM bookings WHERE property_id=? AND state IN ('awaiting_owner','confirmed','handed_over','completed')").all(id);
     const fmt = (iso) => String(iso).replace(/-/g, '');
     const lines = [
       'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Luxury Vacations//Availability//AR',
@@ -1027,7 +1021,7 @@ const server = http.createServer(async (req, res) => {
         const d = JSON.parse(r.data);
         users.push({ id: r.id, name: d.name || '', role: r.role, verified: !!d.verified, since: d.since || null });
       });
-      const busy = db.prepare("SELECT property_id, check_in, check_out, data FROM bookings WHERE state IN ('awaiting_owner','awaiting_guarantee','confirmed','handed_over','completed')").all()
+      const busy = db.prepare("SELECT property_id, check_in, check_out, data FROM bookings WHERE state IN ('awaiting_owner','confirmed','handed_over','completed')").all()
         .map((r) => ({ propertyId: r.property_id, checkIn: r.check_in, checkOut: r.check_out, source: 'booking' }))
         .concat(db.prepare('SELECT property_id, start_date, end_date FROM ical_blocks').all()
           .map((r) => ({ propertyId: r.property_id, checkIn: r.start_date, checkOut: r.end_date, source: 'ical' })));
@@ -1303,12 +1297,12 @@ const server = http.createServer(async (req, res) => {
       if (acc.role !== 'admin' && b.tenantId !== acc.id && b.ownerId !== acc.id) return sendJSON(res, 403, { error: 'المحادثة مش بتاعتك' });
       if (req.method === 'GET') {
         /* القراءة أيضًا ممنوعة قبل سداد ١٠٠٪ — السيرفر مش بس الواجهة */
-        if (acc.role !== 'admin' && !chatOpen(b)) return sendJSON(res, 403, { error: 'المحادثة مقفولة حتى الحجز يتسدد بالكامل ويتأكد ويتدفع ضمانه', open: false });
+        if (acc.role !== 'admin' && !chatOpen(b)) return sendJSON(res, 403, { error: 'المحادثة مقفولة حتى الحجز يتسدد بالكامل ويتأكد', open: false });
         return sendJSON(res, 200, { ok: true, messages: messagesFor(bid), open: chatOpen(b) });
       }
       if (req.method === 'POST') {
         const body = await readBody(req);
-        if (!chatOpen(b)) return sendJSON(res, 403, { error: 'المحادثة مقفولة حتى الحجز يتسدد بالكامل ويتأكد ويتدفع ضمانه', open: false });
+        if (!chatOpen(b)) return sendJSON(res, 403, { error: 'المحادثة مقفولة حتى الحجز يتسدد بالكامل ويتأكد', open: false });
         const text = String(body.text || '').trim().slice(0, 600);
         if (!text) return sendJSON(res, 400, { error: 'الرسالة فاضية' });
         if (/[0-9\u0660-\u0669]/.test(text)) return sendJSON(res, 400, { error: 'الأرقام ممنوعة في المحادثة' });

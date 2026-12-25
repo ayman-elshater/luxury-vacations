@@ -3,7 +3,7 @@
    ساحلي — الشاشات: الرئيسية، البحث، صفحة العقار
    =========================================================== */
 
-const BLOCKING = ['awaiting_owner', 'awaiting_guarantee', 'confirmed', 'handed_over', 'completed'];
+const BLOCKING = ['awaiting_owner', 'confirmed', 'handed_over', 'completed'];
 
 
 function isAvailable(p, from, to) {
@@ -29,7 +29,7 @@ function propCard(p) {
     </div>
     <div class="body">
       <h3>${esc(p.title)}</h3>
-      ${unitLocked(p) ? '<div class="small" style="margin-top:2px;color:var(--m-out);font-weight:700">مقفولة مؤقتًا — الضمان لم يسدد بعد</div>' : ''}
+
       <div class="illus">صورة توضيحية</div>
       <div class="meta">
         <span>${I.area}${fmt(p.area)} م²</span>
@@ -192,7 +192,7 @@ VIEWS.home = function () {
   const top = grid[0];
   const ownerCard = u && u.role === 'owner' ? (() => {
     const props = ownerProps(u.id);
-    const incoming = DB.bookings.filter((b) => b.ownerId === u.id && ['awaiting_owner', 'awaiting_guarantee', 'handed_over'].indexOf(b.state) > -1);
+    const incoming = DB.bookings.filter((b) => b.ownerId === u.id && ['awaiting_owner', 'handed_over'].indexOf(b.state) > -1);
     return `<a class="card pad" href="#/owner" style="display:block;color:#fff;background:linear-gradient(150deg,#0d5560,#0a4450);margin-top:14px">
       <div class="row between">
         <div>
@@ -616,11 +616,10 @@ function quote(p, from, to) {
   const sched = paySchedule(from, nights, nightly);
   const fee = sched.fee;                           // مصاريف إدارية ١٠٪ من إجمالي الإقامة — من نفس الحساب
   const stay = sched.base;                          // إجمالي الليالي بأسعارها اليومية
-  const guarantee = nightly;                       // ضمان المالك: قيمة يوم
   const dueNow = sched.steps.filter((s2) => s2.due <= todayCairo()).reduce((a, s2) => a + s2.amount, 0);
   if (!isAvailable(p, from, to)) return { error: 'هذه التواريخ محجوزة بالفعل، جرّب تواريخ أخرى' };
   return { nights, rent: sched.total, base: sched.base, nightly, rate: sched.rate, deposit: sched.rate, fee,
-    total: dueNow, guarantee, schedule: sched.steps, summer: sched.summer };
+    total: dueNow, schedule: sched.steps, summer: sched.summer };
 }
 
 
@@ -680,8 +679,8 @@ function pricesNotes() {
 
 function propBookingCard(p) {
   return unitLocked(p) ? `<div class="card pad" style="margin-top:12px;border:1px solid var(--danger);background:var(--danger-soft)">
-      <b style="color:var(--danger)">الوحدة مقفولة من العرض</b>
-      <p class="small" style="margin-top:4px">ضمانها ناقص ${money(unitGuarantee(p.id).shortfall)}. مش متاحة للحجز حتى الضمان يرجع كامل.</p>
+      <b style="color:var(--danger)">الوحدة مقفولة من العرض مؤقتًا</b>
+      <p class="small" style="margin-top:4px">الوحدة مش متاحة للحجز دلوقتي. جرّب وحدة تانية أو ابعت للمالك.</p>
     </div>` : `<div class="card pad" style="margin-top:12px">
       <h3 style="font-size:16px;margin-bottom:10px">احجز إقامتك</h3>
       <div id="calBox" class="cal-card"></div>

@@ -153,7 +153,7 @@ async function createBooking(p, from, to, q, sig, it) {
   try {
     const res = await apiReq('POST', '/api/bookings', {
       propertyId: p.id, checkIn: from, checkOut: to,
-      base: q.base, fee: q.fee, rent: q.rent, deposit: q.deposit, guarantee: q.guarantee,
+      base: q.base, fee: q.fee, rent: q.rent, deposit: q.deposit,
       schedule: q.schedule, summer: q.summer, sig: sig
     });
     b = res.booking;
@@ -181,7 +181,7 @@ async function createBooking(p, from, to, q, sig, it) {
       <div class="kv"><span>توقيع إلكتروني</span><b dir="ltr">${esc(sig.ref)}</b></div>
     </div>
     <div class="note info small" style="margin-top:10px">
-      المالك استلم إشعار بالحجز وبأن جدية الحجز مضمونة له. لما يؤكد ويدفع ضمانه، الحجز يبقى مؤكد نهائيًا.
+      المالك استلم إشعار بالحجز وبأن جدية الحجز مضمونة له. لما يؤكد الحجز، يبقى مؤكد، والباقي بيتحصل قبل الوصول بـ٧ أيام.
     </div>
     <div class="row" style="gap:8px;margin-top:12px">
       <button class="btn ghost" style="flex:1" data-act="close-sheet">تمام</button>
@@ -210,7 +210,7 @@ function ownerSchedule(b) {
   });
 }
 
-const payKindLabel = (k) => (k === 'deposit' ? 'جدية الحجز' : k === 'guarantee' ? 'الضمان'
+const payKindLabel = (k) => (k === 'deposit' ? 'جدية الحجز'
   : k === 'fee' ? 'مصاريف إدارية ١٠٪' : k === 'refund' ? 'مبلغ مرتجع' : 'دفعة');
 
 /* ---------- ملخص الإلغاء: اللي رجع، اللي اتحوّل، واللي اتخصم ---------- */
@@ -221,7 +221,6 @@ function cancelSummaryCard(b, asOwner) {
   const toOwner = sum('deposit', ['forfeited']);
   const appKeeps = sum('fee', ['kept']);
   const refund = sum('refund', ['refunded']);
-  const guarReturned = sum('guarantee', ['returned']);
   const paid = toOwner + appKeeps + refund;
   const key = b.cancelPolicy || '';
   const why = key === 'free' ? 'إلغاء مجاني — بند ١'
@@ -231,8 +230,7 @@ function cancelSummaryCard(b, asOwner) {
           : b.state === 'cancelled_timeout' ? 'إلغاء لعدم تأكيد المالك'
             : 'الحجز ملغي';
   const rows = asOwner
-    ? `<div class="kv"><span>تعويض اتحوّل لك من جدية الحجز</span><b>${money(toOwner)}</b></div>
-       <div class="kv"><span>ضمانك</span><b>${money(guarReturned)}</b></div>`
+    ? `<div class="kv"><span>تعويض اتحوّل لك من جدية الحجز</span><b>${money(toOwner)}</b></div>`
     : `<div class="kv"><span>المدفوع منك</span><b>${money(paid)}</b></div>
        <div class="kv"><span>يرجع لك</span><b>${money(refund)}</b></div>
        <div class="kv"><span>حُوِّل للمالك تعويض</span><b>${money(toOwner)}</b></div>
@@ -276,14 +274,12 @@ ACTIONS['booking-details'] = function (t, d) {
       ${asOwner ? `
       <div class="kv"><span>إيجارك من الحجز (${nightsWord(b.nights)})</span><b>${money(b.base != null ? b.base : b.rent - b.fee)}</b></div>
       <div class="kv"><span>الليلة الأولى مضمونة لك</span><b>${money(b.nightly || 0)}</b></div>
-      <div class="kv"><span>ضمانك (قيمة يوم)</span><b>${money(b.guarantee)}</b></div>
       <div class="hr"></div>
-      ${b.pays.filter((x) => x.kind === 'guarantee').map((x) => `<div class="kv"><span>ضمانك — ${esc(payLabel(x.status))}</span><b>${money(x.amount)}</b></div>`).join('') || '<div class="tiny muted">ضمانك لم يُسدَّد بعد — يُدفَع وقت تأكيد الحجز.</div>'}` : `
+      ${b.pays.filter((x) => ['deposit', 'm1', 'm2', 'full'].indexOf(x.kind) > -1).map((x) => `<div class="kv"><span>${esc(payKindLabel(x.kind))} — ${esc(payLabel(x.status))}</span><b>${money(x.amount)}</b></div>`).join('') || '<div class="tiny muted">مفيش دفعات مسجلة بعد.</div>'}` : `
       <div class="kv"><span>إيجار ${nightsWord(b.nights)}</span><b>${money(b.base != null ? b.base : b.rent - b.fee)}</b></div>
       <div class="kv"><span>مصاريف إدارية ١٠٪</span><b>${money(b.fee)}</b></div>
       <div class="kv"><span>إجمالي الحجز</span><b>${money(b.total)}</b></div>
       <div class="kv"><span>جدية الحجز (ليلة + ١٠٪)</span><b>${money(b.deposit)}</b></div>
-      <div class="kv"><span>ضمان المالك (قيمة يوم)</span><b>${money(b.guarantee)}</b></div>
       <div class="hr"></div>
       ${b.pays.map((x) => `<div class="kv"><span>${esc(payKindLabel(x.kind))} — ${esc(payLabel(x.status))}</span><b>${money(x.amount)}</b></div>`).join('')}`}
     </div>
@@ -325,38 +321,29 @@ ACTIONS['owner-confirm'] = function (t, d) {
   const b = booking(d.id);
   const p = prop(b.propertyId);
   openSheet(`
-    ${sheetHead('تأكيد الحجز ودفع الضمان', b.code)}
+    ${sheetHead('تأكيد الحجز', b.code)}
     <div class="card pad flat">
       <div class="kv"><span>العقار</span><b>${esc(p.title)}</b></div>
       <div class="kv"><span>التواريخ</span><b>${fmtDateShort(b.checkIn)} ${dateArrow()} ${fmtDateShort(b.checkOut)}</b></div>
       <div class="kv"><span>جدية المستأجر (محتجزة ومضمونة لك)</span><b>${money(b.nightly || b.deposit)}</b></div>
-      <div class="kv total"><span>ضمان المالك المطلوب الآن</span><b>${money(b.guarantee)}</b></div>
     </div>
-    <div class="note warn small" style="margin-top:10px">
-      <div>الضمان بيُحتجز ومش بيرجع لك غير بعد ما المستأجر يأكد استلام العقار بنفس الحالة المذكورة في الإعلان. ولو تراجعت عن التسليم او لغيت الحجز، بيتخصم الضمان تعويضًا للمستأجر ويحول له.</div>
-      <div style="margin-top:6px">وتأكيدك الحجز وسدادك الضمان يعتبر اقرار منك بالموافقة على هذا الشرط.</div>
+    <div class="note info small" style="margin-top:10px">
+      <div>تأكيدك الحجز معناه إنك هتسلّم العقار في التواريخ دي، ومفيش أي مبلغ مطلوب منك.</div>
+      <div style="margin-top:6px">ولو لغيت الحجز بعد التأكيد، المستأجر بياخد اللي دفعه ما عدا المصاريف الإدارية ١٠٪.</div>
     </div>
     <div class="row" style="gap:8px;margin-top:12px">
       <button class="btn ghost" style="flex:1" data-act="close-sheet">إلغاء</button>
-      <button class="btn" style="flex:1.4" id="ownerPay">ادفع الضمان وأكد</button>
+      <button class="btn" style="flex:1.4" id="ownerOk">أكد الحجز</button>
     </div>`, {
     onMount: (root) => {
-      root.querySelector('#ownerPay').addEventListener('click', () => {
+      root.querySelector('#ownerOk').addEventListener('click', () => {
         closeSheet();
-        const it = payIntent({ bookingId: b.id, kind: 'guarantee', amount: b.guarantee, label: 'ضمان مالك — ' + p.title });
-        checkoutSheet({
-          intent: it,
-          onDone: () => {
-            b.state = 'confirmed';
-            b.pays.push({ kind: 'guarantee', amount: b.guarantee, status: 'held', ref: it.id, intentId: it.id, at: new Date().toISOString() });
-            unlockUnit(b.propertyId);
-            b.log.push({ at: new Date().toISOString(), text: 'أكد المالك الحجز ودفع ضمان الحجز (محاكاة).' });
-            pushNotif(b.tenantId, `تم تأكيد حجزك ${b.code} على «${p.title}». جديتك محتجزة، والمالك دفع ضمانه.`);
-            pushBooking(b); saveDB();
-            toast('تم تأكيد الحجز');
-            render();
-          }
-        });
+        b.state = 'confirmed';
+        b.log.push({ at: new Date().toISOString(), text: 'أكد المالك الحجز.' });
+        pushNotif(b.tenantId, `تم تأكيد حجزك ${b.code} على «${p.title}». جديتك محتجزة، والباقي قبل الوصول بـ٧ أيام.`);
+        pushBooking(b); saveDB();
+        toast('تم تأكيد الحجز');
+        render();
       });
     }
   });
@@ -367,7 +354,7 @@ ACTIONS['owner-decline'] = function (t, d) {
   const p = prop(b.propertyId);
   openSheet(`
     ${sheetHead('رفض الحجز', b.code)}
-    <p class="small">لو رفضت الحجز قبل التأكيد، جدية المستأجر بتُسترد له كاملة، ولا يوجد تعويض لأنه لسه لا يوجد ضمان مدفوع منك.</p>
+    <p class="small">لو رفضت الحجز قبل التأكيد، جدية المستأجر بتُسترد له كاملة، ومفيش أي مبلغ عليك.</p>
     <div class="row" style="gap:8px;margin-top:12px">
       <button class="btn ghost" style="flex:1" data-act="close-sheet">رجوع</button>
       <button class="btn danger" style="flex:1.2" id="doDecline">ارفض وأرجع جدية الحجز</button>
@@ -394,23 +381,21 @@ ACTIONS['owner-cancel'] = function (t, d) {
     <div class="note danger small">
       إلغاء الحجز بعد التأكيد معناه إن المستأجر مش هستلم العقار. حسب قواعد التطبيق:
       <br>• يترد له كل اللي دفعه ما عدا ١٠٪ من الإيجار (${money(oc.fee)} من أصل ${money(oc.paid)} مدفوعة): <b>${money(oc.refund)}</b>.
-      <br>• ويتعوّض ليلة واحدة من ضمان المالك: <b>${money(oc.compensation)}</b>.
-      <br>• الوحدة تتقفل من العرض حتى تغطّي النقص في ضمانها.
+      <br>• التعويض الإضافي للمستأجر مش متطبق حاليًا — محتاج قرار صاحب المشروع.
     </div>
     <div class="row" style="gap:8px;margin-top:12px">
       <button class="btn ghost" style="flex:1" data-act="close-sheet">رجوع</button>
-      <button class="btn danger" style="flex:1.2" id="doCancel">ألغِ واعوّض المستأجر</button>
+      <button class="btn danger" style="flex:1.2" id="doCancel">ألغِ وأرجع المبلغ</button>
     </div>`, {
     onMount: (root) => {
       root.querySelector('#doCancel').addEventListener('click', () => {
         b.state = 'cancelled_owner';
         b.pays.forEach((x) => {
           if (x.kind === 'deposit') x.status = 'refunded';
-          if (x.kind === 'guarantee') x.status = 'deducted';
         });
-        b.log.push({ at: new Date().toISOString(), text: 'ألغى المالك الحجز: يُرد للمستأجر ' + money(oc.refund) + ' (ما عدا المصاريف الإدارية)، ويتعوّض ' + money(oc.compensation) + ' من ضمان المالك.' });
-        pushNotif(b.tenantId, `ألغى المالك حجزك ${b.code} على «${p.title}». سيُسترد لك ${money(oc.refund)} + تعويض ${money(oc.compensation)} من ضمان المالك.`);
-        pushBooking(b); saveDB(); closeSheet(); toast('تم الإلغاء ورد المبلغ والتعويض'); render();
+        b.log.push({ at: new Date().toISOString(), text: 'ألغى المالك الحجز: يُرد للمستأجر ' + money(oc.refund) + ' (ما عدا المصاريف الإدارية).' });
+        pushNotif(b.tenantId, `ألغى المالك حجزك ${b.code} على «${p.title}». سيُسترد لك ${money(oc.refund)}.`);
+        pushBooking(b); saveDB(); closeSheet(); toast('تم الإلغاء ورد المبلغ'); render();
       });
     }
   });
@@ -543,7 +528,7 @@ ACTIONS['tenant-received'] = function (t, d) {
   const p = prop(b.propertyId);
   openSheet(`
     ${sheetHead('تأكيد استلام العقار', b.code)}
-    <p class="small">بتأكيدك للاستلام: جدية الحجز تتحوّل للمالك كجزء من الإيجار، وضمانه يُسترد له. الإجراء ده نهائي.</p>
+    <p class="small">بتأكيدك للاستلام: جدية الحجز تتحوّل للمالك كجزء من الإيجار. الإجراء ده نهائي.</p>
     <div class="row" style="gap:8px;margin-top:12px">
       <button class="btn ghost" style="flex:1" id="notReceived">لم أستلم / غير مطابق</button>
       <button class="btn" style="flex:1.2" id="doReceived">أكدت الاستلام</button>
@@ -553,20 +538,18 @@ ACTIONS['tenant-received'] = function (t, d) {
         b.state = 'completed';
         b.pays.forEach((x) => {
           if (x.kind === 'deposit') x.status = 'released';
-          if (x.kind === 'guarantee') x.status = 'returned';
         });
-        b.log.push({ at: new Date().toISOString(), text: 'أكد المستأجر الاستلام: تم تحويل جدية الحجز للمالك وإرجاع ضمانه.' });
-        pushNotif(b.ownerId, `أكد المستأجر استلام «${p.title}» (${b.code}). تم تحويل جدية الحجز ${money(b.nightly || b.deposit)} لك وإرجاع ضمانك.`);
+        b.log.push({ at: new Date().toISOString(), text: 'أكد المستأجر الاستلام: تم تحويل جدية الحجز للمالك.' });
+        pushNotif(b.ownerId, `أكد المستأجر استلام «${p.title}» (${b.code}). تم تحويل جدية الحجز ${money(b.nightly || b.deposit)} لك.`);
         pushBooking(b); saveDB(); closeSheet(); toast('تم تأكيد الاستلام'); render();
       });
       root.querySelector('#notReceived').addEventListener('click', () => {
         b.state = 'cancelled_owner';
         b.pays.forEach((x) => {
           if (x.kind === 'deposit') x.status = 'refunded';
-          if (x.kind === 'guarantee') x.status = 'deducted';
         });
-        b.log.push({ at: new Date().toISOString(), text: 'أبلغ المستأجر بعدم الاستلام: تم رد جدية الحجز كاملة + تعويض من ضمان المالك.' });
-        pushNotif(b.ownerId, `أبلغ المستأجر بعدم استلام «${p.title}» (${b.code}). تم رد جدية الليلة الأولى ${money(b.nightly || b.deposit)} له وتعويضه ${money(b.guarantee)} من ضمانك.`);
+        b.log.push({ at: new Date().toISOString(), text: 'أبلغ المستأجر بعدم الاستلام: تم رد جدية الحجز كاملة.' });
+        pushNotif(b.ownerId, `أبلغ المستأجر بعدم استلام «${p.title}» (${b.code}). تم رد جدية الليلة الأولى ${money(b.nightly || b.deposit)} له.`);
         pushBooking(b); saveDB(); closeSheet(); toast('تم تسجيل عدم الاستلام'); render();
       });
     }

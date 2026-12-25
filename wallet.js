@@ -3,38 +3,13 @@
    قواعد ثابتة:
    ١) كل رقم في الترويسة بيتجمع من سطور ظاهرة في السجل تحته،
       والسطر نفسه مكتوب تحت الرقم عشان صاحب المشروع يجمعه بنفسه.
-   ٢) ضمان المالك مش فلوس في محفظة المستأجر ولا دخل ليه. ضمان
-      الوحدة بيتعرض لوحده: قيمة ليلة لكل وحدة، واللي اتحصم منه
-      لازم يتسدد، والوحدة تتقفل من العرض حتى يرجع كامل.
+   ٢) مفيش ضمان على الوحدات ومفيش ضمان من المالك — المحفظة فلوس بس:
+      إيجار، جدية محتجزة، استرداد، وطلب سحب.
    =========================================================== */
 
 const W_STATUS = { requested: 'بانتظار التحويل', paid: 'تم التحويل', rejected: 'مرفوض' };
 
-/* ---------- ضمان الوحدة (قرار صاحب المشروع: لكل وحدة، بقيمة ليلة) ---------- */
-function unitGuarantee(propertyId) {
-  const p = prop(propertyId);
-  if (!p) return null;
-  const required = p.nightly;               // قيمة ليلة من إيجار الشاليه
-  let held = 0, deducted = 0;
-  DB.bookings.filter((b) => b.propertyId === propertyId).forEach((b) => {
-    (b.pays || []).forEach((pay) => {
-      if (pay.kind !== 'guarantee') return;
-      if (pay.status === 'held') held += pay.amount;
-      if (pay.status === 'deducted') deducted += pay.amount;
-    });
-  });
-  const direct = (DB.unitGuaranteeFunds || [])
-    .filter((f) => f.propertyId === propertyId)
-    .reduce((s, f) => s + f.amount, 0);
-  held += direct;
-  const repaid = (DB.guaranteeRepays || [])
-    .filter((r) => r.propertyId === propertyId)
-    .reduce((s, r) => s + r.amount, 0);
-  const shortfall = Math.max(0, deducted - repaid);          // اتخصم ولسه ما اترجعش (تاريخي)
-  const gap = Math.max(0, required - held);                  // الناقص فعليًا الآن
-  return { required, held, deducted, repaid, shortfall, gap, locked: shortfall > 0 && gap > 0 };
-}
-const unitLocked = (p) => { const g = unitGuarantee(p.id); return !!((g && g.locked) || p.lockReason === 'owner_guarantee_unpaid'); };
+const unitLocked = (p) => !!(p && p.lockReason);
 
 /* المالك بيشوف إيجار الليلة الأولى بس.
    صف الجدية بيتسجل بمبلغ المستأجر الكامل (ليلة + مصاريف التطبيق ١٠٪)،
@@ -58,7 +33,6 @@ function walletOf(userId) {
   const availParts = [];      // مكوّنات «متاح للسحب»
   const heldParts = [];       // مكوّنات «جدية الحجز محتجزة»
   const movedParts = [];      // مكوّنات «حُوِّل للمالك» (للمستأجر)
-  const guaranteeHeld = [];   // للمستأجر: ضمان محتجز لصالحه (مش رصيد ليه)
 
   myB.forEach((b) => {
     const p = prop(b.propertyId);
@@ -115,15 +89,6 @@ function walletOf(userId) {
           rows.push(Object.assign(base, { label: 'مبلغ مرتجع من الإلغاء', amount: pay.amount, dir: 'in' }));
         }
       }
-      if (pay.kind === 'guarantee' && !isOwnerRole) {
-        // ضمان المالك عمره ما يظهر كدخل للمستأجر. التعويض بس هو اللي بيوصله.
-        if (pay.status === 'held') {
-          guaranteeHeld.push({ property: pTitle, booking: b.code, amount: pay.amount });
-        } else if (pay.status === 'deducted') {
-          availParts.push({ v: pay.amount, label: 'تعويض من ضمان المالك' });
-          rows.push(Object.assign(base, { label: 'تعويض من ضمان المالك', amount: pay.amount, dir: 'in' }));
-        }
-      }
     });
   });
 
@@ -137,7 +102,7 @@ function walletOf(userId) {
   const movedToOwner = movedParts.reduce((s, n) => s + n, 0);
 
   rows.sort((a, b) => (a.at < b.at ? 1 : -1));
-  return { isOwnerRole, rows, availParts, available, rawAvailable, heldParts, heldDeposits, movedParts, movedToOwner, guaranteeHeld, withdrawals, withdrawnTotal: withdrawn };
+  return { isOwnerRole, rows, availParts, available, rawAvailable, heldParts, heldDeposits, movedParts, movedToOwner, withdrawals, withdrawnTotal: withdrawn };
 }
 
 /* ---------- تجميع مكوّنات الرصيد بنوعها ----------
@@ -182,61 +147,8 @@ function ledgerMonths(rows) {
   });
 }
 
-/* ---------- بلوك ضمان الوحدات ----------
-   كل وحدة سطر مقفول: الاسم والحالة والمحتجز في السطر، وتفتحه تشوف التفاصيل.
-   وفي الآخر سطر واحد بالإجمالي — من غير ما نكرر الأرقام في كل مكان. */
-function unitsGuaranteeBlock(u) {
-  if (!u) return '';
-  const items = ownerProps(u.id).map((p) => ({ p, g: unitGuarantee(p.id) }));
-  if (!items.length) return '';
-  const reqAll = items.reduce((s, x) => s + x.g.required, 0);
-  const heldAll = items.reduce((s, x) => s + x.g.held, 0);
-  const gapAll = items.reduce((s, x) => (x.g.locked || x.p.lockReason === 'owner_guarantee_unpaid') ? s + x.g.gap : s, 0);
-  const lockedN = items.filter((x) => x.g.locked || x.p.lockReason === 'owner_guarantee_unpaid').length;
-
-  const rows = items.map(({ p, g }) => {
-    const remaining = g.gap;
-    const timeoutLock = p.lockReason === 'owner_guarantee_unpaid';
-    const locked = g.locked || timeoutLock;
-    const state = locked ? 'locked' : (remaining === 0 ? 'funded' : 'idle');
-    const badge = state === 'locked' ? ['danger', timeoutLock ? 'مقفولة — لم يُؤكَّد في ٢٤ ساعة' : 'مقفولة حتى السداد']
-      : state === 'funded' ? ['ok', 'متاحة للعرض']
-      : ['warn', 'الضمان لم يسدد بعد'];
-    return `<details class="w-acc">
-      <summary class="w-acc-h">
-        <span style="min-width:0">
-          <b style="font-size:13.5px;display:block">${esc(p.title)}</b>
-          <span class="tiny muted">محتجز ${money(g.held)} من ${money(g.required)}</span>
-        </span>
-        <span class="badge ${badge[0]}" style="font-size:10.5px;padding:3px 8px;white-space:nowrap">${badge[1]}</span>
-      </summary>
-      <div class="w-acc-b">
-        <div class="kv"><span>الضمان المطلوب (ليلة)</span><b>${money(g.required)}</b></div>
-        <div class="kv"><span>محتجز حاليًا</span><b style="color:${g.held ? 'var(--m-in)' : 'var(--m-hold)'}">${money(g.held)}</b></div>
-        <div class="kv"><span>المتبقي</span>
-          <b style="color:${remaining === 0 ? 'var(--m-in)' : (state === 'locked' ? 'var(--m-out)' : 'var(--m-hold)')}">${money(remaining)}</b></div>
-        ${g.deducted ? `<div class="kv"><span>خُصم منه قبل ذلك</span><b style="color:var(--m-out)">${money(g.deducted)}</b></div>` : ''}
-        ${g.repaid ? `<div class="kv"><span>سُدِّد من الخصم</span><b>${money(g.repaid)}</b></div>` : ''}
-        ${(locked && remaining > 0) ? `<button class="btn sand sm" style="margin-top:8px" data-act="fund-unit" data-id="${p.id}">ارفع ضمان الوحدة ${money(remaining)} وافتحها للعرض</button>` : ''}
-        ${(locked && timeoutLock) ? `<div class="tiny" style="margin-top:6px;color:var(--m-out)">الوحدة مقفولة من العرض لأن حجز عليها اتلغى بعد ٢٤ ساعة بدون تأكيدك.</div>` : ''}
-        ${state === 'idle' ? `<div class="tiny muted" style="margin-top:6px">يُرفَع الضمان مع تأكيد أول حجز على الوحدة، والوحدة متاحة للعرض في هذه الأثناء.</div>` : ''}
-      </div>
-    </details>`;
-  }).join('');
-
-  return `
-    <div class="section-title"><h2>ضمان وحداتك</h2><span class="tiny muted">${fmt(items.length)} وحدة</span></div>
-    <div class="card pad">
-      <p class="tiny muted" style="margin-bottom:4px">لكل وحدة ضمان لوحده = قيمة ليلة من إيجارها. لو اتحصم منه مبلغ، الوحدة بتتقفل من العرض حتى الضمان يرجع كامل.</p>
-      ${rows}
-      <div class="hr"></div>
-      <div class="kv total"><span>إجمالي الضمان المطلوب (${fmt(items.length)} وحدة)</span><b>${money(reqAll)}</b></div>
-      <div class="tiny muted" style="margin-top:2px">المحتجز فعليًا ${money(heldAll)}${gapAll ? ' · ناقص ' + money(gapAll) + ' وحدات مقفولة' : ''}${lockedN ? ' · ' + fmt(lockedN) + ' وحدة مقفولة من العرض' : ''}.</div>
-    </div>`;
-}
-
 /* ---------- الشاشة ----------
-   الترتيب: رصيد واحد فوق ← معلومتين صغيرين ← الحركة (قائمة واحدة) ← ضمان الوحدات.
+   الترتيب: رصيد واحد فوق ← معلومتين صغيرين ← الحركة (قائمة واحدة) ← طلبات السحب.
    الرصيد المتاح مش بيتكرر في أي مكان تاني على الصفحة. */
 VIEWS.wallet = function () {
   const u = me();
@@ -275,8 +187,6 @@ VIEWS.wallet = function () {
   const inTotal = w.rows.filter((r) => r.dir === 'in').reduce((s, r) => s + r.amount, 0);
   const outTotal = w.rows.filter((r) => r.dir === 'out').reduce((s, r) => s + r.amount, 0);
 
-  const ownerPropsList = w.isOwnerRole ? ownerProps(u.id) : [];
-  const heldGuaranteeAll = ownerPropsList.reduce((s, p) => { const g = unitGuarantee(p.id); return s + (g ? g.held : 0); }, 0);
 
   const tile = (label, num, sub) => `<div class="wtile">
       <div class="wtile-l">${label}</div>
@@ -286,7 +196,7 @@ VIEWS.wallet = function () {
 
   const facts = w.isOwnerRole
     ? tile('جدية محجوزة لك', fmtNum(w.heldDeposits), fmt(w.heldParts.length) + ' حجز')
-      + tile('ضمان محتجز', fmtNum(heldGuaranteeAll), fmt(ownerPropsList.length) + ' وحدة')
+      + tile('حُوِّل لك', amt(w.movedToOwner, 'in', null, true), fmt(w.movedParts.length) + ' حجز')
     : tile('جدية حجزك المحتجزة', fmtNum(w.heldDeposits), fmt(w.heldParts.length) + ' حجز')
       + tile('حُوِّل للمالك', amt(w.movedToOwner, 'out', null, true), fmt(w.movedParts.length) + ' حجز');
 
@@ -296,16 +206,6 @@ VIEWS.wallet = function () {
       <span>طلب سحب<div class="tiny muted">${fmtTime(x.at)}</div></span>
       <b>${money(x.amount)} · <span class="tiny">${esc(W_STATUS[x.status] || x.status)}</span></b>
     </div>`).join('')}</div>` : '';
-
-  const tenantGuarantee = (!w.isOwnerRole && w.guaranteeHeld.length) ? `
-    <div class="section-title"><h2>ضمان المالك المحتجز لصالحك</h2></div>
-    <div class="card pad">
-      ${w.guaranteeHeld.map((g) => `<div class="kv">
-        <span>${esc(g.property)}<div class="tiny muted">${esc(g.booking)} · من المالك</div></span>
-        <b style="color:var(--m-hold);white-space:nowrap;margin-inline-start:6px">${money(g.amount)}</b>
-      </div>`).join('')}
-      <div class="note info small" style="margin-top:8px">الأرقام دي <b>مش رصيد ليك ومش بتتحسب في محفظتك</b>: هي ضمان محتجز من المالك لصالحك، بيتحوّل لك تعويض لو المالك أخل بالحجز.</div>
-    </div>` : '';
 
   return {
     html: shell(`
@@ -331,62 +231,17 @@ VIEWS.wallet = function () {
         <div class="kv"><span>مخصوم (${fmt(w.rows.filter((r) => r.dir === 'out').length)} حركة)</span><b style="color:var(--m-out)">${amt(outTotal, 'out')}</b></div>
       </div>
 
-      ${unitsGuaranteeBlock(w.isOwnerRole ? u : null) || ''}
-      ${tenantGuarantee}
       ${wd}
 
       <div class="note info small" style="margin-top:12px">
         ${w.isOwnerRole
-          ? 'كل هذه الأرقام من عمليات التطبيق نفسها: إيجار الليالي، جدية الحجز المحتجزة لك، التعويض، وضمان وحدتك. لا توجد أي مصاريف ولا عمولة على المالك.'
-          : 'كل هذه الأرقام محسوبة من عمليات التطبيق نفسها: جدية الحجز (ليلة + ١٠٪)، الاسترداد، التعويض، وضمان الوحدة. لا يوجد عمولة ولا رسوم مضافة.'}
+          ? 'كل هذه الأرقام من عمليات التطبيق نفسها: إيجار الليالي وجدية الحجز المحتجزة لك. لا توجد أي مصاريف ولا عمولة على المالك.'
+          : 'كل هذه الأرقام محسوبة من عمليات التطبيق نفسها: جدية الحجز (ليلة + ١٠٪) والاسترداد. المصاريف الإدارية ١٠٪ هي إيراد التطبيق الوحيد.'}
         التحويل الفعلي محتاج بوابة دفع مرخصة، وطلب السحب هنا بيتسجل كطلب.
       </div>
     `, { active: 'wallet', back: true, title: 'المحفظة' }),
     title: 'المحفظة'
   };
-};
-
-/* ---------- سداد الضمان الناقص ---------- */
-ACTIONS['repay-unit'] = function (el) {
-  const pid = el.dataset.id;
-  const p = prop(pid);
-  const g = unitGuarantee(pid);
-  if (!p || !g || !g.locked) return;
-  const amount = g.shortfall;
-  const it = payIntent({ kind: 'guarantee_topup', amount, label: 'سداد ضمان ناقص — ' + p.title });
-  checkoutSheet({
-    intent: it,
-    onDone: () => {
-      DB.guaranteeRepays = DB.guaranteeRepays || [];
-      DB.guaranteeRepays.push({ id: uid('gr'), propertyId: pid, ownerId: p.ownerId, amount, at: new Date().toISOString(), ref: it.id });
-      saveDB();
-      pushNotif(p.ownerId, `تم سداد ${money(amount)} ضمان ناقص لوحدة «${p.title}». الوحدة رجعت للعرض.`);
-      render();
-      toast('تم السداد — الوحدة رجعت للعرض');
-    }
-  });
-};
-
-/* ---------- رفع ضمان الوحدة بعد قفلها بمهلة الـ٢٤ ساعة ---------- */
-ACTIONS['fund-unit'] = function (el) {
-  const pid = el.dataset.id;
-  const p = prop(pid);
-  const g = unitGuarantee(pid);
-  if (!p || !g) return;
-  const amount = Math.max(0, g.required - g.held);
-  const it = payIntent({ kind: 'guarantee', amount, label: 'ضمان وحدة — ' + p.title });
-  checkoutSheet({
-    intent: it,
-    onDone: () => {
-      DB.unitGuaranteeFunds = DB.unitGuaranteeFunds || [];
-      DB.unitGuaranteeFunds.push({ id: uid('ug'), propertyId: pid, ownerId: p.ownerId, amount, at: new Date().toISOString(), ref: it.id });
-      unlockUnit(pid);
-      saveDB();
-      pushNotif(p.ownerId, 'تم رفع ضمان وحدة «' + p.title + '» بمبلغ ' + money(amount) + '. الوحدة رجعت للعرض.');
-      render();
-      toast('تم رفع الضمان — الوحدة رجعت للعرض');
-    }
-  });
 };
 
 /* ---------- طلب سحب ---------- */
