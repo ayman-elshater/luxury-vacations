@@ -67,9 +67,9 @@ background:var(--sea);color:#fff;font-family:inherit}
 </style></head><body>
 <div class="card">
   <div class="spin" id="spin"></div>
-  <h1>التطبيق بيشتغل، لحظة…<span class="en">Starting up, one moment…</span></h1>
-  <p>السيرفر كان نايم وبيصحى دلوقتي. الصفحة هتفتح لوحدها في ثواني.<span class="en">The server was asleep and is waking now. This page will open by itself in a few seconds.</span></p>
-  <div class="slow" id="slow">لسه بيصحى… ممكن تاخد لحد دقيقة على الخطة المجانية.<span class="en">Still waking — on the free plan this can take up to a minute.</span></div>
+  <h1>جاري التحميل…<span class="en">Loading…</span></h1>
+  <p>الصفحة هتفتح لوحدها في ثواني.<span class="en">This page will open by itself in a few seconds.</span></p>
+  <div class="slow" id="slow">لحظات قليلة…<span class="en">Just a moment…</span></div>
   <div class="retry" id="retryWrap"><button id="retry">حاول تاني<span class="en">Try again</span></button></div>
 </div>
 <script>
@@ -96,7 +96,7 @@ background:var(--sea);color:#fff;font-family:inherit}
 /* الـservice worker: بيغطي الحالة اللي الحاوية كلها نايمة فيها، فالطلب عمره ما بيوصل
    للجيت واي والحد بيرجّع صفحة خطأ. بيخلي المتصفح يعرض نفس شاشة التشغيل دي. */
 const START_SW = `/* cold-start guard */
-const CACHE = 'start-screen-v1';
+const CACHE = 'start-screen-v2';
 const PAGE = '/_start/start.html';
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.add(new Request(PAGE, { cache: 'reload' }))).then(() => self.skipWaiting()));
@@ -137,14 +137,14 @@ const START_CLIENT = `<script>
     overlay = document.createElement('div');
     overlay.id = 'startOverlay';
     overlay.setAttribute('style', 'position:fixed;inset:0;z-index:2147483647;background:#f4f6f5;color:#0d2f33;display:grid;place-items:center;padding:24px;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif');
-    overlay.innerHTML = '<div style="max-width:420px;text-align:center"><div style="width:44px;height:44px;margin:0 auto 16px;border-radius:50%;border:3px solid rgba(13,85,96,.18);border-top-color:#0d5560;animation:sp 1s linear infinite"></div><style>@keyframes sp{to{transform:rotate(360deg)}}</style><h1 style="font-size:19px;margin:0 0 6px">التطبيق بيشتغل، لحظة…<span style="display:block;font-size:12.5px;direction:ltr;color:#5c7a7d">Starting up, one moment…</span></h1><p style="margin:0;color:#5c7a7d;font-size:13.5px;line-height:1.6">السيرفر كان نايم وبيصحى دلوقتي. الصفحة هتفتح لوحدها.<span style="display:block;font-size:12.5px;direction:ltr">The server was asleep and is waking now.</span></p></div>';
+    overlay.innerHTML = '<div style="max-width:420px;text-align:center"><div style="width:44px;height:44px;margin:0 auto 16px;border-radius:50%;border:3px solid rgba(13,85,96,.18);border-top-color:#0d5560;animation:sp 1s linear infinite"></div><style>@keyframes sp{to{transform:rotate(360deg)}}</style><h1 style="font-size:19px;margin:0 0 6px">جاري التحميل…<span style="display:block;font-size:12.5px;direction:ltr;color:#5c7a7d">Loading…</span></h1><p style="margin:0;color:#5c7a7d;font-size:13.5px;line-height:1.6">الصفحة هتفتح لوحدها في ثواني.<span style="display:block;font-size:12.5px;direction:ltr">This page will open by itself in a few seconds.</span></p></div>';
     document.body.appendChild(overlay);
     var started = Date.now();
     (function poll() {
       fetch('/_start/ready?t=' + Date.now(), { cache: 'no-store' })
         .then(function (r) { if (r.ok) location.reload(); else throw 0; })
         .catch(function () {
-          if (Date.now() - started > 60000) { if (overlay) overlay.innerHTML = '<div style="max-width:420px;text-align:center"><h1 style="font-size:19px;margin:0 0 6px">لسه بيصحى<span style="display:block;font-size:12.5px;direction:ltr;color:#5c7a7d">Still starting</span></h1><p style="margin:0 0 14px;color:#5c7a7d;font-size:13.5px">ممكن تاخد لحد دقيقة على الخطة المجانية.<span style="display:block;font-size:12.5px;direction:ltr">On the free plan this can take up to a minute.</span></p><button onclick="location.reload()" style="border:0;border-radius:12px;padding:11px 20px;font-size:14px;font-weight:700;background:#0d5560;color:#fff">حاول تاني · Try again</button></div>'; return; }
+          if (Date.now() - started > 60000) { if (overlay) overlay.innerHTML = '<div style="max-width:420px;text-align:center"><h1 style="font-size:19px;margin:0 0 6px">جاري التحميل…<span style="display:block;font-size:12.5px;direction:ltr;color:#5c7a7d">Loading…</span></h1><p style="margin:0 0 14px;color:#5c7a7d;font-size:13.5px">ثواني قليلة وتفتح الصفحة.<span style="display:block;font-size:12.5px;direction:ltr">A few seconds and the page will open.</span></p><button onclick="location.reload()" style="border:0;border-radius:12px;padding:11px 20px;font-size:14px;font-weight:700;background:#0d5560;color:#fff">حاول تاني · Try again</button></div>'; return; }
           setTimeout(poll, 2000);
         });
     })();
@@ -264,10 +264,10 @@ const server = http.createServer((req, res) => {
         setTimeout(() => attempt(body), RETRY_EVERY_MS);
         return;
       }
-      /* التطبيق لسه بيصحى: صفحة تشغيل للتصفح، ورد قصير لأي طلب بيانات */
+      /* التطبيق جاري التحميل…: صفحة تشغيل للتصفح، ورد قصير لأي طلب بيانات */
       if (isHTML) return sendStartPage(res, 503);
       res.writeHead(503, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'retry-after': '2' });
-      res.end(JSON.stringify({ error: 'starting', message: 'التطبيق بيشتغل، لحظة…' }));
+      res.end(JSON.stringify({ error: 'starting', message: 'جاري التحميل…' }));
     });
     up.setTimeout(30000, () => { up.destroy(new Error('upstream timeout')); });
     if (body && body.length) up.end(body); else up.end();
