@@ -25,8 +25,7 @@ const PAY_STATUS = {
   refunded: { label: 'مُسترد', tone: 'muted' },
   kept: { label: 'لا تُسترد', tone: 'warn' },
   forfeited: { label: 'مُصادر لصالح المالك', tone: 'warn' },
-  returned: { label: 'مُرجع للمالك', tone: 'ok' },
-  deducted: { label: 'خُصم كتعويض', tone: 'danger' },
+  returned: { label: 'مُرجع', tone: 'ok' },
   failed: { label: 'فشل', tone: 'danger' }
 };
 const payLabel = (s) => (PAY_STATUS[s] || { label: s }).label;
